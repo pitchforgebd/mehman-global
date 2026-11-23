@@ -4,7 +4,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 
 | Phase | Status | Started | Completed | Reviewer sign-off |
 |---|---|---|---|---|
-| 0 — Foundation & walking skeleton | 🟦 In review (local complete, host deploy pending) | 2026-11-23 | | |
+| 0 — Foundation & walking skeleton | ✅ Done (host deploy deferred by owner — see D-019) | 2026-11-23 | 2026-11-23 | Owner, 2026-11-23 |
 | 1 — Design system & UI foundation | ⬜ | | | |
 | 2 — Section library & content contract | ⬜ | | | |
 | 3 — Public pages (frontend complete) | ⬜ | | | |
@@ -46,11 +46,11 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 - [x] `docs/HOST-CHECKLIST.md` written (host prerequisites + the 10 measurements to record)
 - [x] `DECISIONS.md` D-008 … D-017 with actual versions and every verified finding
 
-**Not done — needs the host (blocked on credentials):**
+**Deferred to the first deploy, by owner decision 2026-11-23 (D-019)** — the frontend is being finished first so it can be shown to the client. Phases 1–3 run entirely on fixture data and do not touch the host, so nothing here blocks them:
 
 - [ ] Deploy to the staging subdomain; confirm HTTPS and `/api/health` on the real host
 - [ ] `prisma migrate deploy` + `db seed` against the staging database
-- [ ] The 10 measurements in `HOST-CHECKLIST.md` §5 → DECISIONS D-018+
+- [ ] The 10 measurements in `HOST-CHECKLIST.md` §5 → DECISIONS D-020+
 - [ ] CI green on `main` (needs the GitHub remote created and pushed)
 
 **Acceptance evidence (local):**

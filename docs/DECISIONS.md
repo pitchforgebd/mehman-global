@@ -153,3 +153,13 @@ Consequences:
 - Bundle shrank from 55 MB to 32 MB (hoisting deduplicates).
 - Trade-off: hoisting gives up pnpm's protection against phantom dependencies — code can import a transitive package that is not in `package.json`. Accepted, because a bundle that cannot boot on the host is the larger risk. The CI `--frozen-lockfile` install plus the native-module and secret gates still run, and `typecheck` catches imports of packages without types.
 - Do not "tidy" this setting away. Removing it reintroduces a boot failure that only appears after deployment.
+
+## D-019 — Host verification deferred to the first deploy
+Date: 2026-11-23 · Phase: 0 · Status: accepted
+Context: `14-phases.md` Phase 0 deploys to the real host on day 1 specifically so hosting risks surface early. The owner has chosen to finish the frontend first in order to show it to the client, and to supply hosting credentials at the first deploy instead.
+Decision: Phase 0 is accepted as complete on the strength of its local verification (see D-015 and D-018 — the standalone bundle and the assembled `dist/` artefact were both booted and served, with the database reachable through the driver adapter). The host tasks move to the first deploy, which will happen once Phase 3 is done.
+Consequences:
+
+- No impact on Phases 1–3. They are frontend-only, read through the `src/content` fixture source, and touch neither the host nor the database.
+- Four host facts stay unknown until that deploy, and each could force rework in a later phase: outbound SMTP on 587/465 (`10` and Phase 8), whether `x-forwarded-for` is trustworthy (`07` section 6 and Phase 5), whether Apache can serve `$STORAGE_DIR/media` via a symlink (`11` section 3 and Phase 4), and the LVE memory ceiling plus Passenger worker count against `DB_CONNECTION_LIMIT` (`12`). They are listed in `docs/HOST-CHECKLIST.md` section 5 and marked blocking there.
+- Recommendation recorded: do the staging deploy at the end of Phase 3, before the backend phases begin, so none of the four surprises lands after Phase 5 work depends on it.
