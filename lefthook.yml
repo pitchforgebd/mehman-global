@@ -13,12 +13,10 @@ pre-commit:
       run: pnpm exec prettier --write {staged_files}
       stage_fixed: true
     secrets:
-      # A committed .env is the single most expensive mistake available here.
-      run: |
-        if git diff --cached --name-only | grep -qE '(^|/)\.env$|(^|/)\.deploy\.env$'; then
-          echo "Refusing to commit an environment file."
-          exit 1
-        fi
+      # Node, not shell: lefthook runs hook commands through the platform shell,
+      # and a bash `if` block is a syntax error under cmd.exe on Windows — the
+      # guard would exit 2 and never actually check anything.
+      run: node scripts/check-staged-secrets.mjs
 
 pre-push:
   commands:
