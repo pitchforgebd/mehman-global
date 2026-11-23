@@ -17,9 +17,9 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 export default defineConfig({
   testDir: "./tests/e2e",
   // Screenshot capture is opt-in: it writes into docs/screenshots and would
-  // otherwise churn those files on every run.
-  //   pnpm exec playwright test --project=chromium shots
-  testIgnore: ["**/shots.spec.ts"],
+  // otherwise churn those files on every run. Enable it deliberately with:
+  //   CAPTURE_SHOTS=1 pnpm exec playwright test --project=chromium shots
+  ...(process.env.CAPTURE_SHOTS ? {} : { testIgnore: ["**/shots.spec.ts"] }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

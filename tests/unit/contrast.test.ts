@@ -92,6 +92,26 @@ describe("body and meta text on both paper tones", () => {
   });
 });
 
+describe("brand text on each surface it actually lands on", () => {
+  // The muted sections use paper-2, which is darker than paper. Checking brand
+  // only against white and paper missed that `text-brand` at 14px on paper-2 is
+  // 4.47:1 and fails AA — axe caught it on the home page. Brand-coloured text
+  // therefore uses the deep shade, and both surfaces are pinned here.
+  it("plain brand is NOT safe as small text on the muted surface", () => {
+    expect(meetsContrast("#0a7d43", PAPER_2)).toBe(false);
+  });
+
+  it("brand-deep is safe on both paper tones", () => {
+    expect(meetsContrast("#066435", PAPER)).toBe(true);
+    expect(meetsContrast("#066435", PAPER_2)).toBe(true);
+  });
+
+  it("accent-deep is safe on both paper tones", () => {
+    expect(meetsContrast("#15607e", PAPER)).toBe(true);
+    expect(meetsContrast("#15607e", PAPER_2)).toBe(true);
+  });
+});
+
 describe("focus ring reaches the 3:1 UI threshold", () => {
   it("brand on paper", () => {
     expect(meetsUiContrast("#0a7d43", PAPER)).toBe(true);

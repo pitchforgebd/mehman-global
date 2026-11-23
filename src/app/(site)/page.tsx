@@ -1,45 +1,31 @@
-import { Section } from "@/components/ui/Section";
-import { Heading } from "@/components/ui/Heading";
-import { ButtonLink } from "@/components/ui/Button";
-import { DataBadge } from "@/components/ui/Badge";
-import { RouteCode } from "@/components/ui/DataLabel";
+import type { Metadata } from "next";
+
+import { SectionRenderer } from "@/sections/SectionRenderer";
+import { homeSections } from "@/content/fixtures/home";
+import { sectionSchema } from "@/sections/schemas";
 
 /**
- * Placeholder home page. Phase 3 assembles the real one from the section
- * registry and fixture content; this exists so the chrome has something to
- * wrap and so `/` is not a 404 during Phase 1 review.
+ * Home — docs/03 section 3.1.
+ *
+ * The page is an ordered list of sections and nothing else, which is what makes
+ * it editable section by section once the CMS lands. Content comes from the
+ * fixture source today and from the database in Phase 4, behind the same shape.
+ *
+ * Fixtures are validated in development so a malformed section fails loudly
+ * here rather than rendering a blank band in front of a client.
  */
+export const metadata: Metadata = {
+  title: "Overseas and local recruitment from Bangladesh",
+  description:
+    "Mehman Global Services recruits, trade-tests and documents workers in Dhaka and mobilises them to employers across the Gulf and Malaysia. Government licence RL-2337.",
+};
+
 export default function HomePage() {
-  return (
-    <Section spacing="default">
-      <div className="flex flex-col gap-8">
-        <RouteCode from="DAC" to="DOH" />
-        <Heading
-          level={1}
-          size="display-xl"
-          title="Skilled crews, documented and deployed"
-          subtitle="Mehman Global Services recruits, trade-tests and mobilises workers from Bangladesh to employers across the Gulf and Malaysia."
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <ButtonLink href="/job-order-form" icon="arrowRight">
-            Submit a job demand
-          </ButtonLink>
-          <ButtonLink href="/candidate-cv-form" variant="secondary">
-            Submit your CV
-          </ButtonLink>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <DataBadge label="Licence" value="RL-2337" />
-          <DataBadge label="Member" value="BAIRA" />
-        </div>
-        <p className="text-sm text-ink-3">
-          Phase 1 — design system. The full page is built in Phase 3. See{" "}
-          <a className="text-brand underline underline-offset-4" href="/_styleguide">
-            the styleguide
-          </a>
-          .
-        </p>
-      </div>
-    </Section>
-  );
+  if (process.env.NODE_ENV !== "production") {
+    for (const section of homeSections) {
+      sectionSchema.parse(section);
+    }
+  }
+
+  return <SectionRenderer sections={homeSections} />;
 }

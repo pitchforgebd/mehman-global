@@ -117,9 +117,21 @@
   line-height: 1.6;
 }
 
-/* The signature: route codes, licence numbers, data labels. Tracking is
-   positive here — small text never gets negative letter spacing. */
+/* Section eyebrows and UI labels. Mono keeps the manifest character, but the
+   text stays sentence case: uppercase with wide tracking on interface labels is
+   a template tell, and it hurts readability at 12px.
+   Tracking is positive — small text never gets negative letter spacing. */
 @utility text-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.333;
+  letter-spacing: 0.04em;
+}
+
+/* Real codes — airport codes, licence numbers, reference numbers. These are
+   uppercase because that is how the data is written, not as decoration. */
+@utility text-code {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;

@@ -1,22 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Phase 0 smoke. The full route crawl (docs/08 section C) lands in Phase 3.
+ * Infrastructure smoke: headers, URL normalisation and the health endpoint.
+ *
+ * Page-level assertions for `/` live in home.spec.ts; keeping them here too
+ * meant one of them went stale when the real home page landed.
  */
-test("home page renders with exactly one h1 and no console errors", async ({ page }) => {
-  const consoleErrors: string[] = [];
-  page.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
-  });
-
-  const response = await page.goto("/");
-  expect(response?.status()).toBe(200);
-
-  await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toContainText("Skilled crews, documented and deployed");
-  expect(consoleErrors).toEqual([]);
-});
-
 test("security headers are present on a public response", async ({ request }) => {
   const response = await request.get("/");
   const headers = response.headers();

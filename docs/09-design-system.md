@@ -97,7 +97,8 @@ Fonts locked in Phase 1 (D-021): **Archivo** (`wdth` axis, weights used: 400/500
 | `h3` | Cards, steps | 1.25rem–1.5rem |
 | `body-lg` | Intros | 1.125rem / 1.65 |
 | `body` | Default | 1rem / 1.6 |
-| `label` | Eyebrows, data labels | 0.75rem mono, uppercase, tracking 0.08em |
+| `label` | Eyebrows, interface labels | 0.75rem mono, **sentence case**, tracking 0.04em (D-029) |
+| `code` | Airport codes, licence and reference numbers | 0.75rem mono, uppercase, tracking 0.08em — uppercase because the data is written that way (D-029) |
 
 Max text measure 68ch.
 

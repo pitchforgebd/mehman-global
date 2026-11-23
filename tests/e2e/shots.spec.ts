@@ -18,9 +18,17 @@ for (const shot of SHOTS) {
   });
 }
 
-test("capture home-desktop", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: "docs/screenshots/home-desktop.png", fullPage: true });
-});
+const HOME_SHOTS = [
+  { name: "home-desktop", width: 1280, height: 900 },
+  { name: "home-mobile", width: 390, height: 844 },
+] as const;
+
+for (const shot of HOME_SHOTS) {
+  test(`capture ${shot.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: shot.width, height: shot.height });
+    await page.goto("/");
+    // CountUp runs for 1.2s; wait it out so the capture shows the final figures.
+    await page.waitForTimeout(2200);
+    await page.screenshot({ path: `docs/screenshots/${shot.name}.png`, fullPage: true });
+  });
+}

@@ -2,6 +2,8 @@
 
 import * as m from "motion/react-m";
 
+import { MotionProvider } from "@/components/motion/MotionProvider";
+
 import { cx } from "@/lib/cx";
 
 /**
@@ -22,18 +24,20 @@ export function Stagger({
   const Component = as === "ul" ? m.ul : m.div;
 
   return (
-    <Component
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.2 }}
-      variants={{
-        hidden: {},
-        visible: { transition: { staggerChildren: 0.05 } },
-      }}
-      className={cx(className)}
-    >
-      {children}
-    </Component>
+    <MotionProvider>
+      <Component
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.2 }}
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.05 } },
+        }}
+        className={cx(className)}
+      >
+        {children}
+      </Component>
+    </MotionProvider>
   );
 }
 

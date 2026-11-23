@@ -2,6 +2,8 @@
 
 import * as m from "motion/react-m";
 
+import { MotionProvider } from "@/components/motion/MotionProvider";
+
 import { cx } from "@/lib/cx";
 
 /**
@@ -24,14 +26,16 @@ export function Reveal({
   const Component = as === "li" ? m.li : as === "section" ? m.section : m.div;
 
   return (
-    <Component
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.52, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={cx(className)}
-    >
-      {children}
-    </Component>
+    <MotionProvider>
+      <Component
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.52, delay, ease: [0.22, 1, 0.36, 1] }}
+        className={cx(className)}
+      >
+        {children}
+      </Component>
+    </MotionProvider>
   );
 }

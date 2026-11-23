@@ -35,6 +35,16 @@ describe("variants", () => {
     expect(button()).toBe("inline-flex bg-brand h-11");
   });
 
+  it("keeps the defaults when a prop is explicitly undefined", () => {
+    // A component that destructures an optional prop passes `undefined`, not a
+    // missing key. Spreading that over the defaults silently dropped every
+    // variant class and left Buttons, Cards and Badges unstyled.
+    expect(button({ tone: undefined, size: undefined, block: undefined })).toBe(
+      "inline-flex bg-brand h-11",
+    );
+    expect(button({ tone: undefined, size: "sm" })).toBe("inline-flex bg-brand h-9");
+  });
+
   it("overrides a single variant", () => {
     expect(button({ tone: "secondary" })).toBe("inline-flex border h-11");
   });

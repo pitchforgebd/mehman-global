@@ -22,7 +22,7 @@ test.describe("styleguide", () => {
     expect(response?.status()).toBe(200);
 
     await expect(page.locator("h1")).toHaveCount(1);
-    expect(errors).toEqual([]);
+    expect(errors, "console errors: " + errors.join(" | ")).toEqual([]);
   });
 
   test("has no axe violations", async ({ page }) => {

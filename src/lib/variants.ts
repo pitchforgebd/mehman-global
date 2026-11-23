@@ -27,13 +27,20 @@ type Config<V extends VariantShape> = {
 
 export function variants<V extends VariantShape>(config: Config<V>) {
   return function resolve(props?: VariantProps<V> & { class?: string }): string {
-    const chosen = { ...config.defaults, ...props } as VariantProps<V>;
+    // Merge explicitly rather than spreading: a component that destructures an
+    // optional prop passes `{ variant: undefined }`, and spreading that would
+    // overwrite the default with undefined and drop every variant class.
+    type Picked = string | number | boolean | null | undefined;
+    const chosen = { ...config.defaults } as Record<string, Picked>;
+    for (const [key, value] of Object.entries(props ?? {})) {
+      if (value !== undefined && key !== "class") chosen[key] = value as Picked;
+    }
     const classes: string[] = [];
 
     if (config.base) classes.push(config.base);
 
     for (const key of Object.keys(config.variants) as Array<keyof V>) {
-      const picked = chosen[key];
+      const picked = chosen[key as string];
       if (picked == null) continue;
       const found = config.variants[key]?.[String(picked)];
       if (found) classes.push(found);
@@ -41,7 +48,7 @@ export function variants<V extends VariantShape>(config: Config<V>) {
 
     for (const rule of config.compound ?? []) {
       const matches = (Object.keys(rule.when) as Array<keyof V>).every(
-        (key) => String(chosen[key]) === String(rule.when[key]),
+        (key) => String(chosen[key as string]) === String(rule.when[key]),
       );
       if (matches) classes.push(rule.class);
     }

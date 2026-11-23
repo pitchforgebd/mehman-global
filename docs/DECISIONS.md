@@ -258,3 +258,64 @@ Options for the Phase 2 gate:
 3. Revise the `12` section 1 budget upward to something achievable on Next 16 + React 19, and justify it.
 
 Consequences: `12` section 1's CI budget gate stays informational until this is settled. The measurement command is recorded in PROGRESS so it can be repeated.
+
+## D-028 — The variants helper dropped every default (fixed)
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the home page rendered its primary buttons as bare text. The emitted markup carried only the base classes — `bg-brand`, `text-brand-ink` and every other variant class was missing.
+
+Cause: `src/lib/variants.ts` merged with `{ ...config.defaults, ...props }`. A component that destructures an optional prop passes `{ variant: undefined }` rather than omitting the key, and spreading that **overwrites the default with `undefined`**, so no variant resolved. Every `Button`, `ButtonLink`, `Card` and `Badge` had been rendering unstyled since Phase 1. `Section` escaped it only because it happened to declare destructuring defaults.
+
+The unit test missed it because it called `button()` with no argument at all, where the spread is harmless. Visual review caught what the test could not.
+
+Decision: merge explicitly and skip `undefined` values. A regression test now covers the explicit-`undefined` call shape.
+Consequences: a reminder that a passing unit test for a styling helper proves very little without looking at the rendered page.
+
+## D-029 — Sentence-case labels, uppercase only for real codes
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: `09` section 3 defines the `label` token as uppercase mono with 0.08em tracking, and that token was used for everything — section eyebrows, button-adjacent text, footer column headings. The `unslop` skill bans uppercase tracked interface labels outright ("Labels like NAVIGATION ... become Navigation"), and CLAUDE.md non-negotiable 5 makes the skill win.
+Decision: split the token rather than pick a side.
+
+- `text-label` — mono, sentence case, 0.04em. Section eyebrows and interface labels.
+- `text-code` — mono, uppercase, 0.08em. Airport codes, licence numbers, reference numbers, step numbers.
+
+The distinction is semantic, not stylistic: `DAC`, `RUH` and `RL-2337` are uppercase because that is how the data is written, not to decorate it. The manifest character survives because it comes from the mono face, not from shouting.
+Consequences: `09` section 3 updated. The signature still reads as this company's and the skill's rule holds.
+
+## D-030 — Content never depends on an animation to become visible
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: on the first full render of the home page, the services grid and the why-us list were **completely blank** — two large dead bands. Both were wrapped in `Reveal`/`Stagger`, which start at `opacity: 0` and only animate in on viewport entry. The content was invisible until scrolled to, missing from any full-page capture, and would have stayed invisible had the animation runtime failed to load.
+
+`09` section 8 already required this for above-the-fold content ("no opacity-0 initial state for the hero headline"). The defect shows the rule is not about the fold at all — it is about content never depending on JavaScript to be seen.
+
+Decision:
+
+- Entrance animations removed from the service cards and the feature list. The `unslop` motion pass says at most one entrance on load, not every section fading in, which is itself the template tell.
+- `MotionProvider` moved out of the site layout and into `Reveal` and `Stagger` themselves, so a page that animates nothing never loads the animation runtime.
+- An e2e test now asserts that a phrase from every section is present in the server HTML.
+
+Consequences: measured effect on `/` first-load JS — 266 KB to 236 KB gzipped, with Motion now entirely absent from the home page bundle. Motion is still available where it earns its place; it is simply no longer global.
+
+## D-031 — Revised: the JS budget predates this stack (supersedes the analysis in D-027)
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: D-027 recorded `/` at 266 KB gzipped against the 160 KB budget in `12` section 1 and attributed roughly 90 KB of it to Motion. After D-030, Motion is gone from the home page and the figure is 236 KB. Breaking down what is left:
+
+| Part | Gzipped |
+|---|---|
+| react-dom | 70 KB |
+| Next runtime, router and app chunks | ~141 KB |
+| Our own client code (header, nav, overlays) | ~25 KB |
+
+So the framework baseline on Next 16 + React 19 is roughly 210 KB before this project contributes anything. **The 160 KB budget is not reachable on this stack**, regardless of how disciplined the application code is. It was written against an older assumption and was never measured.
+
+Decision: treat the application's own client JS as the thing to budget, since that is the part we control, and re-set `12` section 1 against a measured baseline. Proposed at the Phase 2 gate: framework baseline recorded as a fixed cost, plus a budget of **≤ 40 KB gzipped of first-party client JS** per public route, which the home page currently meets at ~25 KB.
+Consequences: supersedes D-027's framing. D-027's remedy (remove Motion) was carried out and helped; the remaining gap is not an application problem. The CI budget gate stays informational until the numbers in `12` section 1 are revised, which needs the owner's agreement because it changes a stated success criterion.
+
+## D-032 — Home page built from seven reusable section components
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: the owner asked for a creative, professional home page to show the client. `14-phases.md` puts section components in Phase 2 and page assembly in Phase 3, so this pulls both forward. The owner chose to build the top seven sections as proper components rather than a bespoke page, so the work is not thrown away.
+Decision: `hero`, `stats`, `card-grid`, `process-steps`, `route-network`, `feature-list` and `cta-band`, each with a zod schema and a server-rendered component, assembled by a `SectionRenderer` over a discriminated union, with content in `src/content/fixtures/home.ts`. The page itself is an ordered list of sections and nothing else, which is what makes it editable section by section once the CMS lands.
+
+Deviations from `04` to note: schemas are collected in `src/sections/schemas.ts` rather than one folder per type while the set is small, and `fields.ts` (the CMS editor descriptors) is deferred to Phase 2 proper, since the editor that consumes it does not exist until Phase 7. The schema is the source of truth and the descriptors derive from it, so nothing is wasted.
+
+The hero's bright element is the route map: an abstract departures chart, not a geographic map, because we have no map data and a fake coastline would be a lie. What it asserts is true — the Gulf corridors run west of Dhaka and Kuala Lumpur sits south-east.
+Consequences: Phase 2 continues this structure for the remaining 20 section types rather than starting over. Three of the four figures in the stats strip are marked "to confirm" on screen until the client supplies real numbers (D-025).

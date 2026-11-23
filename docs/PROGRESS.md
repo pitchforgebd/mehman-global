@@ -158,4 +158,28 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 - Two e2e tests skip on WebKit, with reasons in the code: Safari leaves links out of the Tab order by default.
 - Screenshot capture is opt-in so it does not churn `docs/screenshots` on every run: `pnpm exec playwright test --project=chromium shots`.
 
+### Phase 1b — Home page (unslop run)
+
+**Scope:** the owner asked for a creative, professional home page to show the client. This pulls the first seven section components forward from Phase 2 and the home assembly from Phase 3, built as reusable components so Phase 2 continues rather than rebuilds (D-032).
+
+**Audit before the run:** the chrome was not sloppy — no gradients, glows or emoji, one icon set, quiet neutrals. The problem was absence: the page announced itself as a placeholder, had a dead band filling most of the viewport, and had no visual or moment at all. So this was a build, not a polish.
+
+**Built:** `hero` (with the route map), `stats` (manifest strip), `card-grid` (six services), `process-steps`, `route-network` (departures-board table), `feature-list`, `cta-band`; a `SectionRenderer` over a discriminated union; content in `src/content/fixtures/home.ts`.
+
+**Defects found and fixed during the run:**
+
+1. **Every variant class was being dropped** — `Button`, `Card` and `Badge` had rendered unstyled since Phase 1 because the variants helper let an explicit `undefined` overwrite its defaults. Caught by looking at the page, not by the tests (D-028).
+2. **Two sections rendered completely blank** — the services grid and why-us list sat at `opacity: 0` waiting for a viewport-entry animation, so the content was invisible until scrolled to and absent from any capture (D-030).
+3. **`brand` on the muted surface is 4.47:1** and fails AA. The contrast test only checked brand against white and `paper`, never against `paper-2`, which is the background of every muted section. Brand-coloured text now uses `brand-deep`, and both surfaces are pinned in the test.
+4. **The corridors table's scroll container was not keyboard reachable** — axe `scrollable-region-focusable`, only visible on mobile WebKit.
+5. Uppercase tracked interface labels, which the skill bans — resolved by splitting `text-label` (sentence case) from `text-code` (D-029).
+
+**Bundle:** `/` first-load JS went from **266 KB to 236 KB** gzipped by moving `MotionProvider` out of the site layout; Motion is now entirely absent from the home page. What remains is ~210 KB of Next + React baseline and ~25 KB of our own code, which means the 160 KB budget in `12` section 1 is unreachable on this stack and needs revising (D-031).
+
+**Verification:** `pnpm verify` green, 52 unit tests, 64 e2e across chromium and mobile-webkit, **axe zero violations on the home page** as well as the styleguide, no overflow at 360/768/1280, every section asserted present in the server HTML.
+
+**Screenshots:** `docs/screenshots/home-{desktop,mobile}.png`.
+
+**Still outstanding:** three of the four stats are marked "to confirm" pending the client's real figures; the client's logo vector is still needed; real photography is still needed before the remaining 13 home sections in `03` section 3.1 (gallery, testimonials, video, logo wall) can be built.
+
 <!-- Copy the block above for each phase as it starts -->
