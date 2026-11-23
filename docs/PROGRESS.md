@@ -5,7 +5,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | Phase | Status | Started | Completed | Reviewer sign-off |
 |---|---|---|---|---|
 | 0 — Foundation & walking skeleton | ✅ Done (host deploy deferred by owner — see D-019) | 2026-11-23 | 2026-11-23 | Owner, 2026-11-23 |
-| 1 — Design system & UI foundation | ⬜ | | | |
+| 1 — Design system & UI foundation | 🟦 In review | 2026-11-23 | 2026-11-23 | |
 | 2 — Section library & content contract | ⬜ | | | |
 | 3 — Public pages (frontend complete) | ⬜ | | | |
 | 4 — Database, data layer & seed | ⬜ | | | |
@@ -84,5 +84,78 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 - Bundle-budget check (`12` §1) is informational in CI until Phase 3, when there are real routes to measure. Next 16's Turbopack build output no longer prints per-route first-load JS, so the Phase 3 gate will need to read `.next/build-manifest.json` rather than parse stdout.
 - `reactCompiler` left off: nothing to compile yet, so enabling it now would measure nothing. Re-evaluate in Phase 1 with a before/after build time (`01` §4 asks for this).
 - Prettier reformatted `docs/` once before `.prettierignore` covered them. Content verified intact (whitespace and line endings only); tables restored to compact form and `docs/` is now excluded.
+
+### Phase 1
+
+**Plan:** `.claude/plans/` — approved 2026-11-23. Design system and UI foundation: fonts and tokens, all base primitives, icon registry, motion islands, site chrome, and the `/_styleguide` review route. Direction set with the `unslop` skill.
+
+**Direction ("Manifest")**
+
+- **Product.** Mehman Global Services, licensed RL-2337, places skilled and general workers with Gulf and Malaysian employers and gets candidates documented and deployed.
+- **Character.** Credible, exact, warm.
+- **World.** Logistics paperwork and travel documents — manifests, boarding passes, visa stamps, trade-test certificates, departure boards.
+- **Moments.** The route map (Dhaka to Gulf arcs); the manifest strip (deployment figures on ink); the document wall (papers with the one allowed shadow).
+- **Signature.** The mono route-code pair (`DAC → DOH`) and the licence number `RL-2337`, used consistently and nowhere decorative.
+
+**Done**
+
+- [x] Fonts and tokens — Archivo (`wdth` axis) + IBM Plex Mono via `next/font`; full `@theme` token set
+- [x] Palette taken from the client badge, every pairing contrast-verified (D-020)
+- [x] Primitives — Container, Section, Heading, Button/ButtonLink, TextLink, Badge/DataBadge, DataLabel/RouteCode, Rule, Card/PaperCard, Accordion, Tabs, Dialog, Drawer, Lightbox, Breadcrumbs, Pagination, Toast, Field/Input/Textarea/Select/Checkbox/FileInput/ErrorSummary
+- [x] Icon registry — 77 curated Phosphor names, regular weight only (D-024), plus `<Icon>` whose type signature requires `label` or `decorative`
+- [x] Motion islands — MotionProvider, Reveal, Stagger, CountUp, Marquee (CSS), HeroSlider shell
+- [x] Site chrome — Header with services mega-panel, MobileNav drawer, Footer, StickyCtaBar, SkipLink, Logo
+- [x] `/_styleguide` route, inside `(site)` so the chrome is reviewable, 404 in production
+- [x] `src/lib/` — `cx`, `variants`, `contrast`, `fonts`
+- [x] 48 unit tests, 50 e2e tests across chromium and mobile-webkit
+
+**Acceptance evidence**
+
+| Criterion (docs/14) | Evidence |
+|---|---|
+| Styleguide reviewed, screenshots in PROGRESS | `docs/screenshots/styleguide-{desktop,mobile}.png`, `home-desktop.png` |
+| Header/nav fully keyboard accessible | e2e: services panel opens by keyboard, `aria-expanded` toggles, Esc closes |
+| Drawer traps focus | e2e: focus never reaches an element behind the dialog; Esc closes and returns focus |
+| Reduced motion respected | e2e under `prefers-reduced-motion: reduce`: count-up shows the real figure, no autoplay, pause control withheld |
+| **Axe: 0 violations on the styleguide** | e2e, tags `wcag2a/2aa/21a/21aa/22aa` |
+| Unslop checklist (`09` section 2) | self-review below |
+| `typecheck` / `lint` / `test` / `build` | `pnpm verify` green; prettier clean |
+| 360 / 768 / 1280 px | e2e asserts no horizontal overflow at all three |
+
+**Defects the tests caught and fixed**
+
+1. Heading subtitle at **2.03:1** on inverse sections — it used `ink-2` unconditionally.
+2. Tinted badges at **4.11–4.30:1** — a 10% tint lightens the surface enough to push the normal brand/accent shade under AA. Added `brand-deep` / `accent-deep`.
+3. `ink-3` as specified in `09` section 3 (`#6b7480`) is **4.46:1** and fails. Corrected to `#646c77`.
+4. Invalid `<dl>` structure in the stats strip — a `<span>` sibling inside the `dt`/`dd` wrapper.
+5. Logo link broke **WCAG 2.5.3 Label in Name** — an `aria-label` that omitted the visible "Licence RL-2337".
+6. Pagination **overflowed the viewport by 9px at 360px**.
+7. `new Date()` in the footer made every page dynamic under Cache Components — now a `"use cache"` read with `cacheLife("days")`.
+
+**Unslop self-review (`09` section 2)**
+
+| Check | Result |
+|---|---|
+| No gradients, gradient text, glows, colour blobs | Pass — no gradient anywhere; one shadow token, used only by `PaperCard` |
+| No emoji as icons | Pass — one Phosphor set, one weight, one stroke |
+| No centred hero with two pill buttons | Pass — left-aligned, radius-sm controls |
+| No `rounded-3xl` floating cards | Pass — radius scale stops at 10px, used for media frames only |
+| No identical 3-card grids repeated | Pass — styleguide alternates grids, rules, an ink band, a list and a marquee |
+| No AI-filler copy | Pass — banned-word list checked; copy is concrete (trades, countries, licence number) |
+| Spacing on a 4px scale | Pass — Tailwind scale throughout, no arbitrary one-off values |
+| One accent used rarely | Pass — green is the brand; blue is reserved for route arcs and key figures |
+| Real numbers in the HTML | Pass — the stats strip is server-rendered; `CountUp` only animates what is already there |
+| Motion only transform/opacity | Pass — no animated layout properties; marquee is CSS keyframes |
+| Template check | Pass — remove the route codes, licence number and departures-board framing and the design stops making sense for another company |
+
+**Open issues / follow-ups**
+
+- **The public JS budget is breached: `/` is 266 KB gzipped against `12` section 1's 160 KB (D-027).** Motion accounts for ~90 KB of it, to provide a fade-and-rise and a 50 ms stagger. The React + Next baseline alone is ~150 KB, so the budget as written leaves almost no headroom. Three options are laid out in D-027; this needs a decision at the Phase 2 gate before 27 section types are built on top of it.
+  Measure again with: build, serve the standalone bundle, then sum the gzipped size of every `/_next/static/*.js` the HTML requests.
+- The logo mark is a hand-authored reconstruction — **please ask the client for the original vector** (D-026).
+- Imagery is labelled placeholders by decision; real photographs are needed from the client before the Phase 3 client review.
+- `HeroSlider` is a shell. It is wired to the `hero-slider` section schema in Phase 2.
+- Two e2e tests skip on WebKit, with reasons in the code: Safari leaves links out of the Tab order by default.
+- Screenshot capture is opt-in so it does not churn `docs/screenshots` on every run: `pnpm exec playwright test --project=chromium shots`.
 
 <!-- Copy the block above for each phase as it starts -->

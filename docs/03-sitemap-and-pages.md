@@ -187,4 +187,4 @@ Template chrome for `service`: breadcrumb, and (if not already placed as a secti
 
 ## 4. Seed content rule
 
-Fixtures must use **original placeholder copy** written for a generic licensed recruitment agency ("Your Company Ltd"), realistic but not copied from the reference. Images: neutral placeholders (solid tone + label) until the client supplies real photos. Numbers in stats are clearly placeholder values the editor must change before launch (the QA checklist verifies this).
+Fixtures use the **real client identity** — Mehman Global Services, Government of Bangladesh licence **RL-2337** — because the frontend is shown to the client (D-025). Copy is still original and written for this project, never taken from the reference site. Images: neutral labelled placeholders (solid tone + a caption naming the photo needed, e.g. "Photo: trade test, welding bay") until the client supplies real photographs; no generated or stock photography. Every invented fact — statistics, office addresses, testimonials, partner names — is a placeholder the client must confirm before launch, and the QA checklist verifies none survive.

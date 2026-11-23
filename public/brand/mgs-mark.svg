@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Mehman Global Services">
+  <title>Mehman Global Services</title>
+  <!-- Reconstruction of the client badge: concentric green rings, the MGS
+       monogram, and the blue orbit swoosh. Replace with the client's original
+       vector artwork when it is supplied. -->
+  <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" stroke-width="5" />
+  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="1.5" />
+  <!-- orbit swoosh, drawn behind the letters -->
+  <ellipse
+    cx="50"
+    cy="50"
+    rx="30"
+    ry="14"
+    fill="none"
+    stroke="var(--mark-accent, #29a8da)"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    transform="rotate(-18 50 50)"
+    opacity="0.9"
+  />
+  <text
+    x="50"
+    y="50"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="var(--font-display, ui-sans-serif), sans-serif"
+    font-size="30"
+    font-weight="600"
+    font-stretch="85%"
+    letter-spacing="-0.5"
+    fill="currentColor"
+  >MGS</text>
+</svg>

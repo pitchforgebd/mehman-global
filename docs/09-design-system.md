@@ -35,55 +35,65 @@ Brand colours are editable in Settings → Branding (primary + accent only, cont
 
 ```css
 @theme {
-  /* neutrals — warm paper & ink */
-  --color-paper: oklch(0.975 0.006 85); /* page background */
-  --color-paper-2: oklch(0.945 0.008 85); /* muted section */
-  --color-ink: oklch(0.22 0.02 255); /* primary text, inverse sections */
-  --color-ink-2: oklch(0.4 0.015 255); /* secondary text */
-  --color-ink-3: oklch(0.58 0.01 255); /* tertiary, captions */
-  --color-rule: oklch(0.86 0.008 85); /* hairlines */
+  /* neutrals — warm paper, cool ink (the printing contrast) */
+  --color-paper:   #faf8f4;  /* page background */
+  --color-paper-2: #f1ede5;  /* muted section */
+  --color-ink:     #1c2024;  /* primary text, inverse sections — 15.45:1 on paper */
+  --color-ink-2:   #4a5159;  /* secondary text — 7.58:1 */
+  --color-ink-3:   #646c77;  /* meta, captions — 5.01:1 paper / 4.55:1 paper-2 */
+  --color-rule:    #dfd9ce;  /* hairlines, never text */
 
-  /* brand (defaults, overridden at runtime via CSS vars from settings) */
-  --color-brand: oklch(0.45 0.09 160); /* deep green */
-  --color-brand-ink: oklch(0.98 0.01 160); /* text on brand */
-  --color-accent: oklch(
-    0.7 0.15 65
-  ); /* signal amber — small doses only: tags, active states, key numbers */
+  /* brand — taken from the client badge (RL-2337), not invented.
+     The logo colours give only ~3:1 with white, so they cannot fill a button on
+     paper; they do pass on ink. Hence two tiers. See D-020. */
+  --color-brand:        #0a7d43;  /* 5.21:1 white-on-it — buttons, links, focus ring */
+  --color-brand-bright: #00a455;  /* the logo green. 5.03:1 on ink */
+  --color-brand-deep:   #066435;  /* text on a 10% brand tint — 6.01:1 */
+  --color-brand-ink:    #ffffff;
+
+  /* accent — the logo blue, reserved for route arcs and key figures */
+  --color-accent:        #1a7093;  /* 5.55:1 white-on-it */
+  --color-accent-bright: #29a8da;  /* the logo blue. 6.01:1 on ink */
+  --color-accent-deep:   #15607e;  /* text on a 10% accent tint — 5.74:1 */
 
   /* status */
-  --color-success: oklch(0.55 0.12 150);
-  --color-warning: oklch(0.75 0.14 75);
-  --color-danger: oklch(0.55 0.18 25);
+  --color-success: #16733c;
+  --color-warning: #8a5a00;
+  --color-danger:  #b4232a;
 
-  /* type */
-  --font-display:
-    "Archivo", ui-sans-serif, system-ui, sans-serif; /* use width axis: condensed for big headlines */
-  --font-sans: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* type — two families (D-021). Archivo carries a width axis (wdth 62..125),
+     so one family gives both condensed display and normal-width UI text. */
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    var(--font-plex-mono), ui-monospace, monospace;
 
-  /* radius — small, architectural */
+  /* radius — small, architectural; lg is for media frames only */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px; /* max; used for media frames only */
+  --radius-lg: 10px;
 
   /* motion */
-  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
   --dur-base: 280ms;
   --dur-slow: 520ms;
 }
 ```
 
-Font choice is a starting point — confirm with the `unslop` skill in Phase 1 and lock it in `DECISIONS.md`. Load via `next/font/google` with `display: "swap"`, only the weights used (display 600/800 + width range; sans 400/600; mono 500).
+Every pairing above is asserted in `tests/unit/contrast.test.ts`, so a token edit
+that breaks WCAG AA fails the build. Brand colours stay editable in Settings →
+Branding and are validated with the same `src/lib/contrast.ts` helpers.
+
+Fonts locked in Phase 1 (D-021): **Archivo** (`wdth` axis, weights used: 400/500/600) + **IBM Plex Mono** 500, both via `next/font/google` with `display: "swap"`. `next/font` rejects `axes` alongside an explicit `weight` list, so Archivo ships its full variable weight range. Weights stop at 600 — `unslop` bans 700–900 headings, and a condensed 600 already reads as heavy at display sizes.
 
 ### Type scale (fluid, `clamp`)
 
 | Token | Use | Size |
 |---|---|---|
-| `display-xl` | Home hero | clamp(2.75rem, 6vw, 5.5rem), Archivo condensed 800, tracking -0.02em, line-height 0.95 |
+| `display-xl` | Home hero | clamp(2.75rem, 6vw, 5.5rem), Archivo 600 at `font-stretch: 80%`, tracking -0.02em, line-height 0.95 |
 | `display-lg` | Page hero | clamp(2.25rem, 4.5vw, 4rem) |
-| `h2` | Section titles | clamp(1.75rem, 3vw, 2.75rem), Archivo 700 |
+| `h2` | Section titles | clamp(1.75rem, 3vw, 2.75rem), Archivo 600 at `font-stretch: 90%` |
 | `h3` | Cards, steps | 1.25rem–1.5rem |
 | `body-lg` | Intros | 1.125rem / 1.65 |
 | `body` | Default | 1rem / 1.6 |
@@ -121,7 +131,7 @@ Max text measure 68ch.
 
 ## 6. Icons
 
-- Library: **Phosphor Icons**. Weights: `regular` for UI, `duotone` for feature/service icons. Size tokens 16/20/24/32.
+- Library: **Phosphor Icons**, `regular` weight only, one stroke, sizes 16/20/24 (D-024). `unslop` requires one icon set at one size and stroke; duotone adds a second tone per icon, which is how the "icon in a pastel circle on every card" template look begins.
 - **Curated registry** `src/icons/registry.ts` — a static map of ~100 icons relevant to the domain (Briefcase, HardHat, Wrench, Lightning, Truck, Package, Airplane/AirplaneTakeoff, GlobeHemisphereEast, IdentificationCard, Certificate, Stamp, ClipboardText, UsersThree, Handshake, Buildings, Factory, Drop (oil & gas), FirstAidKit, ForkKnife, Broom, ShieldCheck, Clock, MapPin, Phone, EnvelopeSimple, WhatsappLogo, LinkedinLogo, InstagramLogo, XLogo, YoutubeLogo, FacebookLogo, ArrowRight, ArrowUpRight, CaretDown, List, X, Check, Plus, Minus, Download, FilePdf, etc.).
 - Verify every icon name against the installed Phosphor version when building the registry (a TS error will catch typos).
 - The CMS icon picker shows only registry icons (searchable). Rendering uses the registry → only those icons are bundled.

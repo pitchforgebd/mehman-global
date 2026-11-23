@@ -163,3 +163,98 @@ Consequences:
 - No impact on Phases 1–3. They are frontend-only, read through the `src/content` fixture source, and touch neither the host nor the database.
 - Four host facts stay unknown until that deploy, and each could force rework in a later phase: outbound SMTP on 587/465 (`10` and Phase 8), whether `x-forwarded-for` is trustworthy (`07` section 6 and Phase 5), whether Apache can serve `$STORAGE_DIR/media` via a symlink (`11` section 3 and Phase 4), and the LVE memory ceiling plus Passenger worker count against `DB_CONNECTION_LIMIT` (`12`). They are listed in `docs/HOST-CHECKLIST.md` section 5 and marked blocking there.
 - Recommendation recorded: do the staging deploy at the end of Phase 3, before the backend phases begin, so none of the four surprises lands after Phase 5 work depends on it.
+
+## D-020 — Palette derived from the client logo, with a two-tier contrast system
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `docs/logo.jpeg` turned out to be the real client badge — "MEHMAN GLOBAL SERVICES, RL-2337" — with green `#00a455` and blue `#29a8da` sampled from it. `09-design-system.md` section 3 had proposed an invented deep green plus a signal amber accent. The `unslop` skill is explicit that a real brand is kept and the direction built around it, and CLAUDE.md non-negotiable 5 makes the skill win where it conflicts with the doc.
+
+Measured problem: at full saturation neither logo colour can carry text on paper. `#00a455` with white text is 3.26:1 and `#29a8da` is 2.72:1, both well under the 4.5:1 that `09` section 9 requires. Both do pass on the ink sections (5.03:1 and 6.01:1).
+
+Decision: a two-tier system rather than arbitrary shades — full-saturation logo colours on ink, darkened counterparts on paper, and a third "deep" shade for text sitting on a 10% tint, which lightens the surface enough to push the normal shade under AA.
+
+| Token | Value | Verified |
+|---|---|---|
+| brand | `#0a7d43` | 5.21:1 white-on-it — buttons, links, focus ring |
+| brand-bright | `#00a455` | the logo green, 5.03:1 on ink |
+| brand-deep | `#066435` | 6.01:1 on a 10% brand tint |
+| accent | `#1a7093` | 5.55:1 white-on-it |
+| accent-bright | `#29a8da` | the logo blue, 6.01:1 on ink |
+| accent-deep | `#15607e` | 5.74:1 on a 10% accent tint |
+| ink-3 | `#646c77` | **corrected** — `09` section 3 specified `#6b7480`, which is 4.46:1 on paper and fails |
+
+Discipline: green is the brand (one primary action, active state, links); blue is reserved for the signature route arcs and key figures. That keeps `unslop`'s "one accent, used rarely" true while honouring a two-colour logo.
+
+Consequences: `src/lib/contrast.ts` ships the WCAG maths as a tested utility and `tests/unit/contrast.test.ts` asserts every pairing, so a token edit that breaks AA fails the build. `09` section 9 requires Settings → Branding to reject failing brand colours in Phase 9, and it reuses the same functions. Three real contrast defects were caught by axe during Phase 1 and fixed: a heading subtitle at 2.03:1 on ink, and tinted badges at 4.11–4.30:1.
+
+## D-021 — Two font families, not three; Archivo carries a width axis
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `09` section 3 proposed Archivo + Source Sans 3 + IBM Plex Mono. `unslop` allows one interface family plus at most one partner.
+Decision: drop Source Sans 3. Verified against the Google Fonts CSS API that Archivo ships a real width axis (`wdth 62..125`, extra-condensed through expanded), so one family provides both the departure-board condensed headlines the "Manifest" direction wants and normal-width interface text. IBM Plex Mono 500 stays as the one partner and carries the signature: route codes, licence numbers, data labels.
+
+Also: **`next/font` rejects `axes` alongside an explicit `weight` list** — "Axes can only be defined for variable fonts when the weight property is nonexistent or set to `variable`". Archivo therefore ships its full variable weight range; the design only uses 400/500/600.
+
+Weights stop at 600, not `09` section 3's 700/800. `unslop` bans 700–900 headings and says hierarchy comes from size and colour; at `clamp(2.75rem, 6vw, 5.5rem)` a condensed 600 already reads as heavy.
+
+Consequences: one fewer font download. Measured payload: Archivo variable ~88 KB plus IBM Plex Mono ~36 KB, both `display: swap` so neither blocks render. Re-check at the Phase 3 Lighthouse run; dropping the `wdth` axis is the lever if LCP suffers.
+
+## D-022 — Public-site overlays use the platform, not Radix
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `02` section 2 confines shadcn/Radix to the admin, `08` section A1 requires accordion content to exist in the HTML, and `12` section 1 caps public first-load JS.
+Decision:
+
+- **Accordion (FAQ)** → native `<details>`/`<summary>`. Zero JavaScript, keyboard support from the browser, and the answers are in the server HTML — which is what makes the `FAQPage` JSON-LD in Phase 2 truthful. An e2e test asserts a collapsed answer appears in the markup.
+- **Dialog, Drawer, Lightbox** → native `<dialog>` + `showModal()`. The focus trap, Esc handling, top layer and `::backdrop` come from the browser. A shared `useModalDialog` hook adds the two things the platform does not do: background scroll lock and focus return.
+- **Tabs** → hand-rolled with a roving tabindex, APG pattern.
+- **Toast** → minimal local component; `sonner` stays admin-only.
+- **Variants** → a small local `cva`-style helper plus `tailwind-merge`, instead of `tailwind-variants`.
+
+Consequences: no Radix on public routes. Two platform behaviours had to be handled and are documented in the hook: WebKit runs its own focus handling after the `close` event and blanks focus, so restoration is deferred one frame; and WebKit does not focus a `<button>` on click, so after a *click* there is no previously-focused element to return to. The latter is deliberate platform behaviour, not a defect — a keyboard user Tabs to the control first (buttons are in Safari's tab order even though links are not), and the focus-return e2e tests therefore activate with focus-then-Enter, which is the path WCAG 2.4.3 is about. Verified passing on mobile WebKit.
+
+## D-023 — `m` imports from `motion/react-m`
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `02` section 1 and `09` section 8 said to import `m` from `motion/react`. Checked against motion.dev: `LazyMotion`, `domAnimation` and `MotionConfig` come from `motion/react`, but the `m` components come from **`motion/react-m`**. The subpath is confirmed present in `motion@14.14.0`.
+Decision: use the correct paths; `02` section 1 updated.
+Consequences: the Phase 0 ESLint `no-restricted-imports` note about discouraging the `motion` export needs revisiting in Phase 2, when real sections import these.
+
+## D-024 — Phosphor regular weight only
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `09` section 6 specified `regular` for UI and `duotone` for feature/service icons, at sizes 16/20/24/32. `unslop` requires one icon set at one size and one stroke, and says icons take the colour of their text role rather than carrying their own.
+Decision: `regular` only, one stroke, sizes 16/20/24. A second tone per icon is how the "icon in a pastel circle on every card" template look starts, which `09` section 2 bans anyway.
+Consequences: `src/icons/registry.ts` holds 77 curated domain-named icons (`deployment`, `construction`, `tradeTest`…), every name validated by the compiler and by a unit test. The Phase 7 CMS picker is generated from the same map, so an editor can never select an icon the build does not ship. Icons import from `@phosphor-icons/react/dist/ssr` and were verified absent from the client bundles.
+
+## D-025 — The frontend uses the real client identity
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: `03` section 4 told fixtures to use placeholder copy for a generic "Your Company Ltd". That was written before the real identity was known. The owner is showing the frontend to the client, where a generic agency is far less useful than their own brand.
+Decision: use Mehman Global Services and licence RL-2337 throughout. Copy stays original to this project and is never taken from the reference site.
+Consequences: every invented fact — statistics, office addresses, testimonials, partner names — is a placeholder the client must confirm before launch, and is labelled as such on screen where it appears. `03` section 4 updated; the `16-qa-checklist.md` item about placeholder content still applies.
+
+## D-026 — The logo mark is a hand-authored SVG reconstruction
+Date: 2026-11-23 · Phase: 1 · Status: accepted
+Context: the supplied logo is a 1000×1000 JPEG on solid white, so it would show a white box on the ink footer, and it cannot scale.
+Decision: hand-author the mark as inline SVG (concentric green rings, MGS monogram, blue orbit swoosh) using `currentColor` so it adapts to paper and ink. Header and footer use mark plus wordmark set in Archivo, which is what `unslop` prescribes and correct practice regardless — the full circular badge with curved licence text is artwork for documents and the OG image, not for 40px of header chrome.
+Consequences: this is a close reconstruction, not the original artwork. **Ask the client for the vector (AI/EPS/SVG)** and replace `src/components/site/Logo.tsx` and `public/brand/mgs-mark.svg` when it arrives. The raster badge remains available for documents and the OG image meanwhile. WCAG 2.5.3 note: the link carries no `aria-label` when the wordmark is visible, because a label omitting "Licence RL-2337" conflicts with the visible text; axe caught this.
+
+## D-027 — Phase 1 bundle measurement: the public JS budget is already breached
+Date: 2026-11-23 · Phase: 1 · Status: accepted (finding — action deferred to the Phase 2 gate)
+Context: `12` section 1 budgets public first-load JS at ≤160 KB gzipped for home and ≤130 KB elsewhere. Next 16's Turbopack build output no longer prints per-route first-load JS, so it was measured directly by summing the gzipped size of every script the served HTML requests.
+
+Measured on the production standalone build:
+
+| Route | First-load JS (gzip) | Budget |
+|---|---|---|
+| `/` | **266 KB** | 160 KB |
+| `/_styleguide` | 273 KB | — (dev only) |
+
+Breakdown for `/`: react-dom ~70 KB, Next runtime ~83 KB, **Motion ~90 KB**, rest small. Removing `MotionProvider` from the site layout alone saves 27 KB; the remainder is `Reveal` and `Stagger` pulling the animation runtime.
+
+Two observations: the React + Next baseline is roughly 150 KB gzipped on its own, which leaves almost no headroom under a 160 KB budget written before this stack was measured; and Motion costs ~90 KB to provide a fade-and-rise and a 50 ms stagger, both of which are a few lines of CSS with an IntersectionObserver.
+
+Decision for now: record the measurement, change nothing in Phase 1. The remedy touches `09` section 8, which mandates Motion, and it affects every section built in Phase 2, so it belongs at the phase gate rather than in a unilateral change.
+
+Options for the Phase 2 gate:
+
+1. Replace `Reveal`/`Stagger` with CSS plus IntersectionObserver (~1 KB) and keep Motion only where it genuinely earns its weight. Saves ~90 KB. Requires amending `09` section 8.
+2. Keep Motion but load `MotionProvider` per-page rather than in the site layout.
+3. Revise the `12` section 1 budget upward to something achievable on Next 16 + React 19, and justify it.
+
+Consequences: `12` section 1's CI budget gate stays informational until this is settled. The measurement command is recorded in PROGRESS so it can be repeated.

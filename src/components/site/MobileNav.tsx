@@ -1,0 +1,90 @@
+"use client";
+
+import NextLink from "next/link";
+
+import { Drawer } from "@/components/ui/Drawer";
+import { ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/icons/Icon";
+import { headerCtas, headerNav } from "@/components/site/nav-data";
+
+/**
+ * docs/03 section 2 — full-height drawer, accordion sub-menus, both CTAs pinned
+ * at the bottom.
+ *
+ * Sub-menus are native <details>, so they work before hydration and need no
+ * state. The drawer itself is a native <dialog>, so the focus trap is the
+ * browser's (D-022).
+ */
+export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Drawer
+      open={open}
+      onClose={onClose}
+      title="Menu"
+      footer={
+        <div className="flex flex-col gap-2">
+          <ButtonLink href={headerCtas.primary.href} block icon="arrowRight" onClick={onClose}>
+            {headerCtas.primary.label}
+          </ButtonLink>
+          <ButtonLink href={headerCtas.secondary.href} variant="secondary" block onClick={onClose}>
+            {headerCtas.secondary.label}
+          </ButtonLink>
+        </div>
+      }
+    >
+      <nav aria-label="Mobile">
+        <ul className="flex flex-col divide-y divide-rule">
+          {headerNav.map((item) => (
+            <li key={item.label}>
+              {item.children?.length ? (
+                <details className="group/m">
+                  <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
+                    {item.label}
+                    <Icon
+                      name="caretDown"
+                      size="md"
+                      decorative
+                      className="text-ink-3 transition-transform duration-(--dur-fast) group-open/m:rotate-180"
+                    />
+                  </summary>
+                  <ul className="flex flex-col gap-1 pb-3 pl-3">
+                    {item.href ? (
+                      <li>
+                        <NextLink
+                          href={item.href}
+                          onClick={onClose}
+                          className="block py-2 text-sm text-ink-2 hover:text-brand"
+                        >
+                          {item.label} overview
+                        </NextLink>
+                      </li>
+                    ) : null}
+                    {item.children.map((child) => (
+                      <li key={child.label}>
+                        <NextLink
+                          href={child.href ?? "/"}
+                          onClick={onClose}
+                          className="block py-2 text-sm text-ink-2 hover:text-brand"
+                        >
+                          {child.label}
+                        </NextLink>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : (
+                <NextLink
+                  href={item.href ?? "/"}
+                  onClick={onClose}
+                  className="block py-3.5 text-base font-medium text-ink hover:text-brand"
+                >
+                  {item.label}
+                </NextLink>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </Drawer>
+  );
+}

@@ -13,7 +13,7 @@ test("home page renders with exactly one h1 and no console errors", async ({ pag
   expect(response?.status()).toBe(200);
 
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toContainText("Your Company Ltd");
+  await expect(page.locator("h1")).toContainText("Skilled crews, documented and deployed");
   expect(consoleErrors).toEqual([]);
 });
 

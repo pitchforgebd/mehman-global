@@ -1,0 +1,235 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import NextLink from "next/link";
+
+import { Icon } from "@/icons/Icon";
+import { Container } from "@/components/ui/Container";
+import { ButtonLink } from "@/components/ui/Button";
+import { Logo } from "@/components/site/Logo";
+import { MobileNav } from "@/components/site/MobileNav";
+import { ServicesPanel } from "@/components/site/ServicesPanel";
+import { headerCtas, headerNav, type NavItem } from "@/components/site/nav-data";
+import { cx } from "@/lib/cx";
+
+/**
+ * docs/09 section 5 — paper background, hairline bottom border once scrolled,
+ * logo left, menu centre-left, CTAs right.
+ *
+ * Dropdown parents that have no page are <button>, never href="#" — that is
+ * both docs/08 section A1 and one of the reference-site defects docs/00
+ * section 6 tells us not to reproduce.
+ */
+export function Header() {
+  const pathname = usePathname();
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const closeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Any route change closes everything. Adjusted during render rather than in
+  // an effect: this is state derived from a prop changing, so an effect would
+  // render once with the menu still open and then again to close it.
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    setOpenMenu(null);
+    setMobileOpen(false);
+  }
+
+  // Esc closes the open dropdown, and a click outside does the same.
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) setOpenMenu(null);
+    };
+
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [openMenu]);
+
+  function scheduleClose() {
+    closeTimer.current = window.setTimeout(() => setOpenMenu(null), 120);
+  }
+  function cancelClose() {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }
+
+  return (
+    <header
+      className={cx(
+        "sticky top-0 z-40 bg-paper/95 backdrop-blur-[2px]",
+        "transition-shadow duration-(--dur-fast)",
+        scrolled && "border-b border-rule",
+      )}
+    >
+      <Container className="flex h-18 items-center justify-between gap-6">
+        <Logo />
+
+        <nav
+          ref={navRef}
+          aria-label="Primary"
+          className="hidden items-center gap-1 lg:flex"
+          onMouseLeave={scheduleClose}
+          onMouseEnter={cancelClose}
+        >
+          {headerNav.map((item) => (
+            <NavEntry
+              key={item.label}
+              item={item}
+              pathname={pathname}
+              isOpen={openMenu === item.label}
+              onOpen={() => {
+                cancelClose();
+                setOpenMenu(item.label);
+              }}
+              onClose={() => setOpenMenu(null)}
+            />
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-2 lg:flex">
+          <ButtonLink href={headerCtas.secondary.href} variant="secondary" size="sm">
+            {headerCtas.secondary.label}
+          </ButtonLink>
+          <ButtonLink href={headerCtas.primary.href} size="sm" icon="arrowRight">
+            {headerCtas.primary.label}
+          </ButtonLink>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-expanded={mobileOpen}
+          className="-mr-2 rounded-sm p-2 text-ink lg:hidden"
+        >
+          <Icon name="menu" size="lg" label="Open menu" />
+        </button>
+      </Container>
+
+      <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} />
+    </header>
+  );
+}
+
+function NavEntry({
+  item,
+  pathname,
+  isOpen,
+  onOpen,
+  onClose,
+}: {
+  item: NavItem;
+  pathname: string;
+  isOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const active =
+    item.href === pathname || (item.href !== "/" && item.href && pathname.startsWith(item.href));
+  const hasChildren = Boolean(item.children?.length);
+
+  const triggerClasses = cx(
+    "flex h-10 items-center gap-1 rounded-sm px-3 text-sm font-medium",
+    "transition-colors duration-(--dur-fast)",
+    active ? "text-brand" : "text-ink-2 hover:text-ink",
+  );
+
+  if (!hasChildren) {
+    return (
+      <NextLink
+        href={item.href ?? "/"}
+        className={triggerClasses}
+        aria-current={active ? "page" : undefined}
+      >
+        {item.label}
+      </NextLink>
+    );
+  }
+
+  const isServicesPanel = item.href === null;
+
+  return (
+    <div className="relative" onMouseEnter={onOpen}>
+      {item.href ? (
+        // The parent is a real page, so it stays a link; the caret is a
+        // separate control so keyboard users can reach both.
+        <span className="flex items-center">
+          <NextLink
+            href={item.href}
+            className={triggerClasses}
+            aria-current={active ? "page" : undefined}
+          >
+            {item.label}
+          </NextLink>
+          <button
+            type="button"
+            onClick={() => (isOpen ? onClose() : onOpen())}
+            aria-expanded={isOpen}
+            className="-ml-2 rounded-sm p-1.5 text-ink-3 hover:text-ink"
+          >
+            <Icon
+              name="caretDown"
+              size="sm"
+              label={`${isOpen ? "Hide" : "Show"} ${item.label} submenu`}
+              className={cx("transition-transform duration-(--dur-fast)", isOpen && "rotate-180")}
+            />
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => (isOpen ? onClose() : onOpen())}
+          aria-expanded={isOpen}
+          className={triggerClasses}
+        >
+          {item.label}
+          <Icon
+            name="caretDown"
+            size="sm"
+            decorative
+            className={cx("transition-transform duration-(--dur-fast)", isOpen && "rotate-180")}
+          />
+        </button>
+      )}
+
+      {isOpen ? (
+        isServicesPanel ? (
+          <ServicesPanel items={item.children ?? []} onNavigate={onClose} />
+        ) : (
+          <ul className="absolute top-full left-0 z-50 mt-1 min-w-56 rounded-sm border border-rule bg-paper py-2 shadow-(--shadow-paper)">
+            {item.children?.map((child) => (
+              <li key={child.label}>
+                <NextLink
+                  href={child.href ?? "/"}
+                  onClick={onClose}
+                  className="block px-4 py-2 text-sm text-ink-2 transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-ink"
+                >
+                  {child.label}
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+    </div>
+  );
+}

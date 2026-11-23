@@ -16,6 +16,10 @@ const baseURL = `http://127.0.0.1:${PORT}`;
  */
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Screenshot capture is opt-in: it writes into docs/screenshots and would
+  // otherwise churn those files on every run.
+  //   pnpm exec playwright test --project=chromium shots
+  testIgnore: ["**/shots.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -35,7 +39,12 @@ export default defineConfig({
     command: "pnpm build && pnpm start",
     // The standalone server takes its port from the environment, the same way
     // Passenger supplies it on cPanel.
-    env: { PORT: String(PORT), HOSTNAME: "127.0.0.1" },
+    env: {
+      PORT: String(PORT),
+      HOSTNAME: "127.0.0.1",
+      // The styleguide 404s in production by default; the suite needs it on.
+      ENABLE_STYLEGUIDE: "1",
+    },
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

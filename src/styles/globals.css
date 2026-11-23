@@ -1,76 +1,203 @@
 @import "tailwindcss";
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Design tokens — docs/09 section 3, direction "Manifest".
-   Warm paper and ink, hairline rules, small architectural radii.
-   Phase 0 ships the token skeleton only. Fonts are confirmed with the unslop
-   skill in Phase 1 (docs/09 section 3), so the stacks below fall back to system
-   faces until next/font is wired up.
+   Mehman Global Services — design tokens
+   docs/09 section 3, as amended by D-020 (palette) and D-021 (type).
+
+   Direction "Manifest": logistics paperwork and travel documents — manifests,
+   boarding passes, visa stamps, trade-test certificates, departure boards.
+   Warm paper, cool ink, hairline rules, small architectural radii.
+
+   Every colour pairing below is asserted in tests/unit/contrast.test.ts, so a
+   token edit that breaks WCAG AA fails the build rather than shipping.
    ─────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* neutrals — warm paper & ink */
-  --color-paper: oklch(0.975 0.006 85);
-  --color-paper-2: oklch(0.945 0.008 85);
-  --color-ink: oklch(0.22 0.02 255);
-  --color-ink-2: oklch(0.4 0.015 255);
-  --color-ink-3: oklch(0.58 0.01 255);
-  --color-rule: oklch(0.86 0.008 85);
+  /* ── neutrals: warm paper, cool ink (the printing contrast) ───────────── */
+  --color-paper: #faf8f4;
+  --color-paper-2: #f1ede5;
+  --color-ink: #1c2024; /* 15.45:1 on paper */
+  --color-ink-2: #4a5159; /* 7.58:1  — body secondary */
+  --color-ink-3: #646c77; /* 5.01:1 paper / 4.55:1 paper-2 — meta, captions */
+  --color-rule: #dfd9ce; /* hairlines only, never text */
 
-  /* brand — editable in Settings -> Branding, contrast-checked (docs/09 section 9) */
-  --color-brand: oklch(0.45 0.09 160);
-  --color-brand-ink: oklch(0.98 0.01 160);
-  --color-accent: oklch(0.7 0.15 65);
+  /* ── brand: taken from the client logo (RL-2337), not invented ─────────
+     The logo green gives only 3.26:1 with white text, so it cannot fill a
+     button on paper. It does pass on ink (5.03:1). Hence two tiers:
+     darkened on paper, full saturation on the inverse sections. */
+  --color-brand: #0a7d43; /* 5.21:1 white-on-it — buttons, links, focus */
+  --color-brand-bright: #00a455; /* the logo green. 5.03:1 on ink */
+  --color-brand-ink: #ffffff; /* text on --color-brand */
+  /* Text sitting on a 10% brand tint: the tint lightens the surface, so the
+     normal brand green lands at 4.30:1 and misses AA. 6.01:1 on that tint. */
+  --color-brand-deep: #066435;
 
-  /* status */
-  --color-success: oklch(0.55 0.12 150);
-  --color-warning: oklch(0.75 0.14 75);
-  --color-danger: oklch(0.55 0.18 25);
+  /* ── accent: the logo blue, reserved for the route arcs and key figures ─
+     One accent, used rarely (unslop). Green is the brand; blue is data. */
+  --color-accent: #1a7093; /* 5.55:1 white-on-it */
+  --color-accent-bright: #29a8da; /* the logo blue. 6.01:1 on ink */
+  --color-accent-deep: #15607e; /* text on a 10% accent tint. 5.74:1 */
 
-  /* type — real families land in Phase 1 via next/font */
-  --font-display: ui-sans-serif, system-ui, sans-serif;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", monospace;
+  /* ── status ───────────────────────────────────────────────────────────── */
+  --color-success: #16733c;
+  --color-warning: #8a5a00;
+  --color-danger: #b4232a;
 
-  /* radius — small, architectural; lg is for media frames only */
+  /* ── type: Archivo (wght 400-600, wdth 62-125) + IBM Plex Mono 500 ────── */
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  /* ── radius: small, architectural; lg is for media frames only ─────────── */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
 
-  /* motion — docs/09 section 8 */
-  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* ── motion: one curve, a few durations (docs/09 section 8) ────────────── */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 160ms;
   --dur-base: 280ms;
   --dur-slow: 520ms;
+
+  /* ── layout ───────────────────────────────────────────────────────────── */
+  --container-site: 1280px;
+
+  /* ── marquee (logo wall). CSS keyframes, never JS — docs/12 section 3.
+     The duration is supplied per-instance as --marquee-duration. */
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
+
+  /* ── the one shadow the system allows: paper lying on a desk,
+     used only by the document gallery (docs/09 section 5) ────────────────── */
+  --shadow-paper: 0 1px 2px rgb(28 32 36 / 0.06), 0 8px 24px rgb(28 32 36 / 0.06);
+}
+
+/* ── fluid type scale (docs/09 section 3) ─────────────────────────────────
+   Negative tracking only from 40px up; small text never goes below 0. */
+@utility text-display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-weight: 600;
+  font-stretch: 80%;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+@utility text-display-lg {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  font-weight: 600;
+  font-stretch: 85%;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+@utility text-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 600;
+  font-stretch: 90%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+@utility text-h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+@utility text-body-lg {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+@utility text-body {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* The signature: route codes, licence numbers, data labels. Tracking is
+   positive here — small text never gets negative letter spacing. */
+@utility text-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.333;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility measure {
+  max-width: 68ch;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* -50% because the track renders its children twice for a seamless loop. */
+    transform: translateX(-50%);
+  }
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  /* docs/09 section 9 — visible focus on everything interactive */
+  /* Figures line up in columns wherever they are compared. */
+  :where(table, .tabular) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* docs/09 section 9 — 2px brand ring, 2px offset, on everything interactive.
+     The inverse sections swap to the bright logo green, which clears 3:1 there
+     where the darker brand green would not. */
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
+    border-radius: var(--radius-xs);
   }
 
-  /* docs/09 section 8 — motion never fights the user's preference */
+  [data-theme="inverse"] :focus-visible {
+    outline-color: var(--color-brand-bright);
+  }
+
+  /* Headings inherit the display family; sizes come from the utilities above. */
+  :where(h1, h2, h3, h4) {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :where(p, li) {
+    text-wrap: pretty;
+  }
+
+  /* docs/09 section 8 — motion never fights the user's preference. */
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
     }
   }
 }

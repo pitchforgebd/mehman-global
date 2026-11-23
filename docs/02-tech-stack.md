@@ -15,7 +15,7 @@
 | ORM | **Prisma 7** with `prisma-client` generator + **`@prisma/adapter-mariadb`** | Rust-free client → no native query engine binary on the server. Datasource URL lives in `prisma.config.ts`. The MariaDB adapter works with MySQL too. |
 | Validation | **Zod 4** | One schema per form/section/settings group, shared client + server |
 | Forms (client) | **react-hook-form** + `@hookform/resolvers/zod` |  |
-| Animation | **Motion** (`motion` package — the renamed Framer Motion), import from `motion/react` | Use `LazyMotion` + `domAnimation` + `m.*` components to keep bundle small |
+| Animation | **Motion** (`motion` package — the renamed Framer Motion) | `LazyMotion`, `domAnimation` and `MotionConfig` import from `motion/react`; the `m` components import from **`motion/react-m`** (D-023). See the Phase 1 bundle measurement in PROGRESS before adding more motion. |
 | Icons | **Phosphor Icons** (`@phosphor-icons/react`) | Server components import from `@phosphor-icons/react/dist/ssr`. Curated registry only (see `09`). |
 | Fonts | `next/font/google` (self-hosted at build) | No runtime calls to Google |
 

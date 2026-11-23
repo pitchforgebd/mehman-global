@@ -1,53 +1,45 @@
-import { getBuildInfo } from "@/lib/build-info";
+import { Section } from "@/components/ui/Section";
+import { Heading } from "@/components/ui/Heading";
+import { ButtonLink } from "@/components/ui/Button";
+import { DataBadge } from "@/components/ui/Badge";
+import { RouteCode } from "@/components/ui/DataLabel";
 
 /**
- * Phase 0 walking skeleton.
- *
- * Deliberately undesigned: Phase 1 establishes the visual language with the
- * unslop skill before any page is built (docs/14 Phase 1). This page exists to
- * prove the deployment path end to end — it renders on the host, over HTTPS,
- * from the standalone bundle, and links to the health check.
+ * Placeholder home page. Phase 3 assembles the real one from the section
+ * registry and fixture content; this exists so the chrome has something to
+ * wrap and so `/` is not a 404 during Phase 1 review.
  */
 export default function HomePage() {
-  const build = getBuildInfo();
-
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center px-4 py-16">
-      <p className="font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">Phase 0 · skeleton</p>
-
-      <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-        Your Company Ltd
-      </h1>
-
-      <p className="mt-4 max-w-[68ch] text-ink-2">
-        Foundation and walking skeleton. The design system arrives in Phase 1, the section library
-        in Phase 2, and the public pages in Phase 3.
-      </p>
-
-      <dl className="mt-10 grid grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-3">
-        <div className="bg-paper p-4">
-          <dt className="font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">Version</dt>
-          <dd className="mt-1 font-mono text-sm text-ink">{build.version}</dd>
+    <Section spacing="default">
+      <div className="flex flex-col gap-8">
+        <RouteCode from="DAC" to="DOH" />
+        <Heading
+          level={1}
+          size="display-xl"
+          title="Skilled crews, documented and deployed"
+          subtitle="Mehman Global Services recruits, trade-tests and mobilises workers from Bangladesh to employers across the Gulf and Malaysia."
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <ButtonLink href="/job-order-form" icon="arrowRight">
+            Submit a job demand
+          </ButtonLink>
+          <ButtonLink href="/candidate-cv-form" variant="secondary">
+            Submit your CV
+          </ButtonLink>
         </div>
-        <div className="bg-paper p-4">
-          <dt className="font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">Commit</dt>
-          <dd className="mt-1 font-mono text-sm text-ink">{build.commit}</dd>
+        <div className="flex flex-wrap gap-2">
+          <DataBadge label="Licence" value="RL-2337" />
+          <DataBadge label="Member" value="BAIRA" />
         </div>
-        <div className="bg-paper p-4">
-          <dt className="font-mono text-xs tracking-[0.08em] text-ink-3 uppercase">Built</dt>
-          <dd className="mt-1 font-mono text-sm text-ink">{build.builtAt}</dd>
-        </div>
-      </dl>
-
-      <p className="mt-8">
-        <a
-          className="text-brand underline underline-offset-4 hover:no-underline"
-          href="/api/health"
-          rel="nofollow"
-        >
-          Check database health
-        </a>
-      </p>
-    </main>
+        <p className="text-sm text-ink-3">
+          Phase 1 — design system. The full page is built in Phase 3. See{" "}
+          <a className="text-brand underline underline-offset-4" href="/_styleguide">
+            the styleguide
+          </a>
+          .
+        </p>
+      </div>
+    </Section>
   );
 }
