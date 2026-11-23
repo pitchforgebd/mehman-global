@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { SectionRenderer } from "@/sections/SectionRenderer";
 import { homeSections } from "@/content/fixtures/home";
-import { sectionSchema } from "@/sections/schemas";
 
 /**
  * Home — docs/03 section 3.1.
@@ -11,8 +10,9 @@ import { sectionSchema } from "@/sections/schemas";
  * it editable section by section once the CMS lands. Content comes from the
  * fixture source today and from the database in Phase 4, behind the same shape.
  *
- * Fixtures are validated in development so a malformed section fails loudly
- * here rather than rendering a blank band in front of a client.
+ * The fixtures are parsed against their schemas at module load, so a malformed
+ * section fails the build rather than rendering a blank band in front of a
+ * client.
  */
 export const metadata: Metadata = {
   title: "Overseas and local recruitment from Bangladesh",
@@ -21,11 +21,5 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  if (process.env.NODE_ENV !== "production") {
-    for (const section of homeSections) {
-      sectionSchema.parse(section);
-    }
-  }
-
   return <SectionRenderer sections={homeSections} />;
 }

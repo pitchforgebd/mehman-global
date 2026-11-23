@@ -87,6 +87,106 @@ export const ctaBandSchema = z.object({
   ctas: z.array(linkSchema).min(1).max(2),
 });
 
+/* ── Sections added to match the reference inventory (docs/03 section 3.1) ── */
+
+export const mediaSchema = z.object({
+  /** What photograph belongs here. Written for the client, shown in placeholders. */
+  brief: z.string().min(1).max(120),
+  ratio: z.enum(["16/9", "4/3", "3/4", "1/1", "21/9"]).default("4/3"),
+  src: z.string().optional(),
+  alt: z.string().max(200).optional(),
+});
+
+export const richSplitSchema = z.object({
+  media: mediaSchema,
+  mediaSide: z.enum(["left", "right"]).default("right"),
+  body: z.array(z.string().min(1).max(600)).min(1).max(4),
+  bullets: z.array(z.string().min(1).max(120)).max(6).default([]),
+  badges: z
+    .array(z.object({ label: z.string().max(24), value: z.string().max(32) }))
+    .max(3)
+    .default([]),
+  cta: linkSchema.optional(),
+});
+
+export const imageCardSchema = z.object({
+  media: mediaSchema,
+  tag: z.string().max(24).optional(),
+  title: z.string().min(1).max(60),
+  text: z.string().min(1).max(220),
+  href: z
+    .string()
+    .min(1)
+    .refine((v) => v !== "#", "A link must have a real destination"),
+});
+
+export const imageCardGridSchema = z.object({
+  columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
+  cards: z.array(imageCardSchema).min(2).max(8),
+});
+
+export const industrySchema = z.object({
+  icon: z.string().min(1),
+  name: z.string().min(1).max(48),
+  text: z.string().max(120).optional(),
+});
+
+export const industryGridSchema = z.object({
+  items: z.array(industrySchema).min(4).max(12),
+});
+
+export const logoWallSchema = z.object({
+  variant: z.enum(["marquee", "grid", "single"]).default("grid"),
+  logos: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(60),
+        src: z.string().optional(),
+        href: z.string().optional(),
+      }),
+    )
+    .min(1)
+    .max(120),
+  note: z.string().max(160).optional(),
+});
+
+export const testimonialSchema = z.object({
+  quote: z.string().min(1).max(420),
+  name: z.string().min(1).max(60),
+  role: z.string().max(80).optional(),
+  company: z.string().max(80).optional(),
+});
+
+export const testimonialsSchema = z.object({
+  items: z.array(testimonialSchema).min(1).max(6),
+});
+
+export const videoGallerySchema = z.object({
+  videos: z
+    .array(
+      z.object({
+        youtubeId: z.string().min(5).max(20),
+        title: z.string().min(1).max(120),
+        brief: z.string().min(1).max(120),
+      }),
+    )
+    .min(1)
+    .max(6),
+});
+
+export const mapEmbedSchema = z.object({
+  query: z.string().min(1).max(200),
+  address: z.string().min(1).max(200),
+  height: z.number().int().min(240).max(640).default(420),
+});
+
+export const contactPanelSchema = z.object({
+  form: z.enum(["consultation", "contact", "job-demand-quick"]).default("consultation"),
+  phone: z.string().max(40).optional(),
+  email: z.string().max(120).optional(),
+  hours: z.string().max(80).optional(),
+});
+
 /** The discriminated union every section instance belongs to. */
 export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string(), type: z.literal("hero"), envelope: envelopeSchema, data: heroSchema }),
@@ -126,6 +226,54 @@ export const sectionSchema = z.discriminatedUnion("type", [
     envelope: envelopeSchema,
     data: ctaBandSchema,
   }),
+  z.object({
+    id: z.string(),
+    type: z.literal("rich-split"),
+    envelope: envelopeSchema,
+    data: richSplitSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("image-card-grid"),
+    envelope: envelopeSchema,
+    data: imageCardGridSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("industry-grid"),
+    envelope: envelopeSchema,
+    data: industryGridSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("logo-wall"),
+    envelope: envelopeSchema,
+    data: logoWallSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("testimonials"),
+    envelope: envelopeSchema,
+    data: testimonialsSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("video-gallery"),
+    envelope: envelopeSchema,
+    data: videoGallerySchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("map-embed"),
+    envelope: envelopeSchema,
+    data: mapEmbedSchema,
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("contact-panel"),
+    envelope: envelopeSchema,
+    data: contactPanelSchema,
+  }),
 ]);
 
 export type Section = z.infer<typeof sectionSchema>;
@@ -135,3 +283,7 @@ export type CorridorData = z.infer<typeof corridorSchema>;
 export type ServiceCardData = z.infer<typeof serviceCardSchema>;
 export type FeatureData = z.infer<typeof featureSchema>;
 export type ProcessStepData = z.infer<typeof processStepSchema>;
+export type MediaData = z.infer<typeof mediaSchema>;
+export type ImageCardData = z.infer<typeof imageCardSchema>;
+export type IndustryData = z.infer<typeof industrySchema>;
+export type TestimonialData = z.infer<typeof testimonialSchema>;

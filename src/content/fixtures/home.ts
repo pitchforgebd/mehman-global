@@ -1,4 +1,6 @@
-import type { Section } from "@/sections/schemas";
+import { type z } from "zod";
+
+import { sectionSchema, type Section } from "@/sections/schemas";
 
 /**
  * Home page content — docs/03 section 3.1.
@@ -13,7 +15,12 @@ import type { Section } from "@/sections/schemas";
  * Every figure the client has not confirmed carries `unconfirmed: true` and is
  * marked on screen. These are material claims for a licensed agency.
  */
-export const homeSections: Section[] = [
+/**
+ * Written in the schema's *input* shape, then parsed. Parsing applies every
+ * zod default (so an omitted `badges` really becomes `[]`) and fails loudly at
+ * module load if a fixture is malformed, rather than rendering a blank band.
+ */
+const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "hero",
     type: "hero",
@@ -53,6 +60,153 @@ export const homeSections: Section[] = [
       ],
       footnote:
         "Figures marked to confirm are placeholders pending the client's own records, and are removed before launch.",
+    },
+  },
+
+  {
+    id: "intro",
+    type: "rich-split",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: {
+        eyebrow: "Who we are",
+        title: "A licensed recruiting agency, run from Dhaka",
+        align: "start",
+      },
+    },
+    data: {
+      media: { brief: "Office exterior or reception, Banani Dhaka", ratio: "4/3" },
+      mediaSide: "right",
+      body: [
+        "Mehman Global Services holds recruiting licence RL-2337 from the Government of Bangladesh and is a member of BAIRA. Every worker we place is sourced, tested and documented by our own staff.",
+        "We work directly with employers rather than through intermediaries, which is what lets us hold one file from the demand letter through to the arrival report.",
+      ],
+      bullets: [
+        "Government recruiting licence RL-2337",
+        "BAIRA member agency",
+        "Six active deployment corridors",
+      ],
+      badges: [{ label: "Licence", value: "RL-2337" }],
+      cta: { label: "About the company", href: "/about-us", style: "secondary", newTab: false },
+    },
+  },
+
+  {
+    id: "capability",
+    type: "rich-split",
+    envelope: {
+      theme: "muted",
+      spacing: "default",
+      heading: {
+        eyebrow: "How we work",
+        title: "Testing before travel, not paperwork after arrival",
+        align: "start",
+      },
+    },
+    data: {
+      media: { brief: "Trade test in progress — welding bay, assessment centre", ratio: "4/3" },
+      mediaSide: "left",
+      body: [
+        "Most disputes on site trace back to a skill gap nobody checked. We run practical trade tests against the employer's own criteria and record them, so the crew that boards is the crew that was approved.",
+      ],
+      bullets: [
+        "Practical testing recorded for the employer",
+        "GAMCA medical and attestation handled in house",
+        "Pre-departure briefing on contract and site",
+        "Named coordinator for the whole file",
+      ],
+      cta: {
+        label: "See the deployment process",
+        href: "/overseas-recruitment",
+        style: "secondary",
+        newTab: false,
+      },
+    },
+  },
+
+  {
+    id: "for-candidates",
+    type: "image-card-grid",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: {
+        eyebrow: "For job seekers",
+        title: "Open categories",
+        subtitle: "Submit a CV once and we match it against live demands as they come in",
+        align: "start",
+      },
+    },
+    data: {
+      columns: 4,
+      cards: [
+        {
+          media: { brief: "Welder at work, site or test bay", ratio: "4/3" },
+          title: "Welding and fabrication",
+          text: "6G and 3G certified welders, fabricators and fitters",
+          href: "/candidate-cv-form",
+        },
+        {
+          media: { brief: "Civil construction crew on site", ratio: "4/3" },
+          title: "Civil and construction",
+          text: "Masons, steel fixers, carpenters, scaffolders",
+          href: "/candidate-cv-form",
+        },
+        {
+          media: { brief: "Warehouse or logistics yard", ratio: "4/3" },
+          title: "Logistics and warehousing",
+          text: "Drivers, storekeepers, forklift operators",
+          href: "/candidate-cv-form",
+        },
+        {
+          media: { brief: "Hotel or camp catering team", ratio: "4/3" },
+          title: "Hospitality and catering",
+          text: "Cooks, stewards, housekeeping and camp staff",
+          href: "/candidate-cv-form",
+        },
+      ],
+    },
+  },
+
+  {
+    id: "for-employers",
+    type: "image-card-grid",
+    envelope: {
+      theme: "muted",
+      spacing: "default",
+      heading: {
+        eyebrow: "For employers and clients",
+        title: "What we mobilise",
+        subtitle:
+          "Tell us the trades and headcount and we come back with availability and test dates",
+        align: "start",
+      },
+    },
+    data: {
+      columns: 3,
+      cards: [
+        {
+          media: { brief: "Large site crew at shift change", ratio: "4/3" },
+          tag: "Bulk",
+          title: "Bulk mobilisation",
+          text: "Staged departures against a single demand letter, with batch tracking",
+          href: "/bulk-requirement",
+        },
+        {
+          media: { brief: "Supervisor reviewing drawings on site", ratio: "4/3" },
+          title: "Skilled trades",
+          text: "Trade-tested crews for civil, mechanical, electrical and MEP scopes",
+          href: "/construction-manpower-solutions",
+        },
+        {
+          media: { brief: "Interview or boardroom meeting", ratio: "4/3" },
+          tag: "Confidential",
+          title: "Supervisory and leadership",
+          text: "Headhunting for site management, engineering and operations roles",
+          href: "/executive-search",
+        },
+      ],
     },
   },
 
@@ -271,6 +425,231 @@ export const homeSections: Section[] = [
   },
 
   {
+    id: "global-potential",
+    type: "image-card-grid",
+    envelope: {
+      theme: "muted",
+      spacing: "default",
+      heading: {
+        eyebrow: "Reach",
+        title: "Where our placements land",
+        align: "start",
+      },
+    },
+    data: {
+      columns: 3,
+      cards: [
+        {
+          media: { brief: "Gulf construction skyline or site panorama", ratio: "4/3" },
+          tag: "Gulf",
+          title: "Middle East presence",
+          text: "Saudi Arabia, UAE, Qatar, Kuwait and Oman, with documentation routes for each",
+          href: "/overseas-recruitment",
+        },
+        {
+          media: { brief: "Manufacturing floor, South East Asia", ratio: "4/3" },
+          tag: "ASEAN",
+          title: "Malaysia corridor",
+          text: "Manufacturing, plantation and construction under the current arrangement",
+          href: "/overseas-recruitment",
+        },
+        {
+          media: { brief: "Dhaka office team at work", ratio: "4/3" },
+          tag: "Local",
+          title: "Inside Bangladesh",
+          text: "Permanent and contract hiring for employers operating locally",
+          href: "/local-recruitment",
+        },
+      ],
+    },
+  },
+
+  {
+    id: "industries",
+    type: "industry-grid",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: {
+        eyebrow: "Sectors",
+        title: "Industries we serve",
+        align: "start",
+      },
+    },
+    data: {
+      items: [
+        { icon: "construction", name: "Construction", text: "Civil, structural, finishing" },
+        { icon: "oilAndGas", name: "Oil and gas", text: "Shutdown and plant support" },
+        { icon: "engineering", name: "Mechanical and civil", text: "Fitters, fabricators, QC" },
+        { icon: "hospitality", name: "Hospitality", text: "Hotels, camps, catering" },
+        { icon: "cleaning", name: "Facility management", text: "Cleaning and maintenance" },
+        { icon: "logistics", name: "Logistics", text: "Drivers, warehouse, yard" },
+        { icon: "healthcare", name: "Healthcare support", text: "Attendants and auxiliaries" },
+        { icon: "manufacturing", name: "Manufacturing", text: "Production and assembly" },
+      ],
+    },
+  },
+
+  {
+    id: "videos",
+    type: "video-gallery",
+    envelope: {
+      theme: "muted",
+      spacing: "default",
+      heading: {
+        eyebrow: "See the process",
+        title: "Trade tests and departures on film",
+        subtitle: "Videos load only when you press play, so the page stays light",
+        align: "start",
+      },
+    },
+    data: {
+      videos: [
+        {
+          youtubeId: "ysz5S6PUM-U",
+          title: "Welding trade test, assessment centre",
+          brief: "Video poster — welding trade test",
+        },
+        {
+          youtubeId: "ysz5S6PUM-U",
+          title: "Pre-departure briefing, batch for Riyadh",
+          brief: "Video poster — pre-departure briefing",
+        },
+        {
+          youtubeId: "ysz5S6PUM-U",
+          title: "Arrival and onboarding on site",
+          brief: "Video poster — arrival on site",
+        },
+      ],
+    },
+  },
+
+  {
+    id: "partners",
+    type: "logo-wall",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: {
+        eyebrow: "Trusted by",
+        title: "Employers we deploy to",
+        align: "start",
+      },
+    },
+    data: {
+      variant: "marquee",
+      logos: [
+        { name: "Al Noor Contracting" },
+        { name: "Gulf Marine Works" },
+        { name: "Desert Rock Civil" },
+        { name: "Pearl Facility Services" },
+        { name: "Nakheel Catering" },
+        { name: "Arabian Steel Fabrication" },
+        { name: "Delta MEP" },
+        { name: "Seaboard Logistics" },
+        { name: "Orchid Hospitality Group" },
+        { name: "Pioneer Plant Services" },
+      ],
+      note: "Placeholder names. Replaced with the client's real partner logos before launch.",
+    },
+  },
+
+  {
+    id: "sister-concerns",
+    type: "logo-wall",
+    envelope: {
+      theme: "muted",
+      spacing: "compact",
+      heading: { eyebrow: "Group", title: "Sister concerns", align: "start" },
+    },
+    data: {
+      variant: "grid",
+      logos: [
+        { name: "Mehman Travels" },
+        { name: "Mehman Training Institute" },
+        { name: "Mehman Trade Testing" },
+        { name: "Mehman Logistics" },
+      ],
+      note: "Placeholder names pending the client's group structure.",
+    },
+  },
+
+  {
+    id: "testimonials",
+    type: "testimonials",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: {
+        eyebrow: "Client feedback",
+        title: "What employers say",
+        subtitle: "Placeholder quotes. Replaced with attributed client statements before launch.",
+        align: "start",
+      },
+    },
+    data: {
+      items: [
+        {
+          quote:
+            "The welders arrived at the certification level we tested for, which is not something we had been able to rely on before.",
+          name: "Project manager",
+          role: "Placeholder quote",
+          company: "Gulf contractor",
+        },
+        {
+          quote:
+            "Documentation came back complete the first time, so the mobilisation did not slip.",
+          name: "HR manager",
+          role: "Placeholder quote",
+          company: "Facility services group",
+        },
+        {
+          quote: "One coordinator handled the whole batch, so we always knew who to call.",
+          name: "Operations lead",
+          role: "Placeholder quote",
+          company: "Construction group",
+        },
+      ],
+    },
+  },
+
+  {
+    id: "consultation",
+    type: "contact-panel",
+    envelope: {
+      theme: "muted",
+      spacing: "default",
+      heading: {
+        eyebrow: "Get started",
+        title: "Request a consultation",
+        subtitle: "Send the trades and headcount and a coordinator replies within one working day",
+        align: "start",
+      },
+    },
+    data: {
+      form: "consultation",
+      phone: "+880 1700 000000",
+      email: "info@mehmanglobal.com",
+      hours: "Sun to Thu, 9:00 to 18:00",
+    },
+  },
+
+  {
+    id: "map",
+    type: "map-embed",
+    envelope: {
+      theme: "default",
+      spacing: "default",
+      heading: { eyebrow: "Find us", title: "Head office", align: "start" },
+    },
+    data: {
+      query: "Banani, Dhaka, Bangladesh",
+      address: "House 42, Road 11, Banani, Dhaka 1213, Bangladesh",
+      height: 420,
+    },
+  },
+
+  {
     id: "closing",
     type: "cta-band",
     envelope: { theme: "inverse", spacing: "default" },
@@ -284,3 +663,5 @@ export const homeSections: Section[] = [
     },
   },
 ];
+
+export const homeSections: Section[] = raw.map((section) => sectionSchema.parse(section));

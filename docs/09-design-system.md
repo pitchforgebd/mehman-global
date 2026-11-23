@@ -61,8 +61,9 @@ Brand colours are editable in Settings → Branding (primary + accent only, cont
   --color-warning: #8a5a00;
   --color-danger:  #b4232a;
 
-  /* type — two families (D-021). Archivo carries a width axis (wdth 62..125),
-     so one family gives both condensed display and normal-width UI text. */
+  /* type — two families (D-033): Inter for interface and headlines, IBM Plex
+     Mono for codes and data labels. Archivo with its width axis was tried
+     first and read as editorial rather than corporate. */
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-sans:    var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono:    var(--font-plex-mono), ui-monospace, monospace;
@@ -85,15 +86,15 @@ Every pairing above is asserted in `tests/unit/contrast.test.ts`, so a token edi
 that breaks WCAG AA fails the build. Brand colours stay editable in Settings →
 Branding and are validated with the same `src/lib/contrast.ts` helpers.
 
-Fonts locked in Phase 1 (D-021): **Archivo** (`wdth` axis, weights used: 400/500/600) + **IBM Plex Mono** 500, both via `next/font/google` with `display: "swap"`. `next/font` rejects `axes` alongside an explicit `weight` list, so Archivo ships its full variable weight range. Weights stop at 600 — `unslop` bans 700–900 headings, and a condensed 600 already reads as heavy at display sizes.
+Fonts locked in Phase 1 and revised after review (D-033): **Inter** + **IBM Plex Mono** 500, both via `next/font/google` with `display: "swap"`. Weights stop at 600 — `unslop` bans 700–900 headings and says hierarchy comes from size and colour. (Noted from the Archivo attempt, still true: `next/font` rejects `axes` alongside an explicit `weight` list.)
 
 ### Type scale (fluid, `clamp`)
 
 | Token | Use | Size |
 |---|---|---|
-| `display-xl` | Home hero | clamp(2.75rem, 6vw, 5.5rem), Archivo 600 at `font-stretch: 80%`, tracking -0.02em, line-height 0.95 |
-| `display-lg` | Page hero | clamp(2.25rem, 4.5vw, 4rem) |
-| `h2` | Section titles | clamp(1.75rem, 3vw, 2.75rem), Archivo 600 at `font-stretch: 90%` |
+| `display-xl` | Home hero | clamp(2.5rem, 5vw, 4.25rem), Inter 600, tracking -0.025em, line-height 1.05 |
+| `display-lg` | Page hero | clamp(2rem, 3.6vw, 3rem), Inter 600, tracking -0.02em |
+| `h2` | Section titles | clamp(1.5rem, 2.4vw, 2.125rem), Inter 600, tracking -0.015em |
 | `h3` | Cards, steps | 1.25rem–1.5rem |
 | `body-lg` | Intros | 1.125rem / 1.65 |
 | `body` | Default | 1rem / 1.6 |
@@ -140,7 +141,7 @@ Max text measure 68ch.
 
 ## 7. Imagery
 
-- Real photos supplied by the client; until then, neutral placeholders (paper-2 block + mono label "Photo: trade test, welding bay").
+- Real photos supplied by the client. Until then every slot renders a `MediaFrame` at its correct ratio with a "Photo required" chip and the brief naming the exact shot (D-034), so the frames double as the client's shot list and nothing reflows when the files arrive.
 - Treatment: consistent crop ratios (16:9 heroes, 4:3 cards, 3:4 portraits), slight desaturation (CSS `filter: saturate(0.9)`) for cohesion; no colour overlays except ink for text legibility.
 - Flags: small, rectangular, with country code in mono — not emoji flags.
 

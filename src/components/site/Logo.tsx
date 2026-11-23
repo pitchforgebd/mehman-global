@@ -49,7 +49,6 @@ export function Logo({
           dominantBaseline="central"
           fontSize="30"
           fontWeight="600"
-          fontStretch="85%"
           letterSpacing="-0.5"
           fill="currentColor"
           className="font-display"
@@ -60,7 +59,7 @@ export function Logo({
 
       {showWordmark ? (
         <span className="flex flex-col leading-none">
-          <span className="font-display text-base font-semibold text-ink [font-stretch:90%] [[data-theme='inverse']_&]:text-paper">
+          <span className="font-display text-base font-semibold text-ink [[data-theme='inverse']_&]:text-paper">
             Mehman Global Services
           </span>
           <span className="mt-1 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/60">

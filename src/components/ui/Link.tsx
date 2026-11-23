@@ -23,8 +23,9 @@ export function TextLink({
     <NextLink
       href={href}
       className={cx(
-        "text-brand underline decoration-brand/35 underline-offset-4",
-        "transition-colors duration-(--dur-fast) hover:decoration-brand",
+        // brand-deep, not brand: plain brand is 4.46:1 on the muted surface.
+        "text-brand-deep underline decoration-brand-deep/35 underline-offset-4",
+        "transition-colors duration-(--dur-fast) hover:decoration-brand-deep",
         "[[data-theme='inverse']_&]:text-brand-bright [[data-theme='inverse']_&]:decoration-brand-bright/40",
         className,
       )}

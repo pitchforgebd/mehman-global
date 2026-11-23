@@ -1,26 +1,20 @@
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 
 /**
- * Two families, not three — docs/09 section 3 as amended by D-021.
+ * Two families — docs/09 section 3, as amended by D-033.
  *
- * Archivo ships a real width axis (wdth 62..125), so one family covers both the
- * departure-board condensed headlines the "Manifest" direction wants and normal
- * width interface text. That satisfies the unslop rule of one interface family
- * plus at most one partner, and removes a whole font download.
+ * Inter for the interface and headlines, IBM Plex Mono for codes and data
+ * labels. Archivo with its condensed width axis gave an editorial,
+ * departure-board look; the owner asked for something that reads as corporate,
+ * and Inter is the conventional choice for that.
  *
- * Weights stop at 600: unslop bans 700-900 headings, and at clamp(2.75rem, 6vw,
- * 5.5rem) a condensed 600 already reads as heavy.
+ * Weights stop at 600: unslop bans 700-900 headings, and hierarchy comes from
+ * size and colour rather than weight.
  */
-export const archivo = Archivo({
+export const sans = Inter({
   subsets: ["latin"],
-  // next/font rejects `axes` alongside an explicit `weight` list: "Axes can
-  // only be defined for variable fonts when the weight property is nonexistent
-  // or set to `variable`." So the full wght range ships with the wdth axis.
-  // It is one variable file rather than three static cuts, so the cost is
-  // smaller than it looks. The design still only uses 400/500/600.
-  axes: ["wdth"],
   display: "swap",
-  variable: "--font-archivo",
+  variable: "--font-sans-family",
 });
 
 /** The signature face: route codes (DAC to DOH), licence numbers, data labels. */
@@ -31,4 +25,4 @@ export const plexMono = IBM_Plex_Mono({
   variable: "--font-plex-mono",
 });
 
-export const fontVariables = `${archivo.variable} ${plexMono.variable}`;
+export const fontVariables = `${sans.variable} ${plexMono.variable}`;

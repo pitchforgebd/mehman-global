@@ -182,4 +182,26 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 
 **Still outstanding:** three of the four stats are marked "to confirm" pending the client's real figures; the client's logo vector is still needed; real photography is still needed before the remaining 13 home sections in `03` section 3.1 (gallery, testimonials, video, logo wall) can be built.
 
+### Phase 1c — Home page, full inventory and font revision
+
+**Owner feedback:** the page did not read like the reference — no images, and sections missing. Both points were correct.
+
+**What the reference actually is:** analysed it rather than assuming. It is *not* photo-rich — roughly 18 photo slots drawn from 2 distinct files, one background repeated across 17 of them. Its density comes from ~105 logos and the sheer number of image *tiles*. So the gap was tiles and structure, not photography.
+
+**Three separate gaps, only one of them a design problem:**
+
+1. **Missing sections.** 7 of the 20 in `03` section 3.1 were built. Eight further section types added — `rich-split`, `image-card-grid`, `industry-grid`, `logo-wall`, `testimonials`, `video-gallery`, `map-embed`, `contact-panel` — bringing the registry to 15 and the home page to the full inventory (D-035).
+2. **No image slots at all.** My error, not a consequence of the no-photography decision. `MediaFrame` and `LogoFrame` now render a designed frame at the correct ratio naming the exact shot required, and swap to the real photograph without reflow (D-034).
+3. **Fonts.** Archivo across its width axis read as editorial rather than corporate. Replaced with **Inter**, mono retained, display scale retuned because it had been set for a condensed face (D-033).
+
+**Defect found during the run:** axe failed twice on one root cause — `text-brand` is 4.92:1 on `paper` but **4.46:1 on `paper-2`**, the background of every muted section. The contrast test had never checked that surface. Brand-coloured text now uses `brand-deep` everywhere, and both paper tones are asserted (D-036).
+
+**Also fixed:** the contact panel's `<dl>` nested `dt`/`dd` too deep for `dlitem`; fixtures are now written in the schema's input shape and parsed at module load so zod defaults apply and a malformed section fails the build.
+
+**Verification:** `pnpm verify` green, 52 unit tests, 64 e2e across chromium and mobile-webkit, **axe zero violations on home and styleguide**, no overflow at 360/768/1280, every section asserted present in the server HTML.
+
+**Known intermittent:** the styleguide "no console errors" check has failed twice under parallel load and never in isolation or on repeat. The assertion now prints the captured error text so the next occurrence is diagnosable.
+
+**Outstanding from the client:** photographs (every frame names the shot), partner and sister-concern logos, licence and certificate scans, real figures for the three stats marked "to confirm", and the logo vector.
+
 <!-- Copy the block above for each phase as it starts -->

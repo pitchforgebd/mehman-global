@@ -319,3 +319,44 @@ Deviations from `04` to note: schemas are collected in `src/sections/schemas.ts`
 
 The hero's bright element is the route map: an abstract departures chart, not a geographic map, because we have no map data and a fake coastline would be a lie. What it asserts is true — the Gulf corridors run west of Dhaka and Kuala Lumpur sits south-east.
 Consequences: Phase 2 continues this structure for the remaining 20 section types rather than starting over. Three of the four figures in the stats strip are marked "to confirm" on screen until the client supplies real numbers (D-025).
+
+## D-033 — Inter replaces Archivo (supersedes the type half of D-021)
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner reviewed the home page and asked for fonts that read as professional. Archivo driven across its width axis gave an editorial, departure-board look — defensible against the "Manifest" direction, but it reads as magazine rather than business, and the owner's judgement on how their own client will receive it is the one that counts.
+Decision: **Inter** for interface and headlines, **IBM Plex Mono** retained for codes and data labels. Still two families, still weights capped at 600.
+
+The display scale was retuned at the same time, because it had been set for a condensed face: `display-xl` from `clamp(2.75rem, 6vw, 5.5rem)` at 80% width to `clamp(2.5rem, 5vw, 4.25rem)` at normal width, with tracking tightened to -0.025em, and `h2` and `display-lg` likewise. A condensed face carries far more characters per line, so keeping those sizes with Inter would have produced headlines that wrapped badly.
+Consequences: the width-axis finding in D-021 is now moot for this project, though the `next/font` constraint it recorded (`axes` cannot be combined with an explicit `weight` list) still stands. `09` section 3 updated. The mono signature is unchanged, so the route codes and licence number still carry the character.
+
+## D-034 — Every image slot renders a designed frame naming the shot required
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: the owner's review was that the page was "just text and text" next to the reference site. That was accurate, and it was my error rather than a consequence of the no-photography decision: the seven sections built first had **no image slots at all**, not even placeholders.
+
+Analysing the reference was useful here. It is not photo-rich — roughly 18 photo slots drawn from only 2 distinct files, with one background repeated across 17 of them. What makes it feel full is about 105 logos and the sheer count of image *tiles*. So the gap was tiles and structure, not photography.
+Decision: `MediaFrame` and `LogoFrame` in `src/components/site/`. With no `src`, a frame renders at its correct aspect ratio with a hatched surface, a "Photo required" chip and the brief naming the exact shot — "Trade test in progress, welding bay, assessment centre". With a `src` it renders the photograph at the same ratio, so nothing reflows when the client's files arrive and no layout work is repeated.
+
+`alt` is required at the type level whenever `src` is set, so a content image cannot ship without it (`15` section 6).
+Consequences: the frames double as the client's shot list — every photograph the site needs is named on screen. The owner confirmed the client will supply photographs, partner logos and licence or certificate scans, so each slot is built to be swapped rather than redesigned.
+
+## D-035 — Full home inventory, fifteen section types
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: D-032 built seven sections. `03` section 3.1 specifies twenty for the home page, and the ones omitted were precisely the tile-based ones that give the reference its density.
+Decision: eight further section types — `rich-split`, `image-card-grid`, `industry-grid`, `logo-wall` (marquee, grid and single variants), `testimonials`, `video-gallery`, `map-embed` and `contact-panel` — bringing the registry to fifteen and the home page to the full inventory.
+
+Judgement calls worth recording:
+
+- **Industries are icon tiles, not photographs.** The reference repeats one background photo across all eight, which reads as filler. Eight quiet tiles say the same thing without pretending to show anything.
+- **Testimonials carry no avatars.** A stock face beside an unverified quote invites the reader to doubt both. No `Review` schema is emitted either — `08` section A4 notes that marking up self-hosted testimonials as reviews breaks Google's guidelines.
+- **YouTube and Google Maps load on click only** (`12` section 3). Both would otherwise pull several hundred kilobytes and set third-party cookies for visitors who never look at them. The map panel says so on screen.
+- **The consultation form says it is not connected.** The submit handler is a stub until Phase 8; the success state states that plainly rather than pretending to send, so nobody demos it as working.
+- Fixtures are now written in the schema's **input** shape and parsed at module load, so zod defaults actually apply and a malformed section fails the build instead of rendering a blank band.
+
+Consequences: all placeholder content — partner names, sister concerns, testimonial quotes, corridor years, office address — is labelled as placeholder on screen or in a section note. Three of the four stats remain marked "to confirm" (D-025).
+
+## D-036 — Brand as text always uses the deep shade
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: axe failed twice on the same root cause. `text-brand` (`#0a7d43`) is 4.92:1 on `paper` and passes, but **4.46:1 on `paper-2`** and fails. Every muted section uses `paper-2`, so any brand-coloured text placed in one breaks AA. The first occurrence was a card link, the second was `TextLink` inside the consultation form.
+
+The contrast unit test had checked brand against white and against `paper`, but never against `paper-2` — the surface it most often lands on.
+Decision: brand-coloured **text** uses `--color-brand-deep` (`#066435`, 6.24:1 on `paper-2`) regardless of surface. `--color-brand` stays for fills and borders, where it sits behind white text or acts as a 3:1 UI colour. Both paper tones are now asserted in `tests/unit/contrast.test.ts`.
+Consequences: extends D-020. The lesson is that a palette must be tested against every surface it is actually used on, not against the lightest one.

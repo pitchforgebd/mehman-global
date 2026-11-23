@@ -42,9 +42,9 @@
   --color-warning: #8a5a00;
   --color-danger: #b4232a;
 
-  /* ── type: Archivo (wght 400-600, wdth 62-125) + IBM Plex Mono 500 ────── */
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* ── type: Inter + IBM Plex Mono 500 (D-033) ──────────────────────────── */
+  --font-display: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   /* ── radius: small, architectural; lg is for media frames only ─────────── */
@@ -75,29 +75,26 @@
    Negative tracking only from 40px up; small text never goes below 0. */
 @utility text-display-xl {
   font-family: var(--font-display);
-  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
   font-weight: 600;
-  font-stretch: 80%;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 
 @utility text-display-lg {
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  font-size: clamp(2rem, 3.6vw, 3rem);
   font-weight: 600;
-  font-stretch: 85%;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
 @utility text-h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
   font-weight: 600;
-  font-stretch: 90%;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 @utility text-h3 {

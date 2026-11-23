@@ -1,10 +1,18 @@
 import { CardGridSection } from "@/sections/card-grid/render";
+import { ContactPanelSection } from "@/sections/contact-panel/render";
 import { CtaBandSection } from "@/sections/cta-band/render";
 import { FeatureListSection } from "@/sections/feature-list/render";
 import { HeroSection } from "@/sections/hero/render";
+import { ImageCardGridSection } from "@/sections/image-card-grid/render";
+import { IndustryGridSection } from "@/sections/industry-grid/render";
+import { LogoWallSection } from "@/sections/logo-wall/render";
+import { MapEmbedSection } from "@/sections/map-embed/render";
 import { ProcessStepsSection } from "@/sections/process-steps/render";
+import { RichSplitSection } from "@/sections/rich-split/render";
 import { RouteNetworkSection } from "@/sections/route-network/render";
 import { StatsSection } from "@/sections/stats/render";
+import { TestimonialsSection } from "@/sections/testimonials/render";
+import { VideoGallerySection } from "@/sections/video-gallery/render";
 import type { Section } from "@/sections/schemas";
 
 /**
@@ -58,6 +66,78 @@ export function SectionRenderer({ sections }: { sections: Section[] }) {
           case "feature-list":
             return (
               <FeatureListSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "rich-split":
+            return (
+              <RichSplitSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "image-card-grid":
+            return (
+              <ImageCardGridSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "industry-grid":
+            return (
+              <IndustryGridSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "logo-wall":
+            return (
+              <LogoWallSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "testimonials":
+            return (
+              <TestimonialsSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "video-gallery":
+            return (
+              <VideoGallerySection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "map-embed":
+            return (
+              <MapEmbedSection
+                key={section.id}
+                data={section.data}
+                envelope={section.envelope}
+                headingId={headingId}
+              />
+            );
+          case "contact-panel":
+            return (
+              <ContactPanelSection
                 key={section.id}
                 data={section.data}
                 envelope={section.envelope}
