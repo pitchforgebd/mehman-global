@@ -65,6 +65,8 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 | One `<h1>`, real content in HTML | verified in served HTML |
 | No native modules in bundle | build-script gate + CI gate, both pass (after D-012) |
 | No secrets in bundle | gate caught Next copying `.env` into standalone (D-013); now stripped and re-verified |
+| The real `dist/` artefact boots | `node dist/server.js` with env as process vars → 200 on `/`, `{"ok":true,"db":"up"}`, static CSS 200, correct version + commit (D-018) |
+| Responsive + keyboard | e2e asserts no horizontal overflow at 360/768/1280 px and that Tab reaches every interactive element |
 | Lint bans actually enforced | probe file triggered all five rules (D-016) |
 
 **Findings that changed the plan:**
@@ -74,6 +76,7 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 3. **sharp was being shipped** — a Windows `.node` binary traced into the standalone bundle despite the custom loader. Excluded (D-012).
 4. **Next copies `.env` into the standalone output** — would have pushed local dev secrets to the host on the first deploy. Stripped + gated (D-013).
 5. **Route segment config is banned under `cacheComponents`** — `export const dynamic` fails the build. Matters from Phase 2 (D-014).
+6. **The assembled bundle would not boot** — pnpm's symlinked store means `node_modules/next` is a symlink, and copying it dereferences the link so Node can no longer resolve `@swc/helpers`. Fixed with `nodeLinker: hoisted` (D-018). Found only because Phase 0 boots the real `dist/` artefact rather than trusting the build; on the host it would have been a 503 with an error that looks nothing like its cause.
 
 **Open issues / follow-ups:**
 

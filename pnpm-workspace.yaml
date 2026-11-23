@@ -1,7 +1,24 @@
 allowBuilds:
-  "@prisma/engines": true
+  '@prisma/engines': true
   esbuild: true
   lefthook: true
   prisma: true
+
+# Flat, real-file node_modules instead of pnpm's symlinked store.
+#
+# Next's `output: "standalone"` copies a traced node_modules tree. Under pnpm's
+# default isolated linker, `node_modules/next` is a symlink into
+# `node_modules/.pnpm/...`, and Node resolves that package's own dependencies
+# (such as @swc/helpers) by walking up from the symlink's real path inside
+# .pnpm. Any copy step that dereferences symlinks — `cp -r` under Git Bash does,
+# and Windows cannot recreate them without elevated privileges — turns `next`
+# into a real directory whose siblings no longer include .pnpm. The bundle then
+# dies at boot with:
+#   Cannot find module '@swc/helpers/_/_interop_require_default'
+#
+# Hoisting makes the standalone output symlink-free and therefore portable from
+# any build OS to the Linux host, which docs/13 section 3 requires. See D-018.
+nodeLinker: hoisted
+
 # Build scripts are opt-in (pnpm >= 10). Everything listed here is a
 # devDependency only and never ships in .next/standalone — see docs/02 section 6.

@@ -137,3 +137,19 @@ Decision:
 - `.gitattributes` forces `eol=lf` repo-wide and Prettier's `endOfLine` is pinned to `lf`. A CRLF shebang makes `deploy/*.sh` fail on the Linux host with "bad interpreter: /usr/bin/env bash^M". `docs/`, `CLAUDE.md` and `PROMPT.md` are also in `.prettierignore`: the specification is hand-formatted and must not be reflowed.
 
 Consequences: none outstanding. CSP is tracked as a Phase 5 task.
+
+## D-018 — pnpm `nodeLinker: hoisted`, because the standalone bundle must be symlink-free
+Date: 2026-11-23 · Phase: 0 · Status: accepted
+Context: the assembled `dist/` bundle failed to boot with `Cannot find module '@swc/helpers/_/_interop_require_default'`, even though `.next/standalone/server.js` ran fine in place. Cause: under pnpm's default isolated linker, `node_modules/next` is a symlink into `node_modules/.pnpm/next@…/node_modules/next`, and Node resolves that package's own transitive dependencies by walking up from the symlink's **real** path, which lands inside `.pnpm` next to `@swc/helpers`. `.next/standalone` therefore only works while those symlinks survive. Copying it breaks them: `cp -r` under Git Bash dereferences symlinks, turning `next` into a real directory whose siblings no longer include `.pnpm`, and Windows cannot recreate the symlinks without elevated privileges (MSYS `tar` fails outright). The in-place run had masked the problem because Node walked up to the project's own `node_modules`.
+
+This was only caught because Phase 0 boots the real `dist/` artefact rather than trusting the build. It would otherwise have surfaced as a 503 on the first host deploy, with a module-not-found error that looks nothing like its cause.
+
+Decision: set `nodeLinker: hoisted` in `pnpm-workspace.yaml`. pnpm then installs a flat, real-file `node_modules`, Next traces real directories into `.next/standalone`, and the bundle is portable from any build OS to the Linux host — which `13` section 3 requires.
+
+Note: pnpm 12 does **not** read `nodeLinker` (or `onlyBuiltDependencies`) from `.npmrc`; both must live in `pnpm-workspace.yaml`. `.npmrc` silently ignores them.
+
+Consequences:
+- Verified after the change: 0 symlinks in the traced `node_modules`, `@swc/helpers` resolves from inside the bundle, `dist/server.js` boots and serves `/` 200 plus `/api/health` `{"ok":true,"db":"up"}` with env supplied as process variables.
+- Bundle shrank from 55 MB to 32 MB (hoisting deduplicates).
+- Trade-off: hoisting gives up pnpm's protection against phantom dependencies — code can import a transitive package that is not in `package.json`. Accepted, because a bundle that cannot boot on the host is the larger risk. The CI `--frozen-lockfile` install plus the native-module and secret gates still run, and `typecheck` catches imports of packages without types.
+- Do not "tidy" this setting away. Removing it reintroduces a boot failure that only appears after deployment.
