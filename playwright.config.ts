@@ -1,0 +1,43 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// A dedicated port, deliberately not 3000: `reuseExistingServer` would
+// otherwise silently attach to a `next dev` server left running on the default
+// port and test that instead — a dev build serves an HMR websocket and other
+// things production never does, so the suite would be measuring the wrong app.
+const PORT = 3100;
+const baseURL = `http://127.0.0.1:${PORT}`;
+
+/**
+ * docs/15 section 7. Phase 0 runs one smoke spec; the full route crawl, popup
+ * and form suites arrive in Phase 3, and axe checks with them.
+ *
+ * Mobile WebKit is in the matrix from the start because docs/16 lists Safari iOS
+ * and it is the browser most likely to break layout late.
+ */
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  // exactOptionalPropertyTypes: omit the key rather than pass undefined.
+  ...(process.env.CI ? { workers: 1 } : {}),
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"]],
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
+  ],
+  webServer: {
+    // Runs the standalone bundle, i.e. the exact artefact Passenger serves.
+    command: "pnpm build && pnpm start",
+    // The standalone server takes its port from the environment, the same way
+    // Passenger supplies it on cPanel.
+    env: { PORT: String(PORT), HOSTNAME: "127.0.0.1" },
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+});

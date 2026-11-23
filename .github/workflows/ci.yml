@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same branch — shared runners, no point burning them.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Prisma's CLI requires DATABASE_URL to be present for `generate`, but
+      # nothing connects during CI — the schema engine only reads the schema.
+      DATABASE_URL: "mysql://ci:ci@127.0.0.1:3306/ci"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          # Matches the cPanel host (docs/13 section 2) so CI cannot pass on a
+          # runtime the host does not have.
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm prisma generate
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      # CLAUDE.md non-negotiable 3 / docs/02 section 6. A native binary in the
+      # runtime bundle is built for the CI runner's platform and will not run on
+      # the shared host, so this is a hard failure, not a warning.
+      - name: Gate — no native modules in the runtime bundle
+        run: |
+          echo "Scanning .next/standalone for *.node ..."
+          if find .next/standalone -name '*.node' -print | grep -q .; then
+            echo "::error::Native module(s) found in the runtime bundle:"
+            find .next/standalone -name '*.node' -print
+            exit 1
+          fi
+          echo "ok — no native modules"
+
+      - name: Gate — production dependency audit
+        # docs/07 section 11: fail on high/critical in runtime dependencies.
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Bundle size report
+        # Informational in Phase 0 — there is one route. Becomes a hard budget
+        # gate in Phase 3 against docs/12 section 1.
+        run: |
+          {
+            echo "### Standalone bundle"
+            echo
+            echo '```'
+            du -sh .next/standalone
+            du -sh .next/static
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

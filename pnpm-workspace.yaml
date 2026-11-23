@@ -1,0 +1,7 @@
+allowBuilds:
+  "@prisma/engines": true
+  esbuild: true
+  lefthook: true
+  prisma: true
+# Build scripts are opt-in (pnpm >= 10). Everything listed here is a
+# devDependency only and never ships in .next/standalone — see docs/02 section 6.

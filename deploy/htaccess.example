@@ -1,0 +1,41 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# .htaccess for the domain document root — docs/13 section 6.
+#
+# Paste the block below ABOVE the block cPanel writes, which is marked:
+#   # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION
+# Never edit that block by hand.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Force HTTPS, then force the canonical host.
+# Pick www or non-www and keep it identical to APP_URL — a mismatch creates an
+# infinite redirect or a duplicate-content pair. The rules below canonicalise
+# to NON-www; swap the last pair if you prefer www.
+RewriteEngine On
+
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
+# Compression for anything Apache serves directly (Next compresses its own
+# responses — docs/12 section 4).
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml \
+    application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+# Never serve dotfiles: .env, .git, .htpasswd and friends.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+# Defence in depth — these should never be reachable, but say so explicitly.
+<FilesMatch "\.(env|log|sql|sqlite|bak|config\.ts|prisma)$">
+  Require all denied
+</FilesMatch>
+
+# Apache does not need to guess content types for anything it serves directly.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

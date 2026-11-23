@@ -1,0 +1,17 @@
+.next/
+dist/
+coverage/
+node_modules/
+pnpm-lock.yaml
+src/generated/
+prisma/migrations/
+playwright-report/
+test-results/
+
+# The specification is the source of truth and is hand-formatted.
+# Prettier re-pads markdown tables, which is pure churn on files that are read,
+# not compiled. Never reformat them.
+docs/
+CLAUDE.md
+PROMPT.md
+README.md

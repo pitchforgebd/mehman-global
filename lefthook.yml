@@ -1,0 +1,26 @@
+# Git hooks — docs/15 section 8.
+# Fast checks only: anything slower than a couple of seconds belongs in CI.
+
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "*.{js,mjs,ts,tsx}"
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+    format:
+      glob: "*.{js,mjs,ts,tsx,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+    secrets:
+      # A committed .env is the single most expensive mistake available here.
+      run: |
+        if git diff --cached --name-only | grep -qE '(^|/)\.env$|(^|/)\.deploy\.env$'; then
+          echo "Refusing to commit an environment file."
+          exit 1
+        fi
+
+pre-push:
+  commands:
+    typecheck:
+      run: pnpm typecheck

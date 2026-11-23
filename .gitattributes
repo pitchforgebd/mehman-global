@@ -1,0 +1,23 @@
+# Normalise to LF in the repository. The deploy bundle and the shell scripts in
+# deploy/ run on Linux, where a CRLF shebang line fails with
+# "bad interpreter: /usr/bin/env bash^M". Locking this here means an editor or a
+# formatter on Windows cannot reintroduce it.
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.example text eol=lf
+
+# Binary — never normalise.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.ico  binary
+*.pdf  binary
+*.woff  binary
+*.woff2 binary
+
+pnpm-lock.yaml -diff linguist-generated

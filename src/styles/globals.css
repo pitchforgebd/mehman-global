@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Design tokens — docs/09 section 3, direction "Manifest".
+   Warm paper and ink, hairline rules, small architectural radii.
+   Phase 0 ships the token skeleton only. Fonts are confirmed with the unslop
+   skill in Phase 1 (docs/09 section 3), so the stacks below fall back to system
+   faces until next/font is wired up.
+   ─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* neutrals — warm paper & ink */
+  --color-paper: oklch(0.975 0.006 85);
+  --color-paper-2: oklch(0.945 0.008 85);
+  --color-ink: oklch(0.22 0.02 255);
+  --color-ink-2: oklch(0.4 0.015 255);
+  --color-ink-3: oklch(0.58 0.01 255);
+  --color-rule: oklch(0.86 0.008 85);
+
+  /* brand — editable in Settings -> Branding, contrast-checked (docs/09 section 9) */
+  --color-brand: oklch(0.45 0.09 160);
+  --color-brand-ink: oklch(0.98 0.01 160);
+  --color-accent: oklch(0.7 0.15 65);
+
+  /* status */
+  --color-success: oklch(0.55 0.12 150);
+  --color-warning: oklch(0.75 0.14 75);
+  --color-danger: oklch(0.55 0.18 25);
+
+  /* type — real families land in Phase 1 via next/font */
+  --font-display: ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", monospace;
+
+  /* radius — small, architectural; lg is for media frames only */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* motion — docs/09 section 8 */
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 520ms;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* docs/09 section 9 — visible focus on everything interactive */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* docs/09 section 8 — motion never fights the user's preference */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

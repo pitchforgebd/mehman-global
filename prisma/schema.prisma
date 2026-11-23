@@ -1,0 +1,23 @@
+// Phase 0 ships only the ContentVersion row. The full schema (docs/05 section 2)
+// lands in Phase 4.
+//
+// Prisma 7: the `prisma-client` generator is Rust-free and requires an explicit
+// output path; the datasource carries no `url` — that lives in prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+/// Single-row table. Every public cached loader is keyed by this number so that
+/// all Passenger worker processes see a publish within ~5 s (docs/01 section 4).
+model ContentVersion {
+  id      Int @id @default(1)
+  version Int @default(1)
+
+  @@map("content_version")
+}
