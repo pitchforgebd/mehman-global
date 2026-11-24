@@ -1,0 +1,24 @@
+import type { Office, PostSummary, PublicSettings, ServiceLink } from "@/content/contract";
+import type { LinkIndex } from "@/sections/link";
+
+/**
+ * Everything a section may need beyond its own `data`.
+ *
+ * Sections are server components but they are not data loaders: the page reads
+ * the content source once and hands this down. That keeps a section from
+ * deciding for itself how many posts to fetch, and it is what lets the
+ * styleguide render every type without a database.
+ */
+export type SectionContext = {
+  linkIndex: LinkIndex;
+  settings: PublicSettings;
+  services: ServiceLink[];
+  /** Posts for `blog-feed`, already ordered newest first. */
+  posts: PostSummary[];
+  /** The page being rendered, so `related-services` can leave it out. */
+  currentPageId?: string;
+};
+
+export function officeById(ctx: SectionContext, id: string): Office | undefined {
+  return ctx.settings.offices.find((office) => office.id === id);
+}

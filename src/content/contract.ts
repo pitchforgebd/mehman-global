@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { linkValueSchema } from "@/sections/link";
 import type { LinkIndex } from "@/sections/link";
-import type { Section } from "@/sections/schemas";
+import type { Section } from "@/sections/section";
 
 /**
  * The contract the public UI reads through — docs/01 section 3.

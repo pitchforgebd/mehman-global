@@ -1,41 +1,29 @@
-import type { z } from "zod";
-
 import { Heading } from "@/components/ui/Heading";
 import { LazyVideo } from "@/sections/video-gallery/LazyVideo";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { cx } from "@/lib/cx";
+import { envelopeProps, headingProps } from "@/sections/render-props";
 import { revealDelay } from "@/lib/reveal-delay";
-import type { EnvelopeData } from "@/sections/types";
-import type { videoGallerySchema } from "@/sections/schemas";
+import type { SectionProps } from "@/sections/render-props";
 
-/** Videos — docs/03 section 3.1 item 13. Iframes load on click only. */
-export function VideoGallerySection({
-  data,
-  envelope,
-  headingId,
-}: {
-  data: z.infer<typeof videoGallerySchema>;
-  envelope: EnvelopeData;
-  headingId: string;
-}) {
+/** Videos that cost nothing until played — docs/12 section 3. */
+export function VideoGallerySection({ section, headingId }: SectionProps<"video-gallery">) {
+  const { data, variant } = section;
+
   return (
-    <Section
-      theme={envelope.theme}
-      spacing={envelope.spacing}
-      labelledBy={headingId}
-      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
-    >
+    <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Reveal>
-        <Heading
-          id={headingId}
-          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-        />
+        <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
-      <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {data.videos.map((video, index) => (
+      <ul
+        className={cx(
+          "mt-12 grid gap-6",
+          variant === "single" ? "max-w-3xl" : "md:grid-cols-2 lg:grid-cols-3",
+        )}
+      >
+        {(variant === "single" ? data.videos.slice(0, 1) : data.videos).map((video, index) => (
           <Reveal as="li" key={video.title} delay={revealDelay(index)}>
             <LazyVideo
               youtubeId={video.youtubeId}

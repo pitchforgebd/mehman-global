@@ -1,7 +1,7 @@
 import { homeSections } from "@/content/fixtures/home";
 import { routes } from "@/content/fixtures/routes";
 import type { PublicPage, Seo } from "@/content/contract";
-import type { Section } from "@/sections/schemas";
+import type { Section } from "@/sections/section";
 
 /**
  * The page records — docs/03 section 3.

@@ -1,71 +1,56 @@
 import NextLink from "next/link";
-import type { z } from "zod";
 
 import { Heading } from "@/components/ui/Heading";
 import { LogoFrame } from "@/components/site/MediaFrame";
 import { Marquee } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
-import type { EnvelopeData } from "@/sections/types";
-import type { logoWallSchema } from "@/sections/schemas";
+import { envelopeProps, headingProps } from "@/sections/render-props";
+import { resolveLink, type LinkIndex } from "@/sections/link";
+import type { LogoWallData } from "@/sections/logo-wall/schema";
+import type { SectionProps } from "@/sections/render-props";
 
 /**
- * Partner, parent and sister-concern logos — docs/03 section 3.1 items 14 to 16.
+ * Partner, parent and sister-concern marks — docs/03 section 3.1 items 14-16.
  *
  * Three variants because the three uses are genuinely different: a long
  * partner list scrolls, a small set sits in a grid, and a single parent mark
  * stands alone. The marquee is CSS keyframes and pauses on hover and focus
  * (docs/12 section 3).
  */
-export function LogoWallSection({
-  data,
-  envelope,
-  headingId,
-}: {
-  data: z.infer<typeof logoWallSchema>;
-  envelope: EnvelopeData;
-  headingId: string;
-}) {
+export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-wall">) {
+  const { data, variant } = section;
+
   const body =
-    data.variant === "marquee" ? (
+    variant === "marquee" ? (
       <Marquee className="mt-10" speedSeconds={60}>
         {data.logos.map((logo) => (
-          <LogoFrame
+          <LogoItem
             key={logo.name}
-            name={logo.name}
-            src={logo.src}
+            logo={logo}
+            index={ctx.linkIndex}
             className="h-24 w-48 shrink-0"
           />
         ))}
       </Marquee>
-    ) : data.variant === "single" ? (
+    ) : variant === "single" ? (
       <div className="mt-10 max-w-xs">
-        <LogoItem logo={data.logos[0]} />
+        {data.logos[0] ? <LogoItem logo={data.logos[0]} index={ctx.linkIndex} /> : null}
       </div>
     ) : (
       <ul className="mt-10 grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-4">
         {data.logos.map((logo) => (
           <li key={logo.name}>
-            <LogoItem logo={logo} />
+            <LogoItem logo={logo} index={ctx.linkIndex} />
           </li>
         ))}
       </ul>
     );
 
   return (
-    <Section
-      theme={envelope.theme}
-      spacing={envelope.spacing}
-      labelledBy={headingId}
-      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
-    >
+    <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Reveal>
-        <Heading
-          id={headingId}
-          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-        />
+        <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
       {body}
@@ -77,21 +62,25 @@ export function LogoWallSection({
 
 function LogoItem({
   logo,
+  index,
+  className,
 }: {
-  logo: { name: string; src?: string | undefined; href?: string | undefined } | undefined;
+  logo: LogoWallData["logos"][number];
+  index: LinkIndex;
+  className?: string;
 }) {
-  if (!logo) return null;
+  const frame = <LogoFrame name={logo.name} src={logo.src} className={className} />;
+  if (!logo.link) return frame;
 
-  const frame = <LogoFrame name={logo.name} src={logo.src} />;
-
-  return logo.href ? (
+  const resolved = resolveLink(logo.link, index);
+  return (
     <NextLink
-      href={logo.href}
+      href={resolved.href}
+      {...(resolved.target ? { target: resolved.target } : {})}
+      {...(resolved.rel ? { rel: resolved.rel } : {})}
       className="block transition-colors duration-(--dur-fast) hover:border-brand"
     >
       {frame}
     </NextLink>
-  ) : (
-    frame
   );
 }

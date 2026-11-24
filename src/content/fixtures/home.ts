@@ -1,6 +1,4 @@
-import { type z } from "zod";
-
-import { sectionSchema, type Section } from "@/sections/schemas";
+import { parseSections, type Section, type SectionInput } from "@/sections/section";
 
 /**
  * Home page content — docs/03 section 3.1.
@@ -14,17 +12,31 @@ import { sectionSchema, type Section } from "@/sections/schemas";
  *
  * Every figure the client has not confirmed carries `unconfirmed: true` and is
  * marked on screen. These are material claims for a licensed agency.
+ *
+ * Links are stored by intent, not as hrefs: `popup` for the two conversion
+ * actions, `page` for an internal destination resolved by id at render time
+ * (docs/04 section 3).
  */
+const cv = { kind: "popup", popup: "cv", label: "Submit your CV", style: "secondary" } as const;
+const jobDemand = {
+  kind: "popup",
+  popup: "job-order",
+  label: "Submit a job demand",
+  style: "primary",
+} as const;
+
 /**
  * Written in the schema's *input* shape, then parsed. Parsing applies every
  * zod default (so an omitted `badges` really becomes `[]`) and fails loudly at
  * module load if a fixture is malformed, rather than rendering a blank band.
  */
-const raw: z.input<typeof sectionSchema>[] = [
+const raw: SectionInput[] = [
   {
     id: "hero",
     type: "hero-slider",
-    envelope: { theme: "inverse", spacing: "none" },
+    variant: "default",
+    theme: "inverse",
+    spacing: "none",
     data: {
       autoplaySeconds: 8,
       slides: [
@@ -35,20 +47,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           intro:
             "We recruit, trade-test and document workers in Dhaka, then mobilise them to employers across the Gulf and Malaysia",
           image: "/img/hero-construction.jpg",
-          ctas: [
-            {
-              label: "Submit a job demand",
-              href: "/job-order-form",
-              style: "primary",
-              newTab: false,
-            },
-            {
-              label: "Submit your CV",
-              href: "/candidate-cv-form",
-              style: "secondary",
-              newTab: false,
-            },
-          ],
+          ctas: [jobDemand, cv],
           badges: [
             { label: "Licence", value: "RL-2337" },
             { label: "Member", value: "BAIRA" },
@@ -63,10 +62,10 @@ const raw: z.input<typeof sectionSchema>[] = [
           image: "/img/hero-trade-test.jpg",
           ctas: [
             {
+              kind: "page",
+              pageId: "assessment-and-testing-services",
               label: "See how testing works",
-              href: "/assessment-and-testing-services",
               style: "primary",
-              newTab: false,
             },
           ],
           badges: [{ label: "Centre", value: "Dhaka" }],
@@ -79,7 +78,7 @@ const raw: z.input<typeof sectionSchema>[] = [
             "From the signed demand letter through medical, attestation and visa stamping to the arrival report, handled by our own staff rather than sub-agents",
           image: "/img/hero-departure.jpg",
           ctas: [
-            { label: "Talk to the team", href: "/contact-us", style: "primary", newTab: false },
+            { kind: "page", pageId: "contact-us", label: "Talk to the team", style: "primary" },
           ],
           badges: [],
         },
@@ -90,15 +89,12 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "manifest",
     type: "stats",
-    envelope: { theme: "default", spacing: "none" },
+    variant: "band",
+    theme: "inverse",
+    spacing: "none",
     data: {
       items: [
-        {
-          value: 12400,
-          display: "12,400",
-          label: "Workers deployed",
-          unconfirmed: true,
-        },
+        { value: 12400, display: "12,400", label: "Workers deployed", unconfirmed: true },
         { value: 18, display: "18", label: "Years licensed", unconfirmed: true },
         { value: 6, display: "6", label: "Active corridors", unconfirmed: false },
         { value: 340, display: "340", label: "Employer partners", unconfirmed: true },
@@ -114,16 +110,16 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "services",
     type: "card-grid",
-    envelope: {
-      theme: "muted",
-      spacing: "default",
-      heading: {
-        eyebrow: "What we do",
-        title: "Recruitment, testing and deployment",
-        subtitle:
-          "Six services, each run end to end from the Dhaka office so one team is answerable for the whole file",
-        align: "start",
-      },
+    variant: "icon",
+    theme: "muted",
+    spacing: "default",
+    anchor: "services",
+    heading: {
+      eyebrow: "What we do",
+      title: "Recruitment, testing and deployment",
+      subtitle:
+        "Six services, each run end to end from the Dhaka office so one team is answerable for the whole file",
+      align: "start",
     },
     data: {
       columns: 3,
@@ -132,37 +128,57 @@ const raw: z.input<typeof sectionSchema>[] = [
           icon: "deployment",
           title: "Overseas recruitment",
           text: "Sourcing, documentation and mobilisation to employers in the Gulf and Malaysia",
-          href: "/overseas-recruitment",
+          link: {
+            kind: "page",
+            pageId: "overseas-recruitment",
+            label: "View service",
+            style: "link",
+          },
         },
         {
           icon: "recruitment",
           title: "Local recruitment",
           text: "Permanent and contract hiring for employers operating inside Bangladesh",
-          href: "/local-recruitment",
+          link: { kind: "page", pageId: "local-recruitment", label: "View service", style: "link" },
         },
         {
           icon: "construction",
           title: "Construction manpower",
           text: "Trade-tested crews for civil, structural and infrastructure projects",
-          href: "/construction-manpower-solutions",
+          link: {
+            kind: "page",
+            pageId: "construction-manpower-solutions",
+            label: "View service",
+            style: "link",
+          },
         },
         {
           icon: "hospitality",
           title: "Hospitality and facility",
           text: "Catering, housekeeping and facility teams for hotels, camps and contracts",
-          href: "/hospitality-facility-management",
+          link: {
+            kind: "page",
+            pageId: "hospitality-facility-management",
+            label: "View service",
+            style: "link",
+          },
         },
         {
           icon: "assessment",
           title: "Assessment and testing",
           text: "Trade tests against the employer's own criteria, recorded before travel",
-          href: "/assessment-and-testing-services",
+          link: {
+            kind: "page",
+            pageId: "assessment-and-testing-services",
+            label: "View service",
+            style: "link",
+          },
         },
         {
           icon: "corporate",
           title: "Executive search",
           text: "Confidential headhunting for supervisory, engineering and leadership roles",
-          href: "/executive-search",
+          link: { kind: "page", pageId: "executive-search", label: "View service", style: "link" },
         },
       ],
     },
@@ -171,14 +187,13 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "intro",
     type: "rich-split",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "Who we are",
-        title: "A licensed recruiting agency, run from Dhaka",
-        align: "start",
-      },
+    variant: "image-right",
+    theme: "default",
+    spacing: "default",
+    heading: {
+      eyebrow: "Who we are",
+      title: "A licensed recruiting agency, run from Dhaka",
+      align: "start",
     },
     data: {
       media: {
@@ -187,7 +202,6 @@ const raw: z.input<typeof sectionSchema>[] = [
         src: "/img/intro-office.jpg",
         alt: "The Banani head office team in a meeting",
       },
-      mediaSide: "right",
       body: [
         "Mehman Global Services holds recruiting licence RL-2337 from the Government of Bangladesh and is a member of BAIRA. Every worker we place is sourced, tested and documented by our own staff.",
         "We work directly with employers rather than through intermediaries, which is what lets us hold one file from the demand letter through to the arrival report.",
@@ -198,24 +212,23 @@ const raw: z.input<typeof sectionSchema>[] = [
         "Six active deployment corridors",
       ],
       badges: [{ label: "Licence", value: "RL-2337" }],
-      cta: { label: "About the company", href: "/about-us", style: "secondary", newTab: false },
+      cta: { kind: "page", pageId: "about-us", label: "About the company", style: "secondary" },
     },
   },
 
   {
     id: "process",
     type: "process-steps",
-    envelope: {
-      theme: "inverse",
-      spacing: "default",
-      backgroundImage: "/img/parallax-process.jpg",
-      heading: {
-        eyebrow: "How a demand is filled",
-        title: "From demand letter to departure",
-        subtitle:
-          "Six stages, each with a named owner and a date, tracked against the signed demand letter",
-        align: "start",
-      },
+    variant: "cards",
+    theme: "inverse",
+    spacing: "default",
+    backgroundImage: "/img/parallax-process.jpg",
+    heading: {
+      eyebrow: "How a demand is filled",
+      title: "From demand letter to departure",
+      subtitle:
+        "Six stages, each with a named owner and a date, tracked against the signed demand letter",
+      align: "start",
     },
     data: {
       steps: [
@@ -250,14 +263,13 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "capability",
     type: "rich-split",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "How we work",
-        title: "Testing before travel, not paperwork after arrival",
-        align: "start",
-      },
+    variant: "image-left",
+    theme: "default",
+    spacing: "default",
+    heading: {
+      eyebrow: "How we work",
+      title: "Testing before travel, not paperwork after arrival",
+      align: "start",
     },
     data: {
       media: {
@@ -267,7 +279,6 @@ const raw: z.input<typeof sectionSchema>[] = [
         alt: "A welder at work, sparks flying",
         caption: "Trade test record TT-2026-0418 — verified",
       },
-      mediaSide: "left",
       body: [
         "Most disputes on site trace back to a skill gap nobody checked. We run practical trade tests against the employer's own criteria and record them, so the crew that boards is the crew that was approved.",
       ],
@@ -278,10 +289,10 @@ const raw: z.input<typeof sectionSchema>[] = [
         "Named coordinator for the whole file",
       ],
       cta: {
+        kind: "page",
+        pageId: "overseas-recruitment",
         label: "See the deployment process",
-        href: "/overseas-recruitment",
         style: "secondary",
-        newTab: false,
       },
     },
   },
@@ -289,16 +300,16 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "corridors",
     type: "route-network",
-    envelope: {
-      theme: "inverse",
-      spacing: "default",
-      heading: {
-        eyebrow: "Where we deploy",
-        title: "Active corridors",
-        subtitle:
-          "Each corridor is a live employer relationship with its own documentation route, not a market we hope to enter",
-        align: "start",
-      },
+    variant: "cards",
+    theme: "inverse",
+    spacing: "default",
+    anchor: "corridors",
+    heading: {
+      eyebrow: "Where we deploy",
+      title: "Active corridors",
+      subtitle:
+        "Each corridor is a live employer relationship with its own documentation route, not a market we hope to enter",
+      align: "start",
     },
     data: {
       origin: { code: "DAC", city: "Dhaka" },
@@ -358,16 +369,15 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "why-us",
     type: "feature-list",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "Why employers stay",
-        title: "The file is handled once, by one team",
-        subtitle:
-          "Most delays in overseas recruitment come from handovers between agents, sub-agents and medical centres. We removed the handovers.",
-        align: "start",
-      },
+    variant: "with-image",
+    theme: "default",
+    spacing: "default",
+    heading: {
+      eyebrow: "Why employers stay",
+      title: "The file is handled once, by one team",
+      subtitle:
+        "Most delays in overseas recruitment come from handovers between agents, sub-agents and medical centres. We removed the handovers.",
+      align: "start",
     },
     data: {
       media: {
@@ -413,16 +423,16 @@ const raw: z.input<typeof sectionSchema>[] = [
 
   {
     id: "for-candidates",
-    type: "image-card-grid",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "For job seekers",
-        title: "Open categories",
-        subtitle: "Submit a CV once and we match it against live demands as they come in",
-        align: "start",
-      },
+    type: "card-grid",
+    variant: "image",
+    theme: "default",
+    spacing: "default",
+    anchor: "categories",
+    heading: {
+      eyebrow: "For job seekers",
+      title: "Open categories",
+      subtitle: "Submit a CV once and we match it against live demands as they come in",
+      align: "start",
     },
     data: {
       columns: 4,
@@ -436,7 +446,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           },
           title: "Welding and fabrication",
           text: "6G and 3G certified welders, fabricators and fitters",
-          href: "/candidate-cv-form",
+          link: { ...cv, style: "link" },
         },
         {
           media: {
@@ -447,7 +457,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           },
           title: "Civil and construction",
           text: "Masons, steel fixers, carpenters, scaffolders",
-          href: "/candidate-cv-form",
+          link: { ...cv, style: "link" },
         },
         {
           media: {
@@ -458,7 +468,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           },
           title: "Logistics and warehousing",
           text: "Drivers, storekeepers, forklift operators",
-          href: "/candidate-cv-form",
+          link: { ...cv, style: "link" },
         },
         {
           media: {
@@ -469,7 +479,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           },
           title: "Hospitality and catering",
           text: "Cooks, stewards, housekeeping and camp staff",
-          href: "/candidate-cv-form",
+          link: { ...cv, style: "link" },
         },
       ],
     },
@@ -477,64 +487,100 @@ const raw: z.input<typeof sectionSchema>[] = [
 
   {
     id: "industries",
-    type: "industry-grid",
-    envelope: {
-      theme: "muted",
-      spacing: "default",
-      heading: {
-        eyebrow: "Sectors",
-        title: "Industries we serve",
-        align: "start",
-      },
-    },
+    type: "card-grid",
+    variant: "compact",
+    theme: "muted",
+    spacing: "default",
+    heading: { eyebrow: "Sectors", title: "Industries we serve", align: "start" },
     data: {
-      items: [
+      columns: 4,
+      cards: [
         {
           icon: "construction",
-          name: "Construction",
-          image: "/img/ind-construction.jpg",
+          title: "Construction",
+          media: {
+            brief: "Construction sector tile",
+            ratio: "4/3",
+            src: "/img/ind-construction.jpg",
+            alt: "",
+          },
           text: "Civil, structural, finishing",
         },
         {
           icon: "oilAndGas",
-          name: "Oil and gas",
-          image: "/img/ind-oilgas.jpg",
+          title: "Oil and gas",
+          media: {
+            brief: "Oil and gas sector tile",
+            ratio: "4/3",
+            src: "/img/ind-oilgas.jpg",
+            alt: "",
+          },
           text: "Shutdown and plant support",
         },
         {
           icon: "engineering",
-          name: "Mechanical and civil",
-          image: "/img/ind-mechanical.jpg",
+          title: "Mechanical and civil",
+          media: {
+            brief: "Mechanical sector tile",
+            ratio: "4/3",
+            src: "/img/ind-mechanical.jpg",
+            alt: "",
+          },
           text: "Fitters, fabricators, QC",
         },
         {
           icon: "hospitality",
-          name: "Hospitality",
-          image: "/img/ind-hospitality.jpg",
+          title: "Hospitality",
+          media: {
+            brief: "Hospitality sector tile",
+            ratio: "4/3",
+            src: "/img/ind-hospitality.jpg",
+            alt: "",
+          },
           text: "Hotels, camps, catering",
         },
         {
           icon: "cleaning",
-          name: "Facility management",
-          image: "/img/ind-facility.jpg",
+          title: "Facility management",
+          media: {
+            brief: "Facility sector tile",
+            ratio: "4/3",
+            src: "/img/ind-facility.jpg",
+            alt: "",
+          },
           text: "Cleaning and maintenance",
         },
         {
           icon: "logistics",
-          name: "Logistics",
-          image: "/img/ind-logistics.jpg",
+          title: "Logistics",
+          media: {
+            brief: "Logistics sector tile",
+            ratio: "4/3",
+            src: "/img/ind-logistics.jpg",
+            alt: "",
+          },
           text: "Drivers, warehouse, yard",
         },
         {
           icon: "healthcare",
-          name: "Healthcare support",
-          image: "/img/ind-healthcare.jpg",
+          title: "Healthcare support",
+          media: {
+            brief: "Healthcare sector tile",
+            ratio: "4/3",
+            src: "/img/ind-healthcare.jpg",
+            alt: "",
+          },
           text: "Attendants and auxiliaries",
         },
         {
           icon: "manufacturing",
-          name: "Manufacturing",
-          image: "/img/ind-manufacturing.jpg",
+          title: "Manufacturing",
+          media: {
+            brief: "Manufacturing sector tile",
+            ratio: "4/3",
+            src: "/img/ind-manufacturing.jpg",
+            alt: "",
+          },
           text: "Production and assembly",
         },
       ],
@@ -544,15 +590,14 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "videos",
     type: "video-gallery",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "See the process",
-        title: "Trade tests and departures on film",
-        subtitle: "Videos load only when you press play, so the page stays light",
-        align: "start",
-      },
+    variant: "grid",
+    theme: "default",
+    spacing: "default",
+    heading: {
+      eyebrow: "See the process",
+      title: "Trade tests and departures on film",
+      subtitle: "Videos load only when you press play, so the page stays light",
+      align: "start",
     },
     data: {
       videos: [
@@ -561,18 +606,21 @@ const raw: z.input<typeof sectionSchema>[] = [
           title: "Welding trade test, assessment centre",
           poster: "/img/video-tradetest.jpg",
           duration: "2:14",
+          available: false,
         },
         {
           youtubeId: "ysz5S6PUM-U",
           title: "Pre-departure briefing, batch for Riyadh",
           poster: "/img/video-briefing.jpg",
           duration: "3:40",
+          available: false,
         },
         {
           youtubeId: "ysz5S6PUM-U",
           title: "Arrival and onboarding on site",
           poster: "/img/video-arrival.jpg",
           duration: "1:52",
+          available: false,
         },
       ],
     },
@@ -581,17 +629,11 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "partners",
     type: "logo-wall",
-    envelope: {
-      theme: "default",
-      spacing: "compact",
-      heading: {
-        eyebrow: "Trusted by",
-        title: "Employers we deploy to",
-        align: "start",
-      },
-    },
+    variant: "marquee",
+    theme: "default",
+    spacing: "compact",
+    heading: { eyebrow: "Trusted by", title: "Employers we deploy to", align: "start" },
     data: {
-      variant: "marquee",
       logos: [
         { name: "Al Noor Contracting", src: "/img/logos/al-noor.svg" },
         { name: "Gulf Marine Works", src: "/img/logos/gulf-marine.svg" },
@@ -611,15 +653,14 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "testimonials",
     type: "testimonials",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: {
-        eyebrow: "Client feedback",
-        title: "What employers say",
-        subtitle: "Placeholder quotes. Replaced with attributed client statements before launch.",
-        align: "start",
-      },
+    variant: "carousel",
+    theme: "default",
+    spacing: "default",
+    heading: {
+      eyebrow: "Client feedback",
+      title: "What employers say",
+      subtitle: "Placeholder quotes. Replaced with attributed client statements before launch.",
+      align: "start",
     },
     data: {
       autoplaySeconds: 7,
@@ -651,13 +692,11 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "sister-concerns",
     type: "logo-wall",
-    envelope: {
-      theme: "muted",
-      spacing: "compact",
-      heading: { eyebrow: "Group", title: "Sister concerns", align: "start" },
-    },
+    variant: "grid",
+    theme: "muted",
+    spacing: "compact",
+    heading: { eyebrow: "Group", title: "Sister concerns", align: "start" },
     data: {
-      variant: "grid",
       logos: [
         { name: "Mehman Travels", src: "/img/logos/mehman-travels.svg" },
         { name: "Mehman Training Institute", src: "/img/logos/mehman-training.svg" },
@@ -671,39 +710,29 @@ const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "consultation",
     type: "contact-panel",
-    envelope: {
-      theme: "inverse",
-      spacing: "default",
-      backgroundImage: "/img/parallax-contact.jpg",
-      heading: {
-        eyebrow: "Get started",
-        title: "Request a consultation",
-        subtitle: "Send the trades and headcount and a coordinator replies within one working day",
-        align: "start",
-      },
+    variant: "with-form",
+    theme: "inverse",
+    spacing: "default",
+    backgroundImage: "/img/parallax-contact.jpg",
+    anchor: "consultation",
+    heading: {
+      eyebrow: "Get started",
+      title: "Request a consultation",
+      subtitle: "Send the trades and headcount and a coordinator replies within one working day",
+      align: "start",
     },
-    data: {
-      form: "consultation",
-      phone: "+880 1700 000000",
-      email: "info@mehmanglobal.com",
-      hours: "Sun to Thu, 9:00 to 18:00",
-    },
+    data: { form: "consultation", showHours: true, showOffices: false },
   },
 
   {
     id: "map",
     type: "map-embed",
-    envelope: {
-      theme: "default",
-      spacing: "default",
-      heading: { eyebrow: "Find us", title: "Head office", align: "start" },
-    },
-    data: {
-      query: "Banani, Dhaka, Bangladesh",
-      address: "House 42, Road 11, Banani, Dhaka 1213, Bangladesh",
-      height: 420,
-    },
+    variant: "default",
+    theme: "default",
+    spacing: "default",
+    heading: { eyebrow: "Find us", title: "Head office", align: "start" },
+    data: { officeId: "dhaka", height: 420 },
   },
 ];
 
-export const homeSections: Section[] = raw.map((section) => sectionSchema.parse(section));
+export const homeSections: Section[] = parseSections(raw);

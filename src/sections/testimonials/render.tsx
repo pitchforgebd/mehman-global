@@ -1,41 +1,83 @@
-import type { z } from "zod";
-
 import { Carousel } from "@/components/motion/Carousel";
 import { Heading } from "@/components/ui/Heading";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
-import type { EnvelopeData } from "@/sections/types";
-import type { testimonialsSchema } from "@/sections/schemas";
+import { envelopeProps, headingProps } from "@/sections/render-props";
+import { revealDelay } from "@/lib/reveal-delay";
+import type { SectionProps } from "@/sections/render-props";
+import type { TestimonialsData } from "@/sections/testimonials/schema";
 
 /**
  * Client feedback — docs/03 section 3.1 item 17.
  *
- * One quote at a time, rotating (D-053). Three quotes side by side made the
- * reader compare three short statements; one at a time, set large, is read.
- * The same `Carousel` the hero uses, in its light tone — so pause, keyboard
- * and the reduced-motion rule are the ones already tested.
+ * `carousel` shows one quote at a time, set large and rotating (D-053): three
+ * short statements side by side get compared rather than read. It reuses the
+ * hero's `Carousel` in its light tone, so pause, keyboard and the
+ * reduced-motion rule are the ones already tested, and every quote stays in
+ * the server HTML.
  *
- * Every quote is in the server HTML, not fetched or revealed by script.
+ * Real `<blockquote>` and `<cite>` so the attribution is structural rather
+ * than styling. No Review schema is emitted: docs/08 section A4 notes that
+ * marking up self-hosted testimonials as reviews breaks Google's guidelines.
  *
- * Real <blockquote> and <cite> so the attribution is structural rather than
- * styling. No Review schema is emitted: docs/08 section A4 notes that marking
- * up self-hosted testimonials as reviews breaks Google's guidelines.
- *
- * No avatars. The reference uses small logo images here; a stock face next to
- * an unverified quote adds nothing and invites the reader to doubt both.
+ * No avatars. A stock face beside an unverified quote invites the reader to
+ * doubt both.
  */
-export function TestimonialsSection({
-  data,
-  envelope,
-  headingId,
+export function TestimonialsSection({ section, headingId }: SectionProps<"testimonials">) {
+  const { data, variant } = section;
+
+  return (
+    <Section {...envelopeProps(section)} labelledBy={headingId}>
+      <Reveal>
+        <Heading id={headingId} {...headingProps(section.heading)} />
+      </Reveal>
+
+      {variant === "carousel" ? (
+        <div className="mt-12">
+          <Carousel
+            slides={data.items.map((item) => (
+              <Quote key={item.name} item={item} size="large" />
+            ))}
+            tone="default"
+            label="Client feedback"
+            autoplaySeconds={data.autoplaySeconds}
+          />
+        </div>
+      ) : (
+        <ul className="mt-12 grid gap-5 lg:grid-cols-3">
+          {data.items.map((item, index) => (
+            <Reveal
+              as="li"
+              key={item.name}
+              delay={revealDelay(index)}
+              className="flex h-full flex-col rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
+            >
+              <Quote item={item} size="small" />
+            </Reveal>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function Quote({
+  item,
+  size,
 }: {
-  data: z.infer<typeof testimonialsSchema>;
-  envelope: EnvelopeData;
-  headingId: string;
+  item: TestimonialsData["items"][number];
+  size: "large" | "small";
 }) {
-  const slides = data.items.map((item) => (
-    <figure key={item.name} className="flex flex-col gap-8">
-      <blockquote className="measure text-h2 leading-snug text-balance text-ink">
+  return (
+    <figure className="flex h-full flex-col gap-8">
+      <blockquote
+        {...(item.lang ? { lang: item.lang } : {})}
+        className={
+          size === "large"
+            ? "measure text-h2 leading-snug text-balance text-ink"
+            : "flex-1 text-lg leading-relaxed text-ink"
+        }
+      >
         {item.quote}
       </blockquote>
 
@@ -46,32 +88,5 @@ export function TestimonialsSection({
         </span>
       </figcaption>
     </figure>
-  ));
-
-  return (
-    <Section
-      theme={envelope.theme}
-      spacing={envelope.spacing}
-      labelledBy={headingId}
-      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
-    >
-      <Reveal>
-        <Heading
-          id={headingId}
-          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-        />
-      </Reveal>
-
-      <div className="mt-12">
-        <Carousel
-          slides={slides}
-          tone="default"
-          label="Client feedback"
-          autoplaySeconds={data.autoplaySeconds}
-        />
-      </div>
-    </Section>
   );
 }

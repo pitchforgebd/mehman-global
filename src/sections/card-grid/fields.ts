@@ -1,0 +1,39 @@
+import type { Fields } from "@/sections/fields";
+
+export const cardGridFields: Fields = [
+  {
+    name: "columns",
+    label: "Columns",
+    type: "select",
+    options: [
+      { value: "2", label: "Two" },
+      { value: "3", label: "Three" },
+      { value: "4", label: "Four" },
+    ],
+  },
+  {
+    name: "cards",
+    label: "Cards",
+    type: "list",
+    min: 2,
+    max: 8,
+    of: [
+      {
+        name: "icon",
+        label: "Icon",
+        type: "icon",
+        showWhen: { variant: ["icon", "compact", "numbered"] },
+      },
+      {
+        name: "media",
+        label: "Photograph",
+        type: "image",
+        showWhen: { variant: ["image", "link-tile", "compact"] },
+      },
+      { name: "tag", label: "Tag", type: "text", maxLength: 24 },
+      { name: "title", label: "Title", type: "text", maxLength: 60, required: true },
+      { name: "text", label: "Text", type: "textarea", maxLength: 220 },
+      { name: "link", label: "Link", type: "link" },
+    ],
+  },
+];

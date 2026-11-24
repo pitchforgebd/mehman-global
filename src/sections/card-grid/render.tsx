@@ -1,84 +1,171 @@
 import NextLink from "next/link";
-import type { z } from "zod";
 
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
+import { MediaFrame } from "@/components/site/MediaFrame";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
-import { revealDelay } from "@/lib/reveal-delay";
+import { cx } from "@/lib/cx";
+import { envelopeProps, headingProps } from "@/sections/render-props";
 import { iconRegistry, type IconName } from "@/icons/registry";
-import type { EnvelopeData } from "@/sections/types";
-import type { cardGridSchema } from "@/sections/schemas";
+import { resolveLink } from "@/sections/link";
+import { revealDelay } from "@/lib/reveal-delay";
+import type { CardGridData } from "@/sections/card-grid/schema";
+import type { LinkIndex } from "@/sections/link";
+import type { SectionProps } from "@/sections/render-props";
 
 /**
- * Service cards — bordered, the rule moving to brand on hover (docs/09
- * section 5). Each card is a real link to its service page, so the whole tile
- * is one target rather than a card with a "Read more" stub.
+ * The workhorse grid — docs/04 section 3.
  *
- * The icon sits in a band-coloured chip that inverts on hover (D-051). One
- * scheme for all six rather than a colour per card: six chip colours is the
- * decoration the brief is trying to get away from, and each would need its own
- * contrast check.
+ * Five variants of one type, because they are the same content at different
+ * weights (D-055): `icon` for services, `image` for categories, `numbered` for
+ * ordered reasons, `link-tile` for jump targets, `compact` for a dense set of
+ * sectors. Phase 1 shipped three separate section types for this, which meant
+ * three schemas and three editors for one card.
+ *
+ * The whole tile is the link where a card has one, rather than a card with a
+ * "Read more" stub inside it.
  */
-export function CardGridSection({
-  data,
-  envelope,
-  headingId,
-}: {
-  data: z.infer<typeof cardGridSchema>;
-  envelope: EnvelopeData;
-  headingId: string;
-}) {
+type Card = CardGridData["cards"][number];
+
+const COLUMNS = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 lg:grid-cols-4",
+} as const;
+
+export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-grid">) {
+  const { data, variant } = section;
+
   return (
-    <Section
-      theme={envelope.theme}
-      spacing={envelope.spacing}
-      labelledBy={headingId}
-      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
-    >
+    <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Reveal>
-        <Heading
-          id={headingId}
-          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-        />
+        <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
       <ul
-        className={
-          data.columns === 2
-            ? "mt-12 grid gap-5 sm:grid-cols-2"
-            : "mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        }
+        className={cx(
+          "mt-12 grid gap-5",
+          COLUMNS[data.columns],
+          variant === "compact" && "grid-cols-2 gap-4",
+        )}
       >
-        {data.cards.map((card, index) => {
-          const iconName = (card.icon in iconRegistry ? card.icon : "suitcase") as IconName;
-          return (
-            <Reveal as="li" key={card.href} delay={revealDelay(index)}>
-              <NextLink
-                href={card.href}
-                className="group/card flex h-full flex-col gap-3 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover) focus-visible:border-brand"
-              >
-                <span className="flex size-12 items-center justify-center rounded-md bg-brand-band text-brand-on-band transition-colors duration-(--dur-fast) group-hover/card:bg-brand-bright group-hover/card:text-brand-band">
-                  <Icon name={iconName} size="lg" decorative />
-                </span>
-                <h3 className="mt-1 text-h3 text-ink">{card.title}</h3>
-                <p className="text-sm text-ink-2">{card.text}</p>
-                <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-brand-deep">
-                  View service
-                  <Icon
-                    name="arrowRight"
-                    size="sm"
-                    decorative
-                    className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-0.5"
-                  />
-                </span>
-              </NextLink>
-            </Reveal>
-          );
-        })}
+        {data.cards.map((card, index) => (
+          <Reveal as="li" key={`${card.title}-${index}`} delay={revealDelay(index)}>
+            <CardBody card={card} index={index} variant={variant} index_={ctx.linkIndex} />
+          </Reveal>
+        ))}
       </ul>
     </Section>
+  );
+}
+
+function CardBody({
+  card,
+  index,
+  variant,
+  index_,
+}: {
+  card: Card;
+  index: number;
+  variant: string;
+  index_: LinkIndex;
+}) {
+  const href = card.link ? resolveLink(card.link, index_).href : null;
+  const inner = <CardInner card={card} index={index} variant={variant} />;
+
+  const shell = cx(
+    "group/card relative flex h-full flex-col overflow-hidden rounded-lg border transition-[border-color,box-shadow,transform] duration-(--dur-fast)",
+    "[[data-theme='inverse']_&]:border-paper/15 [[data-theme='inverse']_&]:bg-ink/15",
+    "border-rule bg-paper shadow-(--shadow-card)",
+    href && "hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)",
+  );
+
+  if (!href) return <div className={shell}>{inner}</div>;
+
+  return (
+    <NextLink href={href} className={cx(shell, "focus-visible:border-brand")}>
+      {inner}
+    </NextLink>
+  );
+}
+
+function CardInner({ card, index, variant }: { card: Card; index: number; variant: string }) {
+  const iconName = (card.icon && card.icon in iconRegistry ? card.icon : "suitcase") as IconName;
+  const showImage = (variant === "image" || variant === "link-tile") && card.media;
+  const compact = variant === "compact";
+
+  return (
+    <>
+      {showImage && card.media ? (
+        <div className="relative">
+          <MediaFrame
+            brief={card.media.brief}
+            ratio={card.media.ratio}
+            {...(card.media.src ? { src: card.media.src, alt: card.media.alt ?? "" } : {})}
+            className="rounded-none border-0"
+          />
+          {card.tag ? (
+            <span className="absolute top-3 left-3 rounded-xs bg-paper/95 px-2 py-1 text-label text-ink">
+              {card.tag}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className={cx("flex flex-1 flex-col gap-3", compact ? "p-5" : "p-6")}>
+        {variant === "icon" ? (
+          <span className="flex size-12 items-center justify-center rounded-md bg-brand-band text-brand-on-band transition-colors duration-(--dur-fast) group-hover/card:bg-brand-bright group-hover/card:text-brand-band">
+            <Icon name={iconName} size="lg" decorative />
+          </span>
+        ) : null}
+
+        {variant === "numbered" ? (
+          <span aria-hidden="true" className="tabular text-code text-brand-deep">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+        ) : null}
+
+        {compact && card.icon ? (
+          <Icon
+            name={iconName}
+            size="lg"
+            decorative
+            className="text-brand-deep [[data-theme='inverse']_&]:text-brand-on-band"
+          />
+        ) : null}
+
+        {card.tag && !showImage ? (
+          <span className="w-fit rounded-xs bg-paper-2 px-2 py-1 text-label text-ink-2">
+            {card.tag}
+          </span>
+        ) : null}
+
+        <h3
+          className={cx(
+            compact ? "mt-auto font-medium" : "mt-1 text-h3",
+            "text-ink [[data-theme='inverse']_&]:text-paper",
+          )}
+        >
+          {card.title}
+        </h3>
+
+        {card.text ? (
+          <p className="text-sm text-ink-2 [[data-theme='inverse']_&]:text-paper/80">{card.text}</p>
+        ) : null}
+
+        {card.link ? (
+          <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-brand-deep [[data-theme='inverse']_&]:text-brand-on-band">
+            {card.link.label}
+            <Icon
+              name="arrowRight"
+              size="sm"
+              decorative
+              className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-0.5"
+            />
+          </span>
+        ) : null}
+      </div>
+    </>
   );
 }

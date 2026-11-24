@@ -5,7 +5,7 @@ import { z } from "zod";
  *
  * Every section carries the same outer shape; only `data` differs, and that is
  * validated by the section type's own schema. Phase 7's editor reads these same
- * schemas, so a section that renders from a fixture will render from the CMS.
+ * schemas, so a section that renders from a fixture renders from the CMS.
  */
 export const headingSchema = z.object({
   eyebrow: z.string().max(60).optional(),
@@ -16,10 +16,13 @@ export const headingSchema = z.object({
 
 export type HeadingData = z.infer<typeof headingSchema>;
 
+export const SECTION_THEMES = ["default", "muted", "inverse"] as const;
+export const SECTION_SPACINGS = ["default", "compact", "none-top", "none-bottom", "none"] as const;
+
 export const envelopeSchema = z.object({
   heading: headingSchema.optional(),
-  theme: z.enum(["default", "muted", "inverse"]).default("default"),
-  spacing: z.enum(["default", "compact", "none-top", "none-bottom", "none"]).default("default"),
+  theme: z.enum(SECTION_THEMES).default("default"),
+  spacing: z.enum(SECTION_SPACINGS).default("default"),
   /** Optional background photograph with a parallax drift. */
   backgroundImage: z.string().optional(),
 });
@@ -27,24 +30,35 @@ export const envelopeSchema = z.object({
 export type EnvelopeData = z.infer<typeof envelopeSchema>;
 
 /**
- * A link, stored by intent rather than as a bare href — docs/04 section 3.
+ * The fields every section instance carries alongside its envelope.
  *
- * Phase 4 resolves `page` and `post` by id so changing a slug never breaks a
- * link. Until the database exists, fixtures use `url` with a real path. An href
- * of "#" is rejected: that was one of the reference site's defects (docs/00
- * section 6).
+ * `anchor` is what `anchor-nav` links to, and `isVisible` is how an editor
+ * takes a section off the page without deleting the content in it.
  */
-export const linkSchema = z.object({
-  label: z.string().min(1).max(60),
-  href: z
+export const instanceSchema = z.object({
+  id: z.string().min(1),
+  anchor: z
     .string()
-    .min(1)
-    .refine((value) => value !== "#", "A link must have a real destination, never '#'"),
-  style: z.enum(["primary", "secondary", "link"]).default("primary"),
-  newTab: z.boolean().default(false),
+    .regex(/^[a-z0-9][a-z0-9-]*$/, "An anchor is a slug, without the '#'")
+    .optional(),
+  isVisible: z.boolean().default(true),
 });
 
-export type LinkData = z.infer<typeof linkSchema>;
-
-/** A value the client has not confirmed yet, marked so it cannot ship by accident. */
-export const unconfirmed = z.boolean().default(false);
+/**
+ * Builds one member of the section union: instance fields, envelope, a literal
+ * `type`, the type's own variants, and its `data` schema.
+ *
+ * Variants are declared per type (docs/04 section 1) and the first is the
+ * default, so a section added in the CMS renders before anyone picks one.
+ */
+export function sectionInstance<
+  const T extends string,
+  const V extends readonly [string, ...string[]],
+  D extends z.ZodType,
+>(type: T, variants: V, data: D) {
+  return instanceSchema.extend(envelopeSchema.shape).extend({
+    type: z.literal(type),
+    variant: z.enum(variants).default(variants[0]),
+    data,
+  });
+}
