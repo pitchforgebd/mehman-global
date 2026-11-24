@@ -114,6 +114,13 @@ export const PALETTE: Swatch[] = [
     againstLabel: "paper",
   },
   {
+    token: "warning-on-band",
+    value: "#e8b04b",
+    note: "Warning status on the band, where the darker amber reaches only 1.98:1",
+    against: BAND,
+    againstLabel: "the band",
+  },
+  {
     token: "danger",
     value: "#b4232a",
     note: "Errors",

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" width="200" height="80" role="img" aria-label="Seaboard">
+  <title>Seaboard</title>
+  <rect x="14" y="29" width="7" height="22" fill="#45565c"/><rect x="24" y="35" width="7" height="16" fill="#45565c" opacity="0.7"/><rect x="34" y="41" width="7" height="10" fill="#45565c" opacity="0.45"/>
+  <text x="52" y="46" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="600" letter-spacing="0.5" fill="#1d2b22">SEABOARD</text>
+</svg>

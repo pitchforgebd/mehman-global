@@ -9,7 +9,10 @@ import { headerCtas } from "@/components/site/nav-data";
  */
 export function StickyCtaBar() {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 backdrop-blur-[2px] lg:hidden">
+    <div
+      data-sticky-cta
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 backdrop-blur-[2px] lg:hidden"
+    >
       <div className="flex items-center gap-2 px-4 py-3">
         <ButtonLink href={headerCtas.primary.href} size="sm" block>
           {headerCtas.primary.label}

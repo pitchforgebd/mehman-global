@@ -118,7 +118,7 @@ Max text measure 68ch.
 | Component | Design notes |
 |---|---|
 | **Header** | Paper background, hairline bottom border on scroll, logo left, menu centre-left, CTAs right (primary filled brand, secondary outline). Services opens a 2-column panel with Phosphor duotone icon + one-line description. Mobile: full-screen drawer, large tap targets, CTAs pinned bottom. |
-| **Hero slider** | Full-bleed photo with ink overlay at 55–65% (no gradient tint colours), left-aligned headline in condensed display, mono eyebrow with route code (`DAC → DOH`), slide index as `01 / 03`, progress line instead of dots. Respect reduced motion (no autoplay). |
+| **Hero slider** | From `md`: full-bleed photograph with a scrim behind the text column only, so the picture stays visible (D-048). Below `md`: the photograph is a band above a solid text block, because a phone-width hero has no room for both. Left-aligned headline, eyebrow with route code (`DAC → DOH`), slide index as `01 / 03`, progress line instead of dots. Respect reduced motion (no autoplay). A flat tint over the whole image is what this replaced — it read as a plain green panel. |
 | **Stats ("manifest strip")** | Inverse band, numbers in display font, labels in mono, separated by vertical hairlines; numbers present in HTML, count-up only visual. |
 | **Card grid** | Cards are bordered (1px rule), square-ish (radius-sm), hover = border colour → brand + arrow nudge. Image cards: image top with 4:3 ratio, optional accent tag (`EXCLUSIVE`) in mono. |
 | **Process steps** | Horizontal timeline on desktop with numbered "ticket stubs" (`STEP 01`) connected by a dashed rule; vertical on mobile. |
@@ -152,8 +152,9 @@ Principles: motion explains hierarchy and state — it never delays reading.
 - Use `LazyMotion features={domAnimation}` + `m.*` components; wrap in `MotionConfig reducedMotion="user"`.
 - Allowed: fade + 12–24 px rise on first viewport entry (`whileInView`, `once: true`, `amount: 0.2`), stagger 40–60 ms for lists (max 6 staggered items, rest appear together), count-up on stats (≤ 1.2 s), hero slide crossfade (520 ms), dropdown/drawer/dialog transitions (160–280 ms), accordion height, button arrow nudge, layout transitions for tabs/filters.
 - Banned: parallax on text, scroll-jacking, continuous floating/bobbing elements, rotating elements, animations > 700 ms, animating layout-affecting properties (only `transform`/`opacity`).
-- Above-the-fold content is visible without JS (no opacity-0 initial state for the hero headline/LCP element).
-- Client islands only: `Reveal`, `Stagger`, `CountUp`, `HeroSlider`, `Marquee`, `Lightbox`, `MobileNav`. Section components stay Server Components and wrap children in these islands.
+- **No content is ever hidden waiting for a script.** `Reveal` arms itself after mount and only for elements still below the fold, so the server HTML carries no `opacity: 0`, nothing already on screen is touched, and reduced motion arms nothing at all (D-047). Two earlier attempts broke this and left whole sections blank; three e2e cases now hold it — reduced motion, scripts disabled, and a full scroll of the page.
+- Client islands only: `Reveal`, `Stagger`, `CountUp`, `Carousel`, `GrowRule`, `ParallaxLayer`, `Marquee`, `Lightbox`, `MobileNav`. Section components stay Server Components and pass children into these islands.
+- Parallax is Motion's `useScroll`, not a CSS scroll timeline: `animation-timeline: view()` runs in Chromium only, which meant Safari and Firefox got no motion at all.
 
 ## 9. Accessibility (WCAG 2.2 AA)
 

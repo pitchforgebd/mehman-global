@@ -2,7 +2,9 @@ import type { z } from "zod";
 
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { revealDelay } from "@/lib/reveal-delay";
 import { iconRegistry, type IconName } from "@/icons/registry";
 import type { EnvelopeData } from "@/sections/types";
 import type { industryGridSchema } from "@/sections/schemas";
@@ -30,21 +32,23 @@ export function IndustryGridSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+      <Reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </Reveal>
 
       <ul className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {data.items.map((item, index) => {
           const iconName = (item.icon in iconRegistry ? item.icon : "suitcase") as IconName;
           return (
-            <li
+            <Reveal
+              as="li"
               key={item.name}
-              data-reveal
-              style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+              delay={revealDelay(index)}
               className="group/ind relative isolate overflow-hidden rounded-lg border border-rule shadow-(--shadow-card) transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover)"
             >
               {item.image ? (
@@ -90,7 +94,7 @@ export function IndustryGridSection({
                   </span>
                 ) : null}
               </div>
-            </li>
+            </Reveal>
           );
         })}
       </ul>

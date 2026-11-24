@@ -50,6 +50,11 @@ export const heroSliderSchema = z.object({
 
 export const statsSchema = z.object({
   items: z.array(statSchema).min(2).max(6),
+  /** Closes the band with who is making the claim, e.g. LICENCE RL-2337. */
+  credentials: z
+    .array(z.object({ label: z.string().max(24), value: z.string().max(32) }))
+    .max(3)
+    .default([]),
   footnote: z.string().max(120).optional(),
 });
 
@@ -97,8 +102,20 @@ export const featureSchema = z.object({
   text: z.string().min(1).max(220),
 });
 
+export const mediaSchema = z.object({
+  /** What photograph belongs here. Written for the client, shown in placeholders. */
+  brief: z.string().min(1).max(120),
+  ratio: z.enum(["16/9", "4/3", "3/4", "1/1", "21/9"]).default("4/3"),
+  src: z.string().optional(),
+  alt: z.string().max(200).optional(),
+  /** A strip across the foot of the photograph, e.g. a test reference. */
+  caption: z.string().max(80).optional(),
+});
+
 export const featureListSchema = z.object({
   items: z.array(featureSchema).min(2).max(8),
+  /** Optional photograph beside the list. */
+  media: mediaSchema.optional(),
 });
 
 export const ctaBandSchema = z.object({
@@ -109,18 +126,8 @@ export const ctaBandSchema = z.object({
 
 /* ── Sections added to match the reference inventory (docs/03 section 3.1) ── */
 
-export const mediaSchema = z.object({
-  /** What photograph belongs here. Written for the client, shown in placeholders. */
-  brief: z.string().min(1).max(120),
-  ratio: z.enum(["16/9", "4/3", "3/4", "1/1", "21/9"]).default("4/3"),
-  src: z.string().optional(),
-  alt: z.string().max(200).optional(),
-});
-
 export const richSplitSchema = z.object({
   media: mediaSchema,
-  /** "record" swaps the photograph for the trade-test record component. */
-  visual: z.enum(["image", "record"]).default("image"),
   mediaSide: z.enum(["left", "right"]).default("right"),
   body: z.array(z.string().min(1).max(600)).min(1).max(4),
   bullets: z.array(z.string().min(1).max(120)).max(6).default([]),
@@ -182,6 +189,7 @@ export const testimonialSchema = z.object({
 
 export const testimonialsSchema = z.object({
   items: z.array(testimonialSchema).min(1).max(6),
+  autoplaySeconds: z.number().int().min(4).max(20).default(6),
 });
 
 export const videoGallerySchema = z.object({

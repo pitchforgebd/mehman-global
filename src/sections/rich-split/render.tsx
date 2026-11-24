@@ -5,7 +5,7 @@ import { DataBadge } from "@/components/ui/Badge";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
 import { MediaFrame } from "@/components/site/MediaFrame";
-import { TradeTestRecord } from "@/components/site/TradeTestRecord";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
 import type { EnvelopeData } from "@/sections/types";
@@ -16,6 +16,10 @@ import type { richSplitSchema } from "@/sections/schemas";
  *
  * `mediaSide` alternates between consecutive instances so two splits in a row
  * do not read as the same block twice.
+ *
+ * The trade-test record panel that used to take the media slot here is gone
+ * (D-052). The owner asked for a photograph, and the claim it was making is
+ * carried by the caption strip across the foot of the image instead.
  */
 export function RichSplitSection({
   data,
@@ -33,7 +37,7 @@ export function RichSplitSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16" data-reveal>
+      <Reveal className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cx("flex flex-col gap-6", data.mediaSide === "left" && "lg:order-2")}>
           <Heading
             id={headingId}
@@ -77,27 +81,25 @@ export function RichSplitSection({
           ) : null}
         </div>
 
-        {data.visual === "record" ? (
-          /* The record is already a dark panel, so it sits on the band tone
-             rather than in a frame. */
-          <div
-            data-theme="inverse"
-            className={cx(
-              "rounded-lg bg-brand-band p-5 sm:p-6",
-              data.mediaSide === "left" && "lg:order-1",
-            )}
-          >
-            <TradeTestRecord className="border-0 bg-transparent p-0" />
-          </div>
-        ) : (
+        <div className={cx("relative", data.mediaSide === "left" && "lg:order-1")}>
           <MediaFrame
             brief={data.media.brief}
             ratio={data.media.ratio}
             {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
-            className={cx("rounded-lg", data.mediaSide === "left" && "lg:order-1")}
+            className="rounded-lg"
           />
-        )}
-      </div>
+
+          {data.media.caption ? (
+            <p
+              data-theme="inverse"
+              className="absolute inset-x-0 bottom-0 flex items-center gap-2 rounded-b-lg bg-brand-band/92 px-4 py-3 text-label text-paper"
+            >
+              <Icon name="check" size="sm" decorative className="text-brand-on-band" />
+              {data.media.caption}
+            </p>
+          ) : null}
+        </div>
+      </Reveal>
     </Section>
   );
 }

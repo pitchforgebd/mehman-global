@@ -484,3 +484,92 @@ Decision:
 - **Video cards** show a real poster, play button and duration, but `available: false` means pressing play says the footage is not in yet rather than playing someone else's clip in front of the client.
 
 Consequences: the home page is 19 sections. Everything still placeholder — partner names, testimonial quotes, corridor years, the three "to confirm" figures — remains labelled as such on screen.
+
+## D-047 — Motion runs through the Motion library, and cannot hide anything
+Date: 2026-11-24 · Phase: 1 · Status: accepted · Supersedes the reveal half of D-044
+Context: the owner's note was blunt — "framer motion use koro ni" — and it was right. D-044 chose CSS scroll-driven animation, which **only runs in Chromium**. Safari and Firefox visitors saw no motion at all, so the page genuinely was not animated for a large share of its audience.
+Decision: entrances, parallax, the carousel crossfade and the stats rules all run through `motion` 14.14.0 — `LazyMotion` + `domAnimation` + `m.*`, one `MotionProvider` for the whole public site rather than one per component.
+
+The rule that broke this twice still stands: **content must never depend on an animation to be visible.** So `Reveal` is built so it cannot:
+
+- the server renders nothing hidden — there is no `initial`, so no `opacity: 0` ships in the HTML and the page is complete without JavaScript
+- hiding happens only on the client, after mount, and only for an element **still below the fold at that moment**; anything already on screen is never touched, including the LCP element
+- that first hide is instant, not animated, so an element cannot be caught fading out
+- under reduced motion nothing is armed at all
+- `beforeprint` releases everything
+
+Three e2e cases hold it: reduced motion, `javaScriptEnabled: false`, and a full scroll to the bottom followed by asserting that no `[data-reveal]` is below full opacity.
+Consequences: **first-load JS went from 240.0 KB to 279.2 KB gzipped — +39.2 KB**, measured from the scripts the prerendered home page actually references, not estimated. That is more than the ~18 KB `domAnimation` alone suggests, and it is the real price of the owner's request. The 160 KB budget in `12` was already unreachable (Next + React are ~210 KB on their own); D-031's proposal to budget first-party JS instead is now the only version of that target that means anything.
+
+Two defects this surfaced:
+- With Motion's `animate` and no `initial`, the carousel shipped every slide opaque and they stacked until hydration finished — three headlines printed over one another. `initial` now puts the opacity in the server HTML, which is what the CSS version did for free.
+- `revealDelay` was exported from the `"use client"` module and called during the server render, which failed the build outright. It lives in `src/lib/reveal-delay.ts` now.
+
+## D-048 — The hero photograph has to be visible, so the darkening is measured
+Date: 2026-11-24 · Phase: 1 · Status: accepted · Supersedes the tint table in D-043
+Context: "slider er img gula overlay er jonno bujhai jacche na" — the slides read as a plain green panel. They did: D-043 put a flat `brand-band/80` over the whole photograph, which is contrast by brute force.
+Decision: the darkening is applied **only where the words are**.
+
+- From `md`: the photograph is full-bleed and untinted, with a scrim behind the text column that clears by 78% of the width, plus a short strip along the bottom edge for the slider controls. The right third of the image is the photograph itself.
+- Below `md`: the photograph is a **band of its own above a solid text block**. A phone-width hero carries a headline, an intro, badges and controls; a scrim heavy enough to keep that legible hides everything under it. Stacking shows the picture properly and puts the text on a surface whose contrast is already known.
+- The hero CTAs are hidden below `md`: the sticky bar carries the same two actions on every mobile screen, and repeating them cost the photograph the only room it had.
+- Slide images were reassigned so each matches its copy — the welding photograph now sits with the trade-testing slide instead of the one about crews.
+
+**Contrast is measured from rendered pixels, not computed from the tint.** `tests/e2e/hero-contrast.spec.ts` records every text box in the hero, hides the text, screenshots what is left, decodes it on a canvas in the page, finds the **lightest** pixel under each box and composites the text colour over it. Run for all three slides at 360 and 1280.
+Consequences: this replaces D-043's arithmetic, which could only describe a flat tint. Building it also found four bugs in the measurement itself before it found anything in the page — `getBoundingClientRect` and Playwright's `boundingBox()` are in different coordinate spaces, a computed `color(srgb …)` read as 0-255 integers makes pale text look black, an element's own hairline is the lightest thing inside its box, and a stitched element screenshot paints fixed bars across the middle of the image. A measurement is a thing to be debugged like any other.
+
+## D-049 — The drawn corridor map and the deployment ledger are gone
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted · Supersedes part of D-038 and D-046
+Context: the owner's verdict on both panels was "totally bad".
+Decision: removed. "Where we deploy" is the six corridor cards and nothing else. `RouteMap` and `DeploymentLedger` stay in the repo for a future service page; neither is referenced from the home page.
+
+Defensible on its own terms too: both were drawn around placeholder figures, and a chart of invented numbers claims more than a page of invented numbers does.
+Consequences: axe then found the corridor cards failing at **4.43:1** on WebKit — the `bg-paper/5` card wash lifts the band to `#134d34`, where `brand-on-band` no longer clears 4.5. The cards are darker than the band now (`bg-ink/15`, 5.44:1) rather than lighter. D-039's rule again: a tint makes a new surface and the accent has to be checked against it.
+
+## D-050 — The map is a map
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted · Reverses part of `12` section 3
+Context: `12` asked for a click-to-load gate on Google Maps to avoid third-party cookies for visitors who never look at it. What a visitor looking for the office actually saw was an empty grey box with a button.
+Decision: the iframe renders directly, server-side, with `loading="lazy"` — so it still costs nothing until it nears the viewport. `LazyMap` is deleted, which also removes a client component.
+Consequences: the map sets Google cookies on load for visitors who scroll that far. That is a real cost and the owner's call; it is one component to put back. `12` section 3 is updated rather than left contradicting the code.
+
+## D-051 — The sections the owner marked
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: six specific notes from the review.
+Decision:
+
+- **Stats** moved onto the band with an index code per figure, a rule that draws itself as the number counts, and the licence closing the row — so four numbers become a signed statement. The yellow band the owner offered as a reference is beaten by saying *who* is making the claim, not by being louder. Its "to confirm" pill needed a new shade: the existing amber measures **1.98:1** on the band, so `warning-on-band` (#e8b04b, 5.75:1) was added and pinned in the contrast test.
+- **Service card icons** sit in a band-coloured chip that inverts on hover. One scheme for all six: six chip colours is the decoration the brief is trying to get away from, and each would need its own contrast check.
+- **"Why employers stay"** gets the photograph the owner drew a box around — that column was empty, which reads as something that failed to load. Its list rows get the light chip variant; six solid chips down a list would outweigh the text beside them.
+- **Client feedback** rotates: one quote at a time, large, auto-advancing, pausing on hover and focus. It reuses the hero's `Carousel` with a light tone rather than a second implementation, so pause, keyboard and the reduced-motion rule are the ones already tested.
+- **"What we mobilise"** and **"Where our placements land"** are cut. The first repeated the service cards, the second repeated the corridor cards directly below it. Sixteen sections, five clearly different kinds, instead of nineteen with four near-identical photo grids.
+- **Services moved up** to third. It is what an employer came for and it was sitting eighth.
+
+## D-052 — The trade-test record comes off the home page
+Date: 2026-11-24 · Phase: 1 · Status: accepted · Supersedes part of D-043
+Context: the owner asked for a photograph in that split, "ar noile section ta innovative koro".
+Decision: the split shows a trade-test photograph with a caption strip across its foot carrying the reference and "verified", so the claim survives without the panel. `TradeTestRecord` stays in the repo, unused by the home page.
+Consequences: `mediaSchema` gains an optional `caption`, which any photograph can use.
+
+## D-053 — One carousel, two tones
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the testimonials needed to rotate, and the hero already had a working slider.
+Decision: `HeroSlider` became `Carousel` with a `tone` prop — paper controls on the band, ink controls on a light section. A second carousel would have meant a second set of keyboard, pause and focus bugs.
+Consequences: the hero passes `label="Highlights"`, the quotes pass `label="Client feedback"`, and tests that used to find one "Next slide" button now have to say which region they mean.
+
+## D-054 — Placeholder logos are drawn, and never name a font they cannot carry
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: both logo walls were name-only tiles, which look like something that failed to load.
+Decision: fourteen SVG marks drawn for the invented names already in the fixtures — a geometric mark plus a wordmark, with the four sister concerns sharing one construction so they read as a group. No real company's mark is imitated, and the "placeholder marks, drawn for layout" note stays visible on both walls.
+
+Two things worth keeping from building them:
+
+- **A standalone SVG must not name a font it cannot guarantee.** The first version used `font-family="Inter, …"`; on this machine a font literally named Inter is a symbol set, and every wordmark rendered as dingbats. The site is unaffected because next/font self-hosts the real file, but an SVG served as an image gets whatever the viewer has. They use `Arial, Helvetica, sans-serif` now.
+- A 200×80 mark inside a padded tile capped by `max-h-full` rendered at **75×30** and read as a smudge. The frames fill now.
+
+Consequences: the review screenshots were lying for a different reason too — a full-page capture resizes the viewport instead of scrolling, so `loading="lazy"` images below the first fold were never requested and the logo wall photographed as empty frames. `shots.spec.ts` reads the page to the bottom before capturing.
+
+## D-045 correction — the header is not transparent over the hero
+Date: 2026-11-24 · Phase: 1 · Status: correction
+D-045 says the header "sits transparent directly on the hero photograph and gains its paper background, blur and hairline once scrolled past it". The shipped header does not do that: it is `sticky top-0` with `bg-paper/95` at all times, and the hero begins below it. The inverse nav variants that would support it exist, but the shell was never switched.
+
+The mark-only logo, the collapsing utility strip, the animated submenu and the WCAG 2.5.3 fix in that entry are all real. The transparent-over-hero behaviour is not, and is not attempted here: making the header overlay the hero means taking it out of flow for every page, which needs its own pass rather than being slipped into this one.

@@ -43,6 +43,8 @@
   /* ── status ───────────────────────────────────────────────────────────── */
   --color-success: #16733c;
   --color-warning: #8a5a00;
+  /* The same status on the band: #8a5a00 measures 1.98:1 there (D-051). */
+  --color-warning-on-band: #e8b04b;
   --color-danger: #b4232a;
 
   /* ── type: Inter + IBM Plex Mono 500 (D-033) ──────────────────────────── */
@@ -144,6 +146,36 @@
   text-transform: uppercase;
 }
 
+@utility hero-scrim {
+  /* Darkening for the hero text, applied only where the words are, so the
+     photograph stays visible everywhere else (D-048).
+
+     Two gradients composite here: a short strip along the bottom edge for the
+     slider's index and controls, and the column behind the copy. It is used
+     from `md` only — below that the photograph is a band of its own above a
+     solid text block, which shows the picture properly and needs no scrim.
+
+     The stops are not taste. Over a pure-white region of a photograph, white
+     text needs a combined tint of about 0.70 to clear 4.5:1, so every value
+     here is chosen to stay past that under the text column, and
+     `tests/e2e/hero-contrast.spec.ts` measures what actually renders rather
+     than trusting this note. */
+  background-image:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-brand-band) 85%, transparent) 0,
+      color-mix(in srgb, var(--color-brand-band) 72%, transparent) 72px,
+      transparent 150px
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-brand-band) 90%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand-band) 86%, transparent) 44%,
+      color-mix(in srgb, var(--color-brand-band) 40%, transparent) 64%,
+      transparent 78%
+    );
+}
+
 @utility measure {
   max-width: 68ch;
 }
@@ -158,49 +190,16 @@
   }
 }
 
-/* ── Motion ───────────────────────────────────────────────────────────────
-   Scroll-driven, so there is no JavaScript and, critically, no state in which
-   content is hidden waiting for a script. Where the timeline is unsupported
-   (Safari, Firefox today) or reduced motion is set, the rule simply never
-   applies and everything is visible at full opacity. A previous attempt used
-   JS with an opacity-0 initial state and left whole sections blank; this
-   cannot do that.
-   ───────────────────────────────────────────────────────────────────────── */
-@keyframes reveal-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* ── Motion ────────────────────────────────────────────────────────────
+   Entrances and parallax now run through Motion (D-047), because the scroll
+   timelines that were here only ever ran in Chromium — Safari and Firefox got
+   no motion at all. What is left here is the motion that genuinely needs no
+   script: the logo marquee and the menu panel.
 
-@keyframes parallax-shift {
-  from {
-    transform: translateY(-6%) scale(1.12);
-  }
-  to {
-    transform: translateY(6%) scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    [data-reveal] {
-      animation: reveal-rise 1ms linear both;
-      animation-timeline: view();
-      animation-range: entry 5% cover 22%;
-    }
-
-    [data-parallax-layer] {
-      animation: parallax-shift 1ms linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-  }
-}
+   The rule those components enforce is unchanged: nothing is ever hidden
+   waiting for JavaScript. Hiding happens only after mount, only below the
+   fold, and never under reduced motion.
+   ────────────────────────────────────────────────────────────────── */
 
 @keyframes menu-in {
   from {

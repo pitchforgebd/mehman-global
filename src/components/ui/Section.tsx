@@ -1,5 +1,6 @@
 import { cx } from "@/lib/cx";
 import { Container } from "@/components/ui/Container";
+import { ParallaxLayer } from "@/components/motion/ParallaxLayer";
 import { variants } from "@/lib/variants";
 
 /**
@@ -68,16 +69,7 @@ export function Section({
     >
       {backgroundImage ? (
         <>
-          {/* The layer is oversized and drifts via a scroll-driven transform.
-              background-attachment: fixed is avoided deliberately — it stutters
-              badly on mobile. Where the timeline is unsupported this is simply
-              a static background. */}
-          <span
-            aria-hidden="true"
-            data-parallax-layer
-            className="absolute inset-0 -z-20 overflow-hidden bg-cover bg-center will-change-transform"
-            style={{ backgroundImage: `url(${backgroundImage})` }}
-          />
+          <ParallaxLayer image={backgroundImage} />
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-brand-band/88" />
         </>
       ) : null}

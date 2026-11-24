@@ -4,7 +4,9 @@ import type { z } from "zod";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
 import { MediaFrame } from "@/components/site/MediaFrame";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { revealDelay } from "@/lib/reveal-delay";
 import type { EnvelopeData } from "@/sections/types";
 import type { imageCardGridSchema } from "@/sections/schemas";
 
@@ -37,20 +39,18 @@ export function ImageCardGridSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+      <Reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </Reveal>
 
       <ul className={`mt-12 grid gap-5 ${COLUMN_CLASS[data.columns]}`}>
         {data.cards.map((card, index) => (
-          <li
-            key={card.href + card.title}
-            data-reveal
-            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
-          >
+          <Reveal as="li" key={card.href + card.title} delay={revealDelay(index)}>
             <NextLink
               href={card.href}
               className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)"
@@ -85,7 +85,7 @@ export function ImageCardGridSection({
                 </span>
               </div>
             </NextLink>
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Section>

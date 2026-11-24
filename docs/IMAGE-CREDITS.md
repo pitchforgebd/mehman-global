@@ -23,12 +23,10 @@ Each file is referenced by `https://www.pexels.com/photo/<id>/`.
 | card-construction.jpg | 3862371 | Worker in hi-vis | A deployed construction crew |
 | card-logistics.jpg | 4480982 | Warehouse aisle | A logistics placement |
 | card-hospitality.jpg | 8629103 | Chef plating | A hospitality placement |
-| card-bulk.jpg | 4170184 | Large site works | A bulk mobilisation |
-| card-skilled.jpg | 1216589 | Engineers reviewing drawings | Supervisors on site |
-| card-leadership.jpg | 4872028 | Boardroom meeting | A client meeting |
-| reach-gulf.jpg | 7178310 | Industrial plant | A Gulf project site |
-| reach-malaysia.jpg | 4481259 | Warehouse operations | A Malaysia placement |
-| reach-local.jpg | 1181358 | Interview panel | Local recruitment in Dhaka |
+| card-bulk.jpg | 4170184 | Large site works | The Qatar corridor |
+| card-leadership.jpg | 4872028 | Boardroom meeting | A coordinator with an employer |
+| reach-gulf.jpg | 7178310 | Industrial plant | The Saudi corridor |
+| reach-malaysia.jpg | 4481259 | Warehouse operations | The Malaysia corridor |
 | ind-construction.jpg | 69483 | Urban construction | — |
 | ind-oilgas.jpg | 208661 | Plant pipework | — |
 | ind-mechanical.jpg | 6474492 | Worker in hard hat | — |
@@ -50,3 +48,26 @@ Each file is referenced by `https://www.pexels.com/photo/<id>/`.
 - Licence RL-2337, BAIRA membership and certificate scans
 - Real video clips for the three poster slots
 - The logo in vector form (AI, EPS or SVG)
+
+Two photographs were dropped when the duplicate card grids were cut (D-051):
+`card-skilled.jpg` and `reach-local.jpg`. Nothing references them and they are
+no longer in `public/img/`.
+
+## Logos
+
+`public/img/logos/` holds **fourteen marks drawn for this project** (D-054) —
+ten partners and the four sister concerns — against the invented company names
+already in the fixtures. They are not traced from, or modelled on, any real
+company's identity: each is a plain geometric figure beside a wordmark, sized
+and weighted so the wall can be judged for rhythm before the real logos exist.
+Both walls carry a visible note saying so.
+
+| File | Stands in for |
+|---|---|
+| al-noor.svg, gulf-marine.svg, desert-rock.svg, pearl-facility.svg, nakheel-catering.svg, arabian-steel.svg, delta-mep.svg, seaboard-logistics.svg, orchid-hospitality.svg, pioneer-plant.svg | The employer logos on "Employers we deploy to" |
+| mehman-travels.svg, mehman-training.svg, mehman-testing.svg, mehman-logistics.svg | The group's own marks on "Sister concerns" |
+
+Replace each file in place, keeping the path, and the wall needs no code change.
+The wordmarks are set in `Arial, Helvetica, sans-serif` and deliberately do not
+name Inter: a standalone SVG is drawn with whatever font the viewer has, and a
+font named Inter on the build machine turned out to be a symbol set.

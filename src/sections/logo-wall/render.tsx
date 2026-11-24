@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { Heading } from "@/components/ui/Heading";
 import { LogoFrame } from "@/components/site/MediaFrame";
 import { Marquee } from "@/components/motion/Marquee";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import type { EnvelopeData } from "@/sections/types";
 import type { logoWallSchema } from "@/sections/schemas";
@@ -29,7 +30,12 @@ export function LogoWallSection({
     data.variant === "marquee" ? (
       <Marquee className="mt-10" speedSeconds={60}>
         {data.logos.map((logo) => (
-          <LogoFrame key={logo.name} name={logo.name} src={logo.src} className="w-40 shrink-0" />
+          <LogoFrame
+            key={logo.name}
+            name={logo.name}
+            src={logo.src}
+            className="h-24 w-48 shrink-0"
+          />
         ))}
       </Marquee>
     ) : data.variant === "single" ? (
@@ -53,12 +59,14 @@ export function LogoWallSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+      <Reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </Reveal>
 
       {body}
 

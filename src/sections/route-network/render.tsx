@@ -1,22 +1,27 @@
 import type { z } from "zod";
 
-import { DeploymentLedger } from "@/components/site/DeploymentLedger";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
-import { RouteMap } from "@/components/site/RouteMap";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { revealDelay } from "@/lib/reveal-delay";
 import type { EnvelopeData } from "@/sections/types";
 import type { routeNetworkSchema } from "@/sections/schemas";
 
 /**
  * Where we deploy — docs/03 section 3.1 item 8.
  *
- * Cards rather than the table this used to be: a photograph, then the detail,
- * so each corridor reads as a place instead of a row.
+ * Six corridor cards on the band: a photograph, then the route code, the
+ * country, the cities, the trades and the year. The drawn corridor map and the
+ * deployment ledger that used to sit above them were removed at the owner's
+ * request (D-049) — with placeholder figures in both, they claimed more than
+ * the page can support.
  *
- * The map and the ledger sit above them. Between them the three answer
- * different questions — where, how many, and what — which is what earns this
- * section a full colour band rather than making it a second table.
+ * The card surface is darker than the band, not lighter. A `paper/5` wash
+ * looked identical but lifted the background to #134d34, where the route code
+ * measures 4.43:1 and fails — axe caught it on WebKit only because that is
+ * where the card happened to be laid out first. It is D-039's rule again: a
+ * tint makes a new surface, and the accent has to be checked against it.
  */
 export function RouteNetworkSection({
   data,
@@ -34,34 +39,22 @@ export function RouteNetworkSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <div data-reveal>
+      <Reveal>
         <Heading
           id={headingId}
           {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
           {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
           {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
         />
-      </div>
+      </Reveal>
 
-      <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" data-reveal>
-        <div className="rounded-lg border border-paper/15 bg-paper/5 p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="text-label text-paper/70">Deployment corridors</span>
-            <span className="tabular text-code text-paper/70">{data.corridors.length} active</span>
-          </div>
-          <RouteMap className="mt-3 text-paper" />
-        </div>
-
-        <DeploymentLedger />
-      </div>
-
-      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data.corridors.map((corridor, index) => (
-          <li
+          <Reveal
+            as="li"
             key={corridor.code}
-            data-reveal
-            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
-            className="overflow-hidden rounded-lg border border-paper/15 bg-paper/5"
+            delay={revealDelay(index)}
+            className="group/corridor overflow-hidden rounded-lg border border-paper/15 bg-ink/15 transition-colors duration-(--dur-fast) hover:border-paper/35"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- plain file
                 until the media library lands in Phase 4. */}
@@ -70,7 +63,7 @@ export function RouteNetworkSection({
               alt=""
               aria-hidden="true"
               loading="lazy"
-              className="h-36 w-full object-cover opacity-80"
+              className="h-36 w-full object-cover opacity-85 transition-[opacity,transform] duration-(--dur-slow) ease-(--ease-out-soft) group-hover/corridor:scale-[1.03] group-hover/corridor:opacity-100"
             />
 
             <div className="flex flex-col gap-3 p-5">
@@ -99,7 +92,7 @@ export function RouteNetworkSection({
                 {corridor.trades}
               </p>
             </div>
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Section>

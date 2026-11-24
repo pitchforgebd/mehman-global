@@ -102,17 +102,23 @@ export function LogoFrame({
   return (
     <div
       className={cx(
-        "flex aspect-[5/2] items-center justify-center border border-rule p-4",
+        /* A fixed height, not an aspect ratio: `aspect-[5/2]` with a minimum
+           height resolves by widening the tile, which pushed the second column
+           of the grid 21px past the viewport at 360. */
+        "flex h-20 items-center justify-center border border-rule p-4",
         className,
       )}
     >
       {src ? (
+        /* `h-full w-full` rather than `max-h-full`: capped by the max, a 200x80
+           mark inside a padded tile rendered at 75x30 and read as a smudge.
+           These are vectors, so filling the tile costs nothing. */
         // eslint-disable-next-line @next/next/no-img-element -- see MediaFrame
         <img
           src={src}
           alt={name}
           loading="lazy"
-          className="max-h-full max-w-full object-contain grayscale transition-[filter] duration-(--dur-fast) hover:grayscale-0"
+          className="h-full w-full object-contain grayscale transition-[filter] duration-(--dur-fast) hover:grayscale-0"
         />
       ) : (
         <span className="text-center text-xs text-ink-3">{name}</span>

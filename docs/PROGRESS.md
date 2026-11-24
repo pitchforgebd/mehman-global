@@ -255,4 +255,34 @@ Wrong since the type scale was introduced, through several commits and two desig
 
 **Outstanding from the client:** photographs to replace all 27 demo images, partner and sister-concern logos, licence and certificate scans, real figures for the three stats marked "to confirm", video clips, and the logo vector.
 
+### Phase 1f — Visible photography, real motion, a shorter page
+
+**Owner's review, seven screenshots.** The hero photographs were invisible under the overlay, the drawn corridor map and ledger were "totally bad", the Head office section showed an empty grey box instead of a map, the testimonials should rotate, several sections needed images or more character, the logo walls were empty, and — explicitly — "framer motion use koro ni".
+
+**That last one was fair, and it was the important one.** Phase 1e chose CSS scroll-driven animation, which **only runs in Chromium**. Safari and Firefox visitors saw no motion at all, so the page genuinely was not animated for much of its audience.
+
+**What changed**
+
+- **Motion, through Motion (D-047).** Entrances, parallax, the carousel and the stats rules run on `motion` 14.14.0 (`LazyMotion` + `domAnimation` + `m.*`, one provider for the public site). The rule that broke this twice is enforced by construction: the server renders nothing hidden, hiding happens only after mount and only below the fold, the first hide is instant, and reduced motion arms nothing. Three e2e cases hold it — reduced motion, scripts disabled, and a full scroll of the page.
+- **The hero shows its photograph (D-048).** From `md`, the image is untinted and a scrim darkens only the text column; the right third is the photograph. Below `md` the photograph is a band above a solid text block, because a phone-width hero has no room for both. The hero CTAs are hidden on mobile — the sticky bar already carries those two actions and they cost the picture the only room it had.
+- **Corridor map and ledger removed (D-049).** "Where we deploy" is six photo cards.
+- **A real Google map (D-050)**, rendered server-side and lazy-loaded, replacing the click-to-load panel.
+- **Stats rebuilt on the band (D-051)** with index codes, a rule that draws itself as the figure counts, and the licence closing the row. Service-card icons sit in chips. "Why employers stay" gets the photograph that column was missing. Client feedback rotates, reusing the hero's carousel in a light tone (D-053).
+- **Two sections cut (D-051):** "What we mobilise" repeated the service cards; "Where our placements land" repeated the corridor cards directly below it. Sixteen sections now, and services moved from eighth to third.
+- **Fourteen logo marks drawn (D-054)** for both walls, with the group sharing one construction.
+
+**What the measurements found**
+
+The hero's contrast is now measured from rendered pixels rather than computed from a tint: the test hides the text, screenshots what is behind it, and finds the lightest pixel under every text box on every slide at 360 and 1280. Building it turned up four bugs in the measurement before it found anything in the page — two coordinate spaces, a `color(srgb …)` read as integers, an element's own hairline inside its own box, and fixed bars painted across a stitched screenshot. It then caught a real regression: with Motion's `animate` and no `initial`, every hero slide shipped opaque and they stacked until hydration.
+
+**Also caught:** axe found the corridor cards at **4.43:1** on WebKit — the `paper/5` card wash lifts the band to a surface where the route code no longer clears 4.5; the cards are darker than the band now. The stats' "to confirm" pill measured **1.98:1** once it moved onto the band, so a band-safe amber was added and pinned. The logo marks first rendered as dingbats because the SVG named Inter and a font of that name on this machine is a symbol set. And the review screenshots were understating the page: a full-page capture resizes the viewport instead of scrolling, so lazy images below the fold were never requested — the capture reads the page to the bottom first now.
+
+**Correction to Phase 1e:** that entry and D-045 say the header is transparent over the hero and solidifies on scroll. It is not — the shipped header is `sticky` with a paper background at all times, and the hero begins below it. The mark-only logo, the collapsing utility strip, the animated submenu and the WCAG 2.5.3 fix are all real; the transparent overlay was never implemented and is not attempted here, because taking the header out of flow affects every page.
+
+**Cost:** first-load JS **240.0 → 279.2 KB gzipped (+39.2 KB)** for Motion, measured from the scripts the prerendered page references. More than `domAnimation` alone suggests, and the real price of the request. The 160 KB budget in `12` was already unreachable — Next and React are ~210 KB between them — and the doc now says so instead of implying it is achievable.
+
+**Verification:** `pnpm verify` green, 60 unit tests, **78 e2e** across chromium and mobile-webkit (2 skipped for documented WebKit link-tab-order behaviour), **axe zero violations** on home and styleguide, hero contrast measured on all three slides at both widths, no overflow at 360/768/1280.
+
+**Outstanding from the client:** photographs to replace all 25 demo images, real partner and sister-concern logos to replace the 14 drawn marks, licence and certificate scans, real figures for the three stats marked "to confirm", video clips, the logo vector, and the real office address for the map.
+
 <!-- Copy the block above for each phase as it starts -->

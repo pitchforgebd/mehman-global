@@ -1,7 +1,9 @@
 import type { z } from "zod";
 
 import { Heading } from "@/components/ui/Heading";
+import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { revealDelay } from "@/lib/reveal-delay";
 import type { EnvelopeData } from "@/sections/types";
 import type { processStepsSchema } from "@/sections/schemas";
 
@@ -28,19 +30,21 @@ export function ProcessStepsSection({
       labelledBy={headingId}
       {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
     >
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+      <Reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </Reveal>
 
       <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data.steps.map((step, index) => (
-          <li
+          <Reveal
+            as="li"
             key={step.title}
-            data-reveal
-            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+            delay={revealDelay(index)}
             className="relative rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
           >
             <div className="flex items-center gap-3">
@@ -51,7 +55,7 @@ export function ProcessStepsSection({
             </div>
             <h3 className="mt-4 text-h3 text-ink">{step.title}</h3>
             <p className="mt-2 text-sm text-ink-2">{step.text}</p>
-          </li>
+          </Reveal>
         ))}
       </ol>
     </Section>

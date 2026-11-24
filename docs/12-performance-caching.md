@@ -4,7 +4,7 @@
 
 | Metric | Budget |
 |---|---|
-| Public route first-load JS (gzip, incl. framework) | ≤ 160 KB home, ≤ 130 KB other pages |
+| Public route first-load JS (gzip, incl. framework) | ≤ 160 KB home, ≤ 130 KB other pages — **not met, see D-031 and D-047**: Next + React alone are ~210 KB and the measured home page is 279 KB with Motion. The budget that can be held is first-party JS, not the total. |
 | Client components per public page | only islands listed in `09 §8` + forms |
 | LCP (mobile, 4G) | < 2.5 s |
 | CLS | < 0.1 |
@@ -30,7 +30,7 @@ CI step parses `next build` output (route sizes) and fails if budgets are exceed
 - Icons from the curated registry only.
 - Popups/forms code loaded on demand (`next/dynamic` on first open/intent: hover/focus on CTA preloads).
 - YouTube: thumbnail + play button; iframe (`youtube-nocookie.com`) injected on click.
-- Google Maps: static placeholder; iframe loaded when scrolled near (IntersectionObserver) or on click.
+- Google Maps: the iframe is rendered directly with `loading="lazy"`, so it costs nothing until it nears the viewport but is a real map when it arrives. The click-to-load gate this section used to require was removed in D-050 — it showed an empty grey panel where the office location should be, which the owner rejected. The privacy cost is real and recorded there.
 - Logo marquee: CSS keyframes, not JS.
 - Fonts: `next/font` self-hosted, subset `latin`, preload display font only.
 - Images: pre-generated WebP variants, correct `sizes`, `priority` only on the LCP image, lazy for the rest.
