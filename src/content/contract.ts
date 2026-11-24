@@ -1,0 +1,207 @@
+import { z } from "zod";
+
+import { linkValueSchema } from "@/sections/link";
+import type { LinkIndex } from "@/sections/link";
+import type { Section } from "@/sections/schemas";
+
+/**
+ * The contract the public UI reads through — docs/01 section 3.
+ *
+ * Phases 1–3 build the whole site before the database exists. This is what
+ * makes that safe: the UI talks to `ContentSource`, fixtures implement it now,
+ * Prisma implements it in Phase 4, and no page component changes when the
+ * source does. Fixture files are validated by the same schemas the CMS will
+ * use, so Phase 4's seed can import them and the database starts life with
+ * exactly the content the frontend was built against.
+ *
+ * Every read takes `{ version }`. On cPanel, Passenger may run more than one
+ * Node process, so an in-memory cache invalidated in one of them would stay
+ * stale in the others; the version number is what changes the cache key on
+ * publish (docs/01 section 4).
+ */
+
+/* ── settings ───────────────────────────────────────────────────────────── */
+
+export const officeSchema = z.object({
+  id: z.string().min(1),
+  city: z.string().min(1).max(60),
+  country: z.string().min(1).max(60),
+  countryCode: z.string().length(2),
+  address: z.string().min(1).max(240),
+  phones: z.array(z.string().min(1).max(32)).min(1).max(3),
+  email: z.email().optional(),
+  /** Passed to the map embed; a place query, not a URL. */
+  mapQuery: z.string().min(1).max(160),
+  isHeadOffice: z.boolean().default(false),
+});
+
+export type Office = z.infer<typeof officeSchema>;
+
+export const socialSchema = z.object({
+  network: z.enum(["facebook", "linkedin", "instagram", "youtube", "whatsapp", "x"]),
+  url: z.url(),
+});
+
+export const settingsSchema = z.object({
+  siteName: z.string().min(1).max(80),
+  legalName: z.string().min(1).max(120),
+  /** The recruiting licence. It appears in the header, the hero and the footer. */
+  licenceNumber: z.string().min(1).max(32),
+  associations: z.array(z.string().max(40)).max(4).default([]),
+  tagline: z.string().max(160),
+  contact: z.object({
+    phone: z.string().min(1).max(32),
+    whatsapp: z.string().max(32).optional(),
+    email: z.email(),
+    hours: z.string().max(80),
+  }),
+  offices: z.array(officeSchema).min(1),
+  social: z.array(socialSchema).max(6).default([]),
+  seo: z.object({
+    titleTemplate: z.string().min(1).max(60),
+    defaultDescription: z.string().min(1).max(200),
+    ogImage: z.string().min(1).optional(),
+  }),
+});
+
+export type PublicSettings = z.infer<typeof settingsSchema>;
+
+/* ── menus ──────────────────────────────────────────────────────────────── */
+
+/**
+ * A menu entry. `link` may be null: a parent that opens a panel rather than
+ * navigating is a real case in the header (docs/03 section 2), and modelling it
+ * as `null` is what stops it becoming an `href="#"`.
+ */
+export type MenuItem = {
+  label: string;
+  link: z.infer<typeof linkValueSchema> | null;
+  // `| undefined` spelled out because `exactOptionalPropertyTypes` is on and
+  // zod infers an optional field as exactly that.
+  description?: string | undefined;
+  icon?: string | undefined;
+  thumb?: string | undefined;
+  children?: MenuItem[] | undefined;
+};
+
+export const menuItemSchema: z.ZodType<MenuItem> = z.lazy(() =>
+  z.object({
+    label: z.string().min(1).max(60),
+    link: linkValueSchema.nullable(),
+    description: z.string().max(120).optional(),
+    icon: z.string().max(40).optional(),
+    thumb: z.string().max(200).optional(),
+    children: z.array(menuItemSchema).max(10).optional(),
+  }),
+);
+
+export const menusSchema = z.object({
+  header: z.array(menuItemSchema).max(8),
+  footer: z
+    .array(z.object({ title: z.string().min(1).max(40), items: z.array(menuItemSchema).max(10) }))
+    .max(4),
+  legal: z.array(menuItemSchema).max(5),
+});
+
+export type PublicMenus = z.infer<typeof menusSchema>;
+
+/* ── pages ──────────────────────────────────────────────────────────────── */
+
+export const seoSchema = z.object({
+  title: z.string().min(1).max(70),
+  description: z.string().min(1).max(200),
+  ogImage: z.string().min(1).optional(),
+  noIndex: z.boolean().default(false),
+});
+
+export type Seo = z.infer<typeof seoSchema>;
+
+export const PAGE_TEMPLATES = ["home", "standard", "service", "form", "blog"] as const;
+export type PageTemplate = (typeof PAGE_TEMPLATES)[number];
+
+export type PublicPage = {
+  id: string;
+  path: string;
+  title: string;
+  template: PageTemplate;
+  /** For breadcrumbs. An id, never a path, for the same reason links are ids. */
+  parentId?: string;
+  sections: Section[];
+  seo: Seo;
+  updatedAt: string;
+  showInSitemap: boolean;
+};
+
+/* ── posts ──────────────────────────────────────────────────────────────── */
+
+export type PostSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  categoryId: string;
+  categoryName: string;
+  cover?: string;
+  coverAlt?: string;
+  publishedAt: string;
+  readingMinutes: number;
+};
+
+export type PublicPost = PostSummary & {
+  /** Tiptap JSON, rendered through the whitelist renderer — never raw HTML. */
+  body: unknown;
+  author?: { name: string; role?: string };
+  seo: Seo;
+};
+
+export type PostQuery = {
+  page?: number;
+  perPage?: number;
+  categoryId?: string;
+};
+
+export type Paginated<T> = {
+  items: T[];
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+};
+
+/* ── services and sitemap ───────────────────────────────────────────────── */
+
+export type ServiceLink = {
+  id: string;
+  pageId: string;
+  title: string;
+  summary: string;
+  icon: string;
+  image?: string;
+};
+
+export type SitemapEntry = {
+  path: string;
+  updatedAt: string;
+  changeFrequency?: "daily" | "weekly" | "monthly" | "yearly";
+  priority?: number;
+};
+
+/* ── the source ─────────────────────────────────────────────────────────── */
+
+export type ReadOptions = {
+  /** Changes on publish, so cached reads are keyed to the content they hold. */
+  version: number;
+  preview?: boolean;
+};
+
+export interface ContentSource {
+  getSettings(opts: ReadOptions): Promise<PublicSettings>;
+  getMenus(opts: ReadOptions): Promise<PublicMenus>;
+  getPageByPath(path: string, opts: ReadOptions): Promise<PublicPage | null>;
+  listPosts(query: PostQuery, opts: ReadOptions): Promise<Paginated<PostSummary>>;
+  getPostBySlug(slug: string, opts: ReadOptions): Promise<PublicPost | null>;
+  listServices(opts: ReadOptions): Promise<ServiceLink[]>;
+  listSitemapEntries(opts: ReadOptions): Promise<SitemapEntry[]>;
+  /** Everything needed to turn stored link ids into paths at render time. */
+  getLinkIndex(opts: ReadOptions): Promise<LinkIndex>;
+}
