@@ -33,9 +33,12 @@ export function TestimonialsSection({
         {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
       />
 
-      <ul className="mt-12 grid gap-px lg:grid-cols-3">
+      <ul className="mt-12 grid gap-5 lg:grid-cols-3">
         {data.items.map((item) => (
-          <li key={item.name} className="flex flex-col border border-rule p-6">
+          <li
+            key={item.name}
+            className="flex flex-col rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
+          >
             <blockquote className="flex-1 text-lg leading-relaxed text-ink">
               {item.quote}
             </blockquote>

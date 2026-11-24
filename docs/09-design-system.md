@@ -35,52 +35,52 @@ Brand colours are editable in Settings → Branding (primary + accent only, cont
 
 ```css
 @theme {
-  /* neutrals — warm paper, cool ink (the printing contrast) */
-  --color-paper:   #faf8f4;  /* page background */
-  --color-paper-2: #f1ede5;  /* muted section */
-  --color-ink:     #1c2024;  /* primary text, inverse sections — 15.45:1 on paper */
-  --color-ink-2:   #4a5159;  /* secondary text — 7.58:1 */
-  --color-ink-3:   #646c77;  /* meta, captions — 5.01:1 paper / 4.55:1 paper-2 */
-  --color-rule:    #dfd9ce;  /* hairlines, never text */
+  /* neutrals, tinted toward the logo green (D-037) */
+  --color-paper:   #f8fbf9;  /* page background — ink 16.05:1 */
+  --color-paper-2: #eff6f1;  /* soft green, muted sections — ink-3 5.08:1 */
+  --color-ink:     #16201a;  /* primary text */
+  --color-ink-2:   #475249;  /* secondary — 7.84:1 */
+  --color-ink-3:   #5f6b62;  /* meta, captions — 5.35:1 */
+  --color-rule:    #d9e6dd;  /* hairlines, never text */
 
-  /* brand — taken from the client badge (RL-2337), not invented.
-     The logo colours give only ~3:1 with white, so they cannot fill a button on
-     paper; they do pass on ink. Hence two tiers. See D-020. */
-  --color-brand:        #0a7d43;  /* 5.21:1 white-on-it — buttons, links, focus ring */
-  --color-brand-bright: #00a455;  /* the logo green. 5.03:1 on ink */
-  --color-brand-deep:   #066435;  /* text on a 10% brand tint — 6.01:1 */
-  --color-brand-ink:    #ffffff;
+  /* brand — one value per surface, each measured (D-020, D-036, D-039) */
+  --color-brand-band:    #07442a;  /* full-colour sections and footer; white 11.23:1 */
+  --color-brand:         #0a7d43;  /* fills, borders, focus ring */
+  --color-brand-bright:  #00a455;  /* the logo green — fills and graphics only */
+  --color-brand-deep:    #066435;  /* brand as TEXT on light surfaces — 6.64:1+ */
+  --color-brand-on-band: #4cc38a;  /* brand as TEXT on the band — 5.07:1 */
+  --color-brand-ink:     #ffffff;
 
-  /* accent — the logo blue, reserved for route arcs and key figures */
+  /* accent — the logo blue, for data and the route map */
   --color-accent:        #1a7093;  /* 5.55:1 white-on-it */
-  --color-accent-bright: #29a8da;  /* the logo blue. 6.01:1 on ink */
-  --color-accent-deep:   #15607e;  /* text on a 10% accent tint — 5.74:1 */
+  --color-accent-bright: #29a8da;  /* graphics */
+  --color-accent-deep:   #15607e;  /* text on a tint — 5.74:1 */
 
   /* status */
   --color-success: #16733c;
   --color-warning: #8a5a00;
   --color-danger:  #b4232a;
 
-  /* type — two families (D-033): Inter for interface and headlines, IBM Plex
-     Mono for codes and data labels. Archivo with its width axis was tried
-     first and read as editorial rather than corporate. */
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans:    var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* type (D-033) */
+  --font-display: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
   --font-mono:    var(--font-plex-mono), ui-monospace, monospace;
 
-  /* radius — small, architectural; lg is for media frames only */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* radius — softened from the original architectural scale (D-037) */
+  --radius-xs: 4px;   --radius-sm: 8px;   --radius-md: 12px;
+  --radius-lg: 16px;  --radius-xl: 20px;
+
+  /* elevation — neutral, soft, small. No glows, no coloured shadows. */
+  --shadow-card:       0 1px 2px rgb(22 32 26 / 0.04);
+  --shadow-card-hover: 0 2px 4px rgb(22 32 26 / 0.05), 0 8px 20px rgb(22 32 26 / 0.07);
 
   /* motion */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 160ms;
-  --dur-base: 280ms;
-  --dur-slow: 520ms;
+  --dur-fast: 160ms;  --dur-base: 280ms;  --dur-slow: 520ms;
 }
 ```
+
+**A brand colour is not one value — it is one per surface.** `brand-deep` on light, `brand-on-band` on the band, `brand`/`brand-bright` for fills and graphics. The logo green is only 3.45:1 against the band, so it cannot carry text on its own brand colour. Every pairing is asserted in `tests/unit/contrast.test.ts`.
 
 Every pairing above is asserted in `tests/unit/contrast.test.ts`, so a token edit
 that breaks WCAG AA fails the build. Brand colours stay editable in Settings →
@@ -111,7 +111,7 @@ Max text measure 68ch.
 
 ## 4. Section themes
 
-`default` (paper), `muted` (paper-2), `inverse` (ink background, paper text — use for stats strip, CTA bands, footer). Never more than two inverse sections in a row.
+`default` (paper), `muted` (paper-2), `inverse` (the deep green brand band, paper text — hero, corridors, CTA bands and the footer). Never more than two inverse sections in a row. Muted text on the band has a floor of `paper/70`; anything lighter fails AA there (D-039).
 
 ## 5. Signature components
 

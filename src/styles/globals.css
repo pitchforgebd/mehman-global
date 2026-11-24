@@ -12,30 +12,33 @@
    token edit that breaks WCAG AA fails the build rather than shipping.
    ─────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* ── neutrals: warm paper, cool ink (the printing contrast) ───────────── */
-  --color-paper: #faf8f4;
-  --color-paper-2: #f1ede5;
-  --color-ink: #1c2024; /* 15.45:1 on paper */
-  --color-ink-2: #4a5159; /* 7.58:1  — body secondary */
-  --color-ink-3: #646c77; /* 5.01:1 paper / 4.55:1 paper-2 — meta, captions */
-  --color-rule: #dfd9ce; /* hairlines only, never text */
+  /* ── neutrals, tinted toward the logo green (D-037) ──────────────────
+     The base was warm beige, which read as classic and had nothing to do with
+     the brand. Everything now carries a slight green cast so the page belongs
+     to the logo without any section shouting. */
+  --color-paper: #f8fbf9; /* page background */
+  --color-paper-2: #eff6f1; /* soft green, muted sections */
+  --color-ink: #16201a; /* primary text — 16.05:1 on paper */
+  --color-ink-2: #475249; /* secondary text — 7.84:1 */
+  --color-ink-3: #5f6b62; /* meta and captions — 5.35:1 / 5.08:1 */
+  --color-rule: #d9e6dd; /* hairlines, never text */
 
-  /* ── brand: taken from the client logo (RL-2337), not invented ─────────
-     The logo green gives only 3.26:1 with white text, so it cannot fill a
-     button on paper. It does pass on ink (5.03:1). Hence two tiers:
-     darkened on paper, full saturation on the inverse sections. */
-  --color-brand: #0a7d43; /* 5.21:1 white-on-it — buttons, links, focus */
-  --color-brand-bright: #00a455; /* the logo green. 5.03:1 on ink */
-  --color-brand-ink: #ffffff; /* text on --color-brand */
-  /* Text sitting on a 10% brand tint: the tint lightens the surface, so the
-     normal brand green lands at 4.30:1 and misses AA. 6.01:1 on that tint. */
-  --color-brand-deep: #066435;
+  /* ── brand, taken from the client badge (RL-2337) ──────────────────────
+     The band is a real surface, not a gradient: solid deep green carrying
+     white text at 11.23:1. It is what makes the page read as this company's. */
+  --color-brand-band: #07442a; /* full-colour section bands and the footer */
+  --color-brand: #0a7d43; /* fills, borders, focus ring */
+  --color-brand-bright: #00a455; /* the logo green — graphics on dark, 3.45:1 */
+  --color-brand-deep: #066435; /* brand as TEXT, any light surface — 6.64:1+ */
+  /* The logo green is only 3.45:1 against the band — same hue family. This
+     lighter tint is the one that carries small text there, at 5.07:1. */
+  --color-brand-on-band: #4cc38a;
+  --color-brand-ink: #ffffff;
 
-  /* ── accent: the logo blue, reserved for the route arcs and key figures ─
-     One accent, used rarely (unslop). Green is the brand; blue is data. */
-  --color-accent: #1a7093; /* 5.55:1 white-on-it */
-  --color-accent-bright: #29a8da; /* the logo blue. 6.01:1 on ink */
-  --color-accent-deep: #15607e; /* text on a 10% accent tint. 5.74:1 */
+  /* ── accent: the logo blue, for data and the route map ────────────────── */
+  --color-accent: #1a7093;
+  --color-accent-bright: #29a8da;
+  --color-accent-deep: #15607e;
 
   /* ── status ───────────────────────────────────────────────────────────── */
   --color-success: #16733c;
@@ -47,11 +50,13 @@
   --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  /* ── radius: small, architectural; lg is for media frames only ─────────── */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* ── radius (D-037): softened from the original 2-10px architectural scale,
+     which read as classic. Controls 8, cards 12, panels 16. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
   /* ── motion: one curve, a few durations (docs/09 section 8) ────────────── */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -66,9 +71,11 @@
      The duration is supplied per-instance as --marquee-duration. */
   --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
 
-  /* ── the one shadow the system allows: paper lying on a desk,
-     used only by the document gallery (docs/09 section 5) ────────────────── */
-  --shadow-paper: 0 1px 2px rgb(28 32 36 / 0.06), 0 8px 24px rgb(28 32 36 / 0.06);
+  /* ── elevation. Neutral, soft and small, which is what unslop permits on a
+     light theme. No coloured shadows and no glows. */
+  --shadow-card: 0 1px 2px rgb(22 32 26 / 0.04);
+  --shadow-card-hover: 0 2px 4px rgb(22 32 26 / 0.05), 0 8px 20px rgb(22 32 26 / 0.07);
+  --shadow-paper: 0 1px 2px rgb(22 32 26 / 0.06), 0 8px 24px rgb(22 32 26 / 0.06);
 }
 
 /* ── fluid type scale (docs/09 section 3) ─────────────────────────────────

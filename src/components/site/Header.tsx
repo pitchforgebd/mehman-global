@@ -81,6 +81,33 @@ export function Header() {
         scrolled && "border-b border-rule",
       )}
     >
+      {/* Utility strip: licence and direct contact, above the nav. It is where
+          an employer looks first and it keeps the nav itself uncluttered. */}
+      <div className="hidden bg-brand-band lg:block" data-theme="inverse">
+        <Container className="flex h-9 items-center justify-between gap-6">
+          <span className="text-xs text-paper/70">
+            Govt. licence <span className="text-code text-paper">RL-2337</span> &middot; BAIRA
+            member
+          </span>
+          <div className="flex items-center gap-5">
+            <a
+              href="tel:+8801700000000"
+              className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
+            >
+              <Icon name="phone" size="sm" decorative />
+              +880 1700 000000
+            </a>
+            <a
+              href="mailto:info@mehmanglobal.com"
+              className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
+            >
+              <Icon name="email" size="sm" decorative />
+              info@mehmanglobal.com
+            </a>
+          </div>
+        </Container>
+      </div>
+
       <Container className="flex h-18 items-center justify-between gap-6">
         <Logo />
 

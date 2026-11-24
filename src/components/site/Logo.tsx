@@ -62,7 +62,7 @@ export function Logo({
           <span className="font-display text-base font-semibold text-ink [[data-theme='inverse']_&]:text-paper">
             Mehman Global Services
           </span>
-          <span className="mt-1 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/60">
+          <span className="mt-1 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
             Licence RL-2337
           </span>
         </span>

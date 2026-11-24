@@ -6,7 +6,7 @@ import { variants } from "@/lib/variants";
  * No floating cards with large soft shadows: the system uses rules, not depth.
  */
 const card = variants({
-  base: "border-rule relative flex flex-col border transition-colors duration-(--dur-fast) ease-(--ease-out-soft) [[data-theme='inverse']_&]:border-paper/20",
+  base: "border-rule relative flex flex-col border transition-[color,background-color,border-color,box-shadow,transform] duration-(--dur-fast) ease-(--ease-out-soft) [[data-theme='inverse']_&]:border-paper/20",
   variants: {
     tone: {
       paper: "bg-paper",
@@ -14,7 +14,9 @@ const card = variants({
       transparent: "bg-transparent",
     },
     interactive: {
-      true: "hover:border-brand [[data-theme='inverse']_&]:hover:border-brand-bright",
+      // A 2px lift and a small neutral shadow. Transform and box-shadow only,
+      // nothing that triggers layout.
+      true: "shadow-(--shadow-card) hover:border-brand hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover) [[data-theme='inverse']_&]:hover:border-brand-bright",
       false: "",
     },
     padding: {
@@ -23,9 +25,9 @@ const card = variants({
       md: "p-5 md:p-6",
       lg: "p-6 md:p-8",
     },
-    radius: { sm: "rounded-sm", md: "rounded-md", none: "rounded-none" },
+    radius: { sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", none: "rounded-none" },
   },
-  defaults: { tone: "paper", interactive: false, padding: "md", radius: "sm" },
+  defaults: { tone: "paper", interactive: false, padding: "md", radius: "md" },
 });
 
 export function Card({
@@ -42,7 +44,7 @@ export function Card({
   tone?: "paper" | "muted" | "transparent";
   interactive?: boolean;
   padding?: "none" | "sm" | "md" | "lg";
-  radius?: "sm" | "md" | "none";
+  radius?: "sm" | "md" | "lg" | "none";
   as?: "div" | "article" | "li";
 }) {
   return (

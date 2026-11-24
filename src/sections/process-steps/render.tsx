@@ -30,9 +30,12 @@ export function ProcessStepsSection({
         {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
       />
 
-      <ol className="mt-12 grid gap-px sm:grid-cols-2 lg:grid-cols-3">
+      <ol className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {data.steps.map((step, index) => (
-          <li key={step.title} className="relative border border-rule p-6">
+          <li
+            key={step.title}
+            className="relative rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
+          >
             <div className="flex items-center gap-3">
               <span className="tabular text-code text-ink-3">
                 Step {String(index + 1).padStart(2, "0")}

@@ -204,4 +204,30 @@ Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 
 **Outstanding from the client:** photographs (every frame names the shot), partner and sister-concern logos, licence and certificate scans, real figures for the three stats marked "to confirm", and the logo vector.
 
+### Phase 1d — Brand-led redesign
+
+**Owner verdict on the previous pass: "unslop but ugly."** Fair. Restraint had been mistaken for design — the page was beige and grey, the logo's green and blue barely appeared, every section shared one rhythm, and the 2–10px radius scale read as architectural rather than contemporary. The brief: colours tied to the logo section by section, a hero slider, a professional header and footer, modern rather than classic.
+
+**What changed**
+
+- **Brand-led palette (D-037).** Neutrals retinted toward the logo green; a deep green band `#07442a` introduced as a real surface carrying the hero, the corridors table and the footer, so brand colour appears at three points down the page instead of only on buttons. `inverse` now resolves to the band.
+- **Modern surfaces (D-037).** Radii 2/4/6/10 → 4/8/12/16/20, cards given a small neutral shadow and a 2px lift on hover, grids moved from 1px hairline gaps to 16–20px gutters. Transform and box-shadow only; no glows, gradients or coloured shadows.
+- **Hero slider (D-038).** Three slides, each with a visual that shows something true: the corridors map, a trade-test record drawn in markup, and a deployment ledger with proportional bars. Only slide one carries the `h1`; autoplay is off under reduced motion and there is a real pause control.
+- **Header and footer (D-040).** A band-coloured utility strip above the nav with the licence number and direct contact; a closing CTA at the top of the footer so it does a job beyond navigation.
+
+**What the redesign exposed (D-039)**
+
+Moving `inverse` from near-black to the green band broke contrast in two ways no existing test could have caught, because neither surface existed before:
+
+1. `text-paper/50` and `/55` were fine on near-black but land at **3.89–4.42:1** on the band. Raised to `paper/70` (5.31:1) everywhere, and `DataLabel` gained an inverse variant — it had defaulted to `ink-3`, which is 2.01:1 there.
+2. **The logo green is only 3.45:1 against the band** — its own brand colour, same hue family. Added `brand-on-band` `#4cc38a` at 5.07:1 for brand-coloured text there.
+
+The rule is now explicit: a brand colour is not one value, it is one per surface.
+
+**Caught while updating the docs:** `src/styleguide/palette.ts` still held the old beige values, so the contrast test was asserting colours the site no longer used — the guard had quietly become fiction. Updated to the shipped palette, which immediately failed two stale assertions written against the old surfaces. Both replaced with assertions that are true now, plus new ones pinning the band's muted-text floor and its accent.
+
+**Verification:** `pnpm verify` green, 57 unit tests, 64 e2e across chromium and mobile-webkit, **axe zero violations on home and styleguide**, no overflow at 360/768/1280.
+
+**Also fixed:** three image cards did not share a baseline, because a card without a tag pushed its heading up. The tag now sits on the image.
+
 <!-- Copy the block above for each phase as it starts -->

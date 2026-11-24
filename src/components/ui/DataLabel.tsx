@@ -23,8 +23,8 @@ export function DataLabel({
     <Tag
       className={cx(
         "text-label",
-        tone === "muted" && "text-ink-3",
-        tone === "accent" && "text-accent",
+        tone === "muted" && "text-ink-3 [[data-theme='inverse']_&]:text-paper/70",
+        tone === "accent" && "text-accent [[data-theme='inverse']_&]:text-accent-bright",
         className,
       )}
     >

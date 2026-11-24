@@ -3,6 +3,7 @@ import { ContactPanelSection } from "@/sections/contact-panel/render";
 import { CtaBandSection } from "@/sections/cta-band/render";
 import { FeatureListSection } from "@/sections/feature-list/render";
 import { HeroSection } from "@/sections/hero/render";
+import { HeroSliderSection } from "@/sections/hero-slider/render";
 import { ImageCardGridSection } from "@/sections/image-card-grid/render";
 import { IndustryGridSection } from "@/sections/industry-grid/render";
 import { LogoWallSection } from "@/sections/logo-wall/render";
@@ -34,6 +35,8 @@ export function SectionRenderer({ sections }: { sections: Section[] }) {
         switch (section.type) {
           case "hero":
             return <HeroSection key={section.id} data={section.data} />;
+          case "hero-slider":
+            return <HeroSliderSection key={section.id} data={section.data} />;
           case "stats":
             return <StatsSection key={section.id} data={section.data} />;
           case "card-grid":

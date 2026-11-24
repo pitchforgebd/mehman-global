@@ -32,11 +32,14 @@ export function IndustryGridSection({
         {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
       />
 
-      <ul className="mt-12 grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {data.items.map((item) => {
           const iconName = (item.icon in iconRegistry ? item.icon : "suitcase") as IconName;
           return (
-            <li key={item.name} className="flex flex-col gap-2 border border-rule p-5 sm:p-6">
+            <li
+              key={item.name}
+              className="flex flex-col gap-2 rounded-lg border border-rule bg-paper p-5 shadow-(--shadow-card) sm:p-6"
+            >
               <Icon name={iconName} size="lg" decorative className="text-ink-3" />
               <span className="mt-1 font-medium text-ink">{item.name}</span>
               {item.text ? <span className="text-sm text-ink-3">{item.text}</span> : null}

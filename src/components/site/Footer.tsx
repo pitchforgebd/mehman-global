@@ -1,4 +1,6 @@
 import NextLink from "next/link";
+
+import { ButtonLink } from "@/components/ui/Button";
 import { cacheLife } from "next/cache";
 
 import { Container } from "@/components/ui/Container";
@@ -41,8 +43,27 @@ export async function Footer() {
   const year = await getCopyrightYear();
 
   return (
-    <footer data-theme="inverse" className="bg-ink text-paper">
+    <footer data-theme="inverse" className="bg-brand-band text-paper">
       <Container className="py-16 md:py-20">
+        <div className="mb-14 flex flex-col gap-6 border-b border-paper/15 pb-12 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2">
+            <h2 className="max-w-[22ch] text-2xl font-semibold text-balance text-paper">
+              Have a requirement to fill?
+            </h2>
+            <p className="max-w-[50ch] text-sm text-paper/70">
+              Send the trades and headcount and a coordinator replies within one working day.
+            </p>
+          </div>
+          <div className="flex flex-shrink-0 flex-wrap gap-3">
+            <ButtonLink href="/job-order-form" icon="arrowRight">
+              Submit a job demand
+            </ButtonLink>
+            <ButtonLink href="/contact-us" variant="secondary">
+              Contact us
+            </ButtonLink>
+          </div>
+        </div>
+
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div className="flex flex-col gap-5 lg:col-span-1">
             <Logo />
@@ -57,7 +78,7 @@ export async function Footer() {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex size-9 items-center justify-center rounded-sm text-paper/60 transition-colors duration-(--dur-fast) hover:bg-paper/10 hover:text-paper"
+                    className="flex size-9 items-center justify-center rounded-sm text-paper/70 transition-colors duration-(--dur-fast) hover:bg-paper/10 hover:text-paper"
                   >
                     <Icon name={social.icon} size="md" label={social.name} />
                   </a>
@@ -70,7 +91,7 @@ export async function Footer() {
           <FooterColumn title="Quick Links" links={footerQuickLinks} />
 
           <div className="flex flex-col gap-4">
-            <DataLabel className="text-paper/50">Head Office</DataLabel>
+            <DataLabel className="text-paper/70">Head Office</DataLabel>
             <address className="text-sm leading-relaxed text-paper/70 not-italic">
               House 42, Road 11, Banani
               <br />
@@ -100,10 +121,10 @@ export async function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-paper/15 pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-paper/50">
+          <p className="text-sm text-paper/70">
             &copy; {year} Mehman Global Services. All rights reserved.
           </p>
-          <DataLabel className="text-paper/50">
+          <DataLabel className="text-paper/70">
             Govt. Licence RL-2337 &middot; BAIRA Member
           </DataLabel>
         </div>
@@ -121,7 +142,7 @@ function FooterColumn({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <DataLabel className="text-paper/50">{title}</DataLabel>
+      <DataLabel className="text-paper/70">{title}</DataLabel>
       <ul className="flex flex-col gap-2.5">
         {links.map((link) => (
           <li key={link.label}>

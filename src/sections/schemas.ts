@@ -29,6 +29,25 @@ export const heroSchema = z.object({
   badges: z.array(z.object({ label: z.string().max(24), value: z.string().max(24) })).max(3),
 });
 
+export const heroSlideSchema = z.object({
+  routeFrom: z.string().length(3),
+  routeTo: z.string().length(3),
+  title: z.string().min(1).max(90),
+  intro: z.string().min(1).max(260),
+  /** Which built visual carries this slide. Each shows something true. */
+  visual: z.enum(["route-map", "trade-test", "ledger"]),
+  ctas: z.array(linkSchema).min(1).max(2),
+  badges: z
+    .array(z.object({ label: z.string().max(24), value: z.string().max(24) }))
+    .max(3)
+    .default([]),
+});
+
+export const heroSliderSchema = z.object({
+  slides: z.array(heroSlideSchema).min(1).max(5),
+  autoplaySeconds: z.number().int().min(4).max(15).default(8),
+});
+
 export const statsSchema = z.object({
   items: z.array(statSchema).min(2).max(6),
   footnote: z.string().max(120).optional(),
@@ -190,6 +209,12 @@ export const contactPanelSchema = z.object({
 /** The discriminated union every section instance belongs to. */
 export const sectionSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string(), type: z.literal("hero"), envelope: envelopeSchema, data: heroSchema }),
+  z.object({
+    id: z.string(),
+    type: z.literal("hero-slider"),
+    envelope: envelopeSchema,
+    data: heroSliderSchema,
+  }),
   z.object({
     id: z.string(),
     type: z.literal("stats"),

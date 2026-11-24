@@ -1,7 +1,6 @@
 import NextLink from "next/link";
 import type { z } from "zod";
 
-import { Badge } from "@/components/ui/Badge";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
 import { MediaFrame } from "@/components/site/MediaFrame";
@@ -40,25 +39,29 @@ export function ImageCardGridSection({
         {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
       />
 
-      <ul className={`mt-12 grid gap-px ${COLUMN_CLASS[data.columns]}`}>
+      <ul className={`mt-12 grid gap-5 ${COLUMN_CLASS[data.columns]}`}>
         {data.cards.map((card) => (
           <li key={card.href + card.title}>
             <NextLink
               href={card.href}
-              className="group/card flex h-full flex-col border border-rule transition-colors duration-(--dur-fast) hover:border-brand"
+              className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)"
             >
-              <MediaFrame
-                brief={card.media.brief}
-                ratio={card.media.ratio}
-                className="border-0 border-b"
-              />
+              {/* The tag sits on the image, not above the title: a card without
+                  one would otherwise push its heading off the shared baseline. */}
+              <div className="relative">
+                <MediaFrame
+                  brief={card.media.brief}
+                  ratio={card.media.ratio}
+                  className="rounded-none border-0 border-b"
+                />
+                {card.tag ? (
+                  <span className="absolute top-3 left-3 rounded-xs bg-brand-band px-2 py-1 text-code text-paper">
+                    {card.tag}
+                  </span>
+                ) : null}
+              </div>
 
               <div className="flex flex-1 flex-col gap-2 p-5">
-                {card.tag ? (
-                  <Badge tone="accent" className="w-fit">
-                    {card.tag}
-                  </Badge>
-                ) : null}
                 <h3 className="text-h3 text-ink">{card.title}</h3>
                 <p className="text-sm text-ink-2">{card.text}</p>
                 <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-brand-deep">

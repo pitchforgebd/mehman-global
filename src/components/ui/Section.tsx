@@ -16,7 +16,7 @@ const section = variants({
     theme: {
       default: "bg-paper text-ink",
       muted: "bg-paper-2 text-ink",
-      inverse: "bg-ink text-paper",
+      inverse: "bg-brand-band text-paper",
     },
     spacing: {
       default: "py-20 md:py-28",

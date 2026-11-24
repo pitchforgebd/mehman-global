@@ -58,7 +58,7 @@ export function DataBadge({
         className,
       )}
     >
-      <span className="text-ink-3 [[data-theme='inverse']_&]:text-paper/60">{label}</span>
+      <span className="text-ink-3 [[data-theme='inverse']_&]:text-paper/70">{label}</span>
       <span className="tabular text-ink [[data-theme='inverse']_&]:text-paper">{value}</span>
     </span>
   );

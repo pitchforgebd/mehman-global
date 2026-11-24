@@ -183,12 +183,12 @@ export default function StyleguidePage() {
             // flex-col-reverse so the DOM keeps the required dt-then-dd order
             // while the figure still reads above its label.
             <div key={stat.label} className="flex flex-col-reverse gap-2 py-8 pr-6">
-              <dt className="text-label text-paper/60">{stat.label}</dt>
+              <dt className="text-label text-paper/70">{stat.label}</dt>
               <dd className="tabular text-display-lg">{stat.value}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-sm text-paper/50">
+        <p className="mt-4 text-sm text-paper/70">
           Figures are placeholders until the client confirms the real numbers.
         </p>
       </Section>

@@ -23,21 +23,66 @@ import { sectionSchema, type Section } from "@/sections/schemas";
 const raw: z.input<typeof sectionSchema>[] = [
   {
     id: "hero",
-    type: "hero",
-    envelope: { theme: "default", spacing: "none" },
+    type: "hero-slider",
+    envelope: { theme: "inverse", spacing: "none" },
     data: {
-      eyebrowFrom: "DAC",
-      eyebrowTo: "RUH",
-      title: "The crew that lands is the crew you approved",
-      intro:
-        "Mehman Global Services recruits, trade-tests and documents workers in Dhaka, then mobilises them to employers across the Gulf and Malaysia",
-      ctas: [
-        { label: "Submit a job demand", href: "/job-order-form", style: "primary", newTab: false },
-        { label: "Submit your CV", href: "/candidate-cv-form", style: "secondary", newTab: false },
-      ],
-      badges: [
-        { label: "Licence", value: "RL-2337" },
-        { label: "Member", value: "BAIRA" },
+      autoplaySeconds: 8,
+      slides: [
+        {
+          routeFrom: "DAC",
+          routeTo: "RUH",
+          title: "The crew that lands is the crew you approved",
+          intro:
+            "We recruit, trade-test and document workers in Dhaka, then mobilise them to employers across the Gulf and Malaysia",
+          visual: "route-map",
+          ctas: [
+            {
+              label: "Submit a job demand",
+              href: "/job-order-form",
+              style: "primary",
+              newTab: false,
+            },
+            {
+              label: "Submit your CV",
+              href: "/candidate-cv-form",
+              style: "secondary",
+              newTab: false,
+            },
+          ],
+          badges: [
+            { label: "Licence", value: "RL-2337" },
+            { label: "Member", value: "BAIRA" },
+          ],
+        },
+        {
+          routeFrom: "DAC",
+          routeTo: "DXB",
+          title: "Tested against your criteria, before anyone flies",
+          intro:
+            "Practical trade tests are run at our Dhaka centre and witnessed by the employer, so the skill level on site matches the one signed off on paper",
+          visual: "trade-test",
+          ctas: [
+            {
+              label: "See how testing works",
+              href: "/assessment-and-testing-services",
+              style: "primary",
+              newTab: false,
+            },
+          ],
+          badges: [{ label: "Centre", value: "Dhaka" }],
+        },
+        {
+          routeFrom: "DAC",
+          routeTo: "DOH",
+          title: "Six corridors, one team holding the file",
+          intro:
+            "From the signed demand letter through medical, attestation and visa stamping to the arrival report, handled by our own staff rather than sub-agents",
+          visual: "ledger",
+          ctas: [
+            { label: "Talk to the team", href: "/contact-us", style: "primary", newTab: false },
+          ],
+          badges: [],
+        },
       ],
     },
   },
@@ -96,7 +141,7 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "capability",
     type: "rich-split",
     envelope: {
-      theme: "muted",
+      theme: "default",
       spacing: "default",
       heading: {
         eyebrow: "How we work",
@@ -315,7 +360,7 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "corridors",
     type: "route-network",
     envelope: {
-      theme: "muted",
+      theme: "inverse",
       spacing: "default",
       heading: {
         eyebrow: "Where we deploy",
@@ -468,7 +513,7 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "industries",
     type: "industry-grid",
     envelope: {
-      theme: "default",
+      theme: "muted",
       spacing: "default",
       heading: {
         eyebrow: "Sectors",
@@ -494,7 +539,7 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "videos",
     type: "video-gallery",
     envelope: {
-      theme: "muted",
+      theme: "default",
       spacing: "default",
       heading: {
         eyebrow: "See the process",

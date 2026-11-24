@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contrastRatio, meetsContrast, meetsUiContrast, parseHex } from "@/lib/contrast";
-import { INK, PALETTE, PAPER, PAPER_2, WHITE } from "@/styleguide/palette";
+import { BAND, INK, PALETTE, PAPER, PAPER_2, WHITE } from "@/styleguide/palette";
 
 /**
  * The palette is proven here, not asserted in a comment.
@@ -47,22 +47,46 @@ describe("palette meets WCAG AA", () => {
   );
 });
 
-describe("the two-tier brand system", () => {
-  // The logo colours cannot carry text on paper; that is the whole reason the
-  // darkened tier exists. If these ever start passing, the palette was changed.
-  it("confirms the raw logo colours are NOT usable as text on paper", () => {
-    expect(meetsContrast(WHITE, "#00a455")).toBe(false);
-    expect(meetsContrast(WHITE, "#29a8da")).toBe(false);
+describe("a brand colour is one value per surface", () => {
+  // Three contexts, three shades. Each was chosen by measurement, and these
+  // assertions are what stop a future edit from collapsing them back into one.
+  it("the raw logo green cannot carry text on any surface we use", () => {
+    expect(meetsContrast(WHITE, "#00a455")).toBe(false); // as a fill on light
+    expect(meetsContrast("#00a455", BAND)).toBe(false); // 3.45:1 — same hue family
   });
 
-  it("confirms the raw logo colours ARE usable on ink", () => {
-    expect(meetsContrast("#00a455", INK)).toBe(true);
-    expect(meetsContrast("#29a8da", INK)).toBe(true);
+  it("brand-deep carries text on both light surfaces", () => {
+    expect(meetsContrast("#066435", PAPER)).toBe(true);
+    expect(meetsContrast("#066435", PAPER_2)).toBe(true);
   });
 
-  it("confirms the darkened tier carries white text", () => {
+  it("brand-on-band carries text on the band, where brand-deep would not", () => {
+    expect(meetsContrast("#4cc38a", BAND)).toBe(true);
+    expect(meetsContrast("#066435", BAND)).toBe(false);
+  });
+
+  it("brand as a fill carries white text", () => {
     expect(meetsContrast(WHITE, "#0a7d43")).toBe(true);
     expect(meetsContrast(WHITE, "#1a7093")).toBe(true);
+  });
+});
+
+describe("the deep green band", () => {
+  it("carries white and paper text comfortably", () => {
+    expect(meetsContrast(WHITE, BAND)).toBe(true);
+    expect(meetsContrast(PAPER, BAND)).toBe(true);
+  });
+
+  it("pins the muted-text floor at paper/70", () => {
+    // paper at 50-60% alpha lands at 3.89-4.42:1 on the band — all just short.
+    // These are the resolved blends, since a test cannot read alpha compositing.
+    expect(meetsContrast("#809f91", BAND)).toBe(false); // paper/50
+    expect(meetsContrast("#8ca99c", BAND)).toBe(false); // paper/55
+    expect(meetsContrast("#9fb8ab", BAND)).toBe(true); // paper/70
+  });
+
+  it("rejects the logo blue as small text there", () => {
+    expect(meetsContrast("#29a8da", BAND)).toBe(false);
   });
 });
 
@@ -85,28 +109,24 @@ describe("body and meta text on both paper tones", () => {
   it.each(surfaces)("ink-3 is readable on %s", (_name, surface) => {
     expect(meetsContrast("#646c77", surface)).toBe(true);
   });
-
-  it("records why ink-3 had to change", () => {
-    expect(meetsContrast("#6b7480", PAPER)).toBe(false);
-    expect(meetsContrast("#646c77", PAPER)).toBe(true);
-  });
 });
 
-describe("brand text on each surface it actually lands on", () => {
-  // The muted sections use paper-2, which is darker than paper. Checking brand
-  // only against white and paper missed that `text-brand` at 14px on paper-2 is
-  // 4.47:1 and fails AA — axe caught it on the home page. Brand-coloured text
-  // therefore uses the deep shade, and both surfaces are pinned here.
-  it("plain brand is NOT safe as small text on the muted surface", () => {
-    expect(meetsContrast("#0a7d43", PAPER_2)).toBe(false);
+describe("brand text on each light surface it lands on", () => {
+  // On the previous beige palette plain brand was 4.46:1 on the muted surface
+  // and failed. The green-tinted surfaces are lighter, so it now clears at
+  // 4.75:1 — but brand-deep remains the convention for text, because the extra
+  // margin is what stops the next palette nudge from breaking AA again.
+  it("plain brand now clears AA on both light surfaces", () => {
+    expect(meetsContrast("#0a7d43", PAPER)).toBe(true);
+    expect(meetsContrast("#0a7d43", PAPER_2)).toBe(true);
   });
 
-  it("brand-deep is safe on both paper tones", () => {
-    expect(meetsContrast("#066435", PAPER)).toBe(true);
-    expect(meetsContrast("#066435", PAPER_2)).toBe(true);
+  it("brand-deep keeps a comfortable margin, which is why text uses it", () => {
+    expect(contrastRatio("#066435", PAPER_2)).toBeGreaterThan(6);
+    expect(contrastRatio("#066435", PAPER)).toBeGreaterThan(6);
   });
 
-  it("accent-deep is safe on both paper tones", () => {
+  it("accent-deep is safe on both light surfaces", () => {
     expect(meetsContrast("#15607e", PAPER)).toBe(true);
     expect(meetsContrast("#15607e", PAPER_2)).toBe(true);
   });

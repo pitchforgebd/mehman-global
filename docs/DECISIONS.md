@@ -360,3 +360,55 @@ Context: axe failed twice on the same root cause. `text-brand` (`#0a7d43`) is 4.
 The contrast unit test had checked brand against white and against `paper`, but never against `paper-2` — the surface it most often lands on.
 Decision: brand-coloured **text** uses `--color-brand-deep` (`#066435`, 6.24:1 on `paper-2`) regardless of surface. `--color-brand` stays for fills and borders, where it sits behind white text or acts as a 3:1 UI colour. Both paper tones are now asserted in `tests/unit/contrast.test.ts`.
 Consequences: extends D-020. The lesson is that a palette must be tested against every surface it is actually used on, not against the lightest one.
+
+## D-037 — Brand-led palette and a modern surface treatment
+Date: 2026-11-24 · Phase: 1 · Status: accepted (supersedes the neutral ramp in D-020)
+Context: the owner's verdict on the previous pass was "unslop but ugly", and that was fair. The page was warm beige and grey with hairline borders, the logo's green and blue barely appeared, every section had the same rhythm, and the 2–10px radius scale read as architectural rather than contemporary. Restraint had been mistaken for design. The brief was explicit: background and text colours should relate to the logo section by section, and the result should be modern rather than classic.
+
+Decision, with every value verified before use:
+
+| Token | Was | Now | Verified |
+|---|---|---|---|
+| `paper` | `#faf8f4` warm beige | `#f8fbf9` green-tinted white | ink 16.05:1 |
+| `paper-2` | `#f1ede5` beige | `#eff6f1` soft green | ink-3 5.08:1 |
+| `ink` | `#1c2024` cool | `#16201a` green-tinted near-black | 16.05:1 on paper |
+| `ink-2` / `ink-3` | cool greys | `#475249` / `#5f6b62` | 7.84:1 / 5.35:1 |
+| `rule` | `#dfd9ce` | `#d9e6dd` | hairline, non-text |
+| **`brand-band`** | — | **`#07442a`** | white 11.23:1 — full-colour sections |
+
+The band is the substantive change. It is a solid surface, not a gradient, and it is what makes the page read as this company's: the hero, the corridors table and the footer all sit on it, so brand colour appears at three points down the page instead of only on buttons. `inverse` now resolves to the band rather than near-black.
+
+Surfaces were also modernised: radii from 2/4/6/10 to 4/8/12/16/20, cards given a small neutral shadow with a 2px lift on hover (transform and box-shadow only), and grids moved from 1px hairline gaps to 16–20px gutters. `unslop` permits soft neutral shadows on a light theme; it bans glows, coloured shadows and gradients, and none are used.
+Consequences: `09` sections 3 and 4 updated. Every component that assumed a near-black inverse had to gain band-aware variants — see D-039 for what that exposed.
+
+## D-038 — Hero slider, three slides each carrying a real visual
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: `03` section 3.1 item 1 specifies a hero slider; the first build shipped a static split. The owner asked for the slider. With no client photographs, the question was what each slide shows.
+Decision: three slides on the band, each an asymmetric split with a built visual that shows something true rather than decorating:
+
+1. **Route map** — the six live corridors from Dhaka.
+2. **Trade test record** — a test sheet with its reference, witness and four passed checks, drawn in markup so the text stays selectable and costs nothing to download. It shows the claim the copy makes.
+3. **Deployment ledger** — destinations ranked with proportional bars. A ranked list rather than a second chart, since the map is already the page's chart and two of equal weight would compete. One accent across the series.
+
+The first slide is always in the DOM and never starts transparent, because its headline is the LCP element. Only the first slide's heading is an `h1`; the rest are `h2`, so the outline stays correct whichever is showing. Autoplay is off under reduced motion and there is a real pause control, which a carousel needs to pass WCAG 2.2.
+Consequences: reuses the `HeroSlider` shell built in Phase 1. The static `hero` type is retained in the registry for interior pages.
+
+## D-039 — The band needs its own accent and its own muted-text floor
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: moving `inverse` from near-black to the deep green band broke contrast in two ways that the existing tests could not have caught, because neither surface existed before.
+
+1. **Muted text.** `text-paper/50` and `/55` were fine on near-black but land at 3.89–4.42:1 on the band — all just under AA. Every instance was raised to `paper/70`, which measures 5.31:1. `DataLabel` also defaulted to `ink-3`, which is 2.01:1 there, and now carries an inverse variant.
+2. **The accent.** The logo green `#00a455` is only **3.45:1** against the band — same hue family, so it fails as small text on its own brand colour. The blue is 4.12:1, also short. Added `--color-brand-on-band: #4cc38a`, a lighter tint of the logo green at 5.07:1, used wherever brand-coloured *text* sits on the band. `brand-bright` is kept for fills and graphics, where the 3:1 UI threshold applies.
+
+Decision: three contexts, three shades, chosen by measurement rather than by eye — `brand-deep` on light surfaces, `brand-on-band` on the band, `brand`/`brand-bright` for fills and graphics.
+Consequences: extends D-020 and D-036. The rule is now explicit: a brand colour is not one value, it is one per surface, and each is verified against the surface it actually lands on. Axe reports zero violations on both the home page and the styleguide after the change.
+
+## D-040 — Header utility strip and a footer that does a job
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner asked for a professional menu bar and footer. The header was logo, nav and two buttons; the footer was a link dump.
+Decision:
+
+- **Header** gains a band-coloured utility strip above the nav carrying the licence number and direct phone and email. That is what an employer looks for first, and it keeps the nav itself uncluttered. Hidden below `lg`, where the drawer and sticky bar already cover it. Dropdown panels moved to a 12–16px radius with real elevation.
+- **Footer** opens with a closing CTA — one line, two buttons — above the four columns, so it has a purpose beyond navigation, and sits on the band rather than near-black.
+
+Consequences: the licence number now appears in the header, the hero badges and the footer, which is the signature doing its job (`09` section 1).

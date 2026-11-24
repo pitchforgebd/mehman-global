@@ -53,15 +53,15 @@ export function HeroSection({ data }: { data: z.infer<typeof heroSchema> }) {
         </div>
 
         {/* The moment. Dark panel, thin arcs, real destinations. */}
-        <div data-theme="inverse" className="rounded-lg bg-ink p-6 sm:p-8">
+        <div data-theme="inverse" className="rounded-lg bg-brand-band p-6 sm:p-8">
           <div className="flex items-baseline justify-between gap-4">
-            <span className="text-label text-paper/55">Deployment corridors</span>
-            <span className="tabular text-label text-paper/55">{DESTINATIONS.length} active</span>
+            <span className="text-label text-paper/70">Deployment corridors</span>
+            <span className="tabular text-label text-paper/70">{DESTINATIONS.length} active</span>
           </div>
 
           <RouteMap className="mt-4 text-paper" />
 
-          <p className="mt-4 border-t border-paper/15 pt-4 text-sm text-paper/55">
+          <p className="mt-4 border-t border-paper/15 pt-4 text-sm text-paper/70">
             Each corridor is an active licence-to-employer route, not a target list
           </p>
         </div>

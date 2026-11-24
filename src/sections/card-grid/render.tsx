@@ -34,8 +34,8 @@ export function CardGridSection({
       <ul
         className={
           data.columns === 2
-            ? "mt-12 grid gap-px sm:grid-cols-2"
-            : "mt-12 grid gap-px sm:grid-cols-2 lg:grid-cols-3"
+            ? "mt-12 grid gap-5 sm:grid-cols-2"
+            : "mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
         {data.cards.map((card) => {
@@ -44,7 +44,7 @@ export function CardGridSection({
             <li key={card.href}>
               <NextLink
                 href={card.href}
-                className="group/card flex h-full flex-col gap-3 border border-rule p-6 transition-colors duration-(--dur-fast) hover:border-brand focus-visible:border-brand"
+                className="group/card flex h-full flex-col gap-3 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover) focus-visible:border-brand"
               >
                 <Icon name={iconName} size="lg" decorative className="text-ink-3" />
                 <h3 className="mt-1 text-h3 text-ink">{card.title}</h3>

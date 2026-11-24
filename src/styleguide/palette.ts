@@ -2,8 +2,9 @@
  * The palette, as data.
  *
  * Shared by the styleguide swatches and by tests/unit/contrast.test.ts, so the
- * contrast figures shown on screen and the ones enforced by the build come from
- * one place and cannot drift apart.
+ * figures shown on screen and the ones enforced by the build come from one
+ * place. These values must stay in step with the `@theme` block in
+ * src/styles/globals.css — the test is only a guard if it tests what ships.
  */
 export type Swatch = {
   token: string;
@@ -14,63 +15,89 @@ export type Swatch = {
   againstLabel?: string;
 };
 
-export const PAPER = "#faf8f4";
-export const PAPER_2 = "#f1ede5";
-export const INK = "#1c2024";
+export const PAPER = "#f8fbf9";
+export const PAPER_2 = "#eff6f1";
+export const INK = "#16201a";
+/** The deep green section band: hero, corridors, CTA bands, footer. */
+export const BAND = "#07442a";
 export const WHITE = "#ffffff";
 
 export const PALETTE: Swatch[] = [
-  { token: "paper", value: PAPER, note: "Page background" },
-  { token: "paper-2", value: PAPER_2, note: "Muted sections" },
+  { token: "paper", value: PAPER, note: "Page background, tinted toward the logo green" },
+  { token: "paper-2", value: PAPER_2, note: "Soft green, muted sections" },
   {
     token: "ink",
     value: INK,
-    note: "Primary text, inverse backgrounds",
+    note: "Primary text",
     against: PAPER,
     againstLabel: "paper",
   },
   {
     token: "ink-2",
-    value: "#4a5159",
+    value: "#475249",
     note: "Secondary text",
     against: PAPER,
     againstLabel: "paper",
   },
   {
     token: "ink-3",
-    value: "#646c77",
-    note: "Meta and captions. Checked against the darker paper tone, which is the tighter of the two.",
+    value: "#5f6b62",
+    note: "Meta and captions. Checked against the darker paper tone, the tighter of the two.",
     against: PAPER_2,
     againstLabel: "paper-2",
   },
-  { token: "rule", value: "#dfd9ce", note: "Hairlines only, never text" },
+  { token: "rule", value: "#d9e6dd", note: "Hairlines only, never text" },
+  {
+    token: "brand-band",
+    value: BAND,
+    note: "Full-colour section surface. The hero, corridors table and footer sit on it.",
+    against: WHITE,
+    againstLabel: "white text",
+  },
   {
     token: "brand",
     value: "#0a7d43",
-    note: "Buttons, links, active nav, focus ring on paper",
+    note: "Fills, borders and the focus ring. Not used as small text.",
     against: WHITE,
     againstLabel: "white text",
   },
   {
     token: "brand-bright",
     value: "#00a455",
-    note: "The logo green. Only reaches contrast on ink, so it is reserved for inverse sections and the mark.",
-    against: INK,
-    againstLabel: "ink",
+    note: "The logo green. Fills and graphics only — just 3.45:1 against the band.",
+  },
+  {
+    token: "brand-deep",
+    value: "#066435",
+    note: "Brand as text on any light surface",
+    against: PAPER_2,
+    againstLabel: "paper-2",
+  },
+  {
+    token: "brand-on-band",
+    value: "#4cc38a",
+    note: "Brand as text on the band, where the logo green cannot reach contrast",
+    against: BAND,
+    againstLabel: "the band",
   },
   {
     token: "accent",
     value: "#1a7093",
-    note: "The darkened logo blue, for key figures",
+    note: "The darkened logo blue",
     against: WHITE,
     againstLabel: "white text",
   },
   {
     token: "accent-bright",
     value: "#29a8da",
-    note: "The logo blue. Route arcs and data on ink.",
-    against: INK,
-    againstLabel: "ink",
+    note: "The logo blue. Route arcs and graphics.",
+  },
+  {
+    token: "accent-deep",
+    value: "#15607e",
+    note: "Accent as text on a light surface",
+    against: PAPER_2,
+    againstLabel: "paper-2",
   },
   {
     token: "success",
