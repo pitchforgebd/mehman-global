@@ -48,7 +48,8 @@ test.describe("home", () => {
       "Active corridors",
       "The file is handled once, by one team",
       "Pre-departure briefing",
-      "Tell us the trades and the headcount",
+      "Active corridors",
+      "Industries we serve",
     ]) {
       expect(html, `"${phrase}" is missing from the server HTML`).toContain(phrase);
     }

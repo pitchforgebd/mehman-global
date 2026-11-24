@@ -23,13 +23,20 @@ export function CardGridSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
+      <div data-reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </div>
 
       <ul
         className={
@@ -38,10 +45,14 @@ export function CardGridSection({
             : "mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         }
       >
-        {data.cards.map((card) => {
+        {data.cards.map((card, index) => {
           const iconName = (card.icon in iconRegistry ? card.icon : "suitcase") as IconName;
           return (
-            <li key={card.href}>
+            <li
+              key={card.href}
+              data-reveal
+              style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+            >
               <NextLink
                 href={card.href}
                 className="group/card flex h-full flex-col gap-3 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover) focus-visible:border-brand"

@@ -17,7 +17,12 @@ export function VideoGallerySection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <Heading
         id={headingId}
         {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
@@ -26,9 +31,15 @@ export function VideoGallerySection({
       />
 
       <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {data.videos.map((video) => (
-          <li key={video.youtubeId}>
-            <LazyVideo youtubeId={video.youtubeId} title={video.title} brief={video.brief} />
+        {data.videos.map((video, index) => (
+          <li key={video.title} data-reveal style={{ animationDelay: `${index * 50}ms` }}>
+            <LazyVideo
+              youtubeId={video.youtubeId}
+              title={video.title}
+              poster={video.poster}
+              available={video.available}
+              {...(video.duration ? { duration: video.duration } : {})}
+            />
           </li>
         ))}
       </ul>

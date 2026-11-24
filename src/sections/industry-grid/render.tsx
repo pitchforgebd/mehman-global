@@ -24,7 +24,12 @@ export function IndustryGridSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <Heading
         id={headingId}
         {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
@@ -33,16 +38,58 @@ export function IndustryGridSection({
       />
 
       <ul className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {data.items.map((item) => {
+        {data.items.map((item, index) => {
           const iconName = (item.icon in iconRegistry ? item.icon : "suitcase") as IconName;
           return (
             <li
               key={item.name}
-              className="flex flex-col gap-2 rounded-lg border border-rule bg-paper p-5 shadow-(--shadow-card) sm:p-6"
+              data-reveal
+              style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+              className="group/ind relative isolate overflow-hidden rounded-lg border border-rule shadow-(--shadow-card) transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover)"
             >
-              <Icon name={iconName} size="lg" decorative className="text-ink-3" />
-              <span className="mt-1 font-medium text-ink">{item.name}</span>
-              {item.text ? <span className="text-sm text-ink-3">{item.text}</span> : null}
+              {item.image ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- plain
+                      file until the media library lands in Phase 4. */}
+                  <img
+                    src={item.image}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-(--dur-slow) ease-(--ease-out-soft) group-hover/ind:scale-105"
+                  />
+                  {/* A heavy flat tint: the photograph is texture here, and the
+                      label has to stay readable over whatever it happens to be. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 bg-brand-band/88 transition-colors duration-(--dur-fast) group-hover/ind:bg-brand-band/82"
+                  />
+                </>
+              ) : null}
+
+              <div
+                data-theme={item.image ? "inverse" : undefined}
+                className="flex min-h-36 flex-col gap-2 p-5 sm:p-6"
+              >
+                <Icon
+                  name={iconName}
+                  size="lg"
+                  decorative
+                  className={item.image ? "text-paper/80" : "text-ink-3"}
+                />
+                <span
+                  className={
+                    item.image ? "mt-auto font-medium text-paper" : "mt-auto font-medium text-ink"
+                  }
+                >
+                  {item.name}
+                </span>
+                {item.text ? (
+                  <span className={item.image ? "text-sm text-paper/85" : "text-sm text-ink-3"}>
+                    {item.text}
+                  </span>
+                ) : null}
+              </div>
             </li>
           );
         })}

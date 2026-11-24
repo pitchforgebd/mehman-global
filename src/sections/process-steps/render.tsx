@@ -22,7 +22,12 @@ export function ProcessStepsSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <Heading
         id={headingId}
         {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
@@ -34,6 +39,8 @@ export function ProcessStepsSection({
         {data.steps.map((step, index) => (
           <li
             key={step.title}
+            data-reveal
+            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
             className="relative rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
           >
             <div className="flex items-center gap-3">

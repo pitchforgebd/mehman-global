@@ -26,7 +26,7 @@ export function Logo({
         viewBox="0 0 100 100"
         aria-hidden="true"
         focusable="false"
-        className="size-9 shrink-0 text-brand [[data-theme='inverse']_&]:text-brand-bright"
+        className="size-10 shrink-0 text-brand [[data-theme='inverse']_&]:text-brand-bright"
       >
         <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeWidth="5" />
         <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -80,10 +80,12 @@ export function Logo({
     <NextLink
       href={href}
       className={classes}
-      // Only name it explicitly when there is no visible wordmark. With the
-      // wordmark present, an aria-label that leaves out "Licence RL-2337"
-      // breaks WCAG 2.5.3 Label in Name.
-      {...(showWordmark ? {} : { "aria-label": "Mehman Global Services — home" })}
+      // WCAG 2.5.3 Label in Name: the accessible name has to contain the
+      // visible text. With the wordmark shown that text already names the
+      // link, so no label is added. Mark-only still renders "MGS" in the SVG —
+      // visible even though the svg is aria-hidden — so the name must start
+      // with it, or a speech-input user saying "MGS" would not match.
+      {...(showWordmark ? {} : { "aria-label": "MGS, Mehman Global Services — home" })}
     >
       {content}
     </NextLink>

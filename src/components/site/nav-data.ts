@@ -13,6 +13,8 @@ export type NavItem = {
   href: string | null;
   description?: string;
   icon?: IconName;
+  /** Thumbnail for the services mega panel. */
+  thumb?: string;
   children?: NavItem[];
 };
 
@@ -35,42 +37,49 @@ export const headerNav: NavItem[] = [
     children: [
       {
         label: "Overseas Recruitment",
+        thumb: "/img/card-construction.jpg",
         href: "/overseas-recruitment",
         description: "Sourcing, documentation and deployment to Gulf employers",
         icon: "deployment",
       },
       {
         label: "Local Recruitment",
+        thumb: "/img/reach-local.jpg",
         href: "/local-recruitment",
         description: "Permanent and contract hiring inside Bangladesh",
         icon: "recruitment",
       },
       {
         label: "Construction Manpower",
+        thumb: "/img/card-bulk.jpg",
         href: "/construction-manpower-solutions",
         description: "Trade-tested crews for civil and infrastructure projects",
         icon: "construction",
       },
       {
         label: "Hospitality & Facility",
+        thumb: "/img/card-hospitality.jpg",
         href: "/hospitality-facility-management",
         description: "Catering, housekeeping and facility teams",
         icon: "hospitality",
       },
       {
         label: "Executive Search",
+        thumb: "/img/card-leadership.jpg",
         href: "/executive-search",
         description: "Confidential headhunting for leadership roles",
         icon: "corporate",
       },
       {
         label: "Assessment & Testing",
+        thumb: "/img/card-welding.jpg",
         href: "/assessment-and-testing-services",
         description: "Trade tests and skill verification before travel",
         icon: "assessment",
       },
       {
         label: "Bulk Requirement",
+        thumb: "/img/card-logistics.jpg",
         href: "/bulk-requirement",
         description: "High-volume mobilisation with staged departures",
         icon: "logistics",

@@ -19,7 +19,12 @@ export function CtaBandSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-3">
           <h2 id={headingId} className="max-w-[20ch] text-h2 text-balance">

@@ -5,6 +5,7 @@ import { DataBadge } from "@/components/ui/Badge";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
 import { MediaFrame } from "@/components/site/MediaFrame";
+import { TradeTestRecord } from "@/components/site/TradeTestRecord";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
 import type { EnvelopeData } from "@/sections/types";
@@ -26,8 +27,13 @@ export function RichSplitSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
+      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16" data-reveal>
         <div className={cx("flex flex-col gap-6", data.mediaSide === "left" && "lg:order-2")}>
           <Heading
             id={headingId}
@@ -71,11 +77,26 @@ export function RichSplitSection({
           ) : null}
         </div>
 
-        <MediaFrame
-          brief={data.media.brief}
-          ratio={data.media.ratio}
-          className={cx(data.mediaSide === "left" && "lg:order-1")}
-        />
+        {data.visual === "record" ? (
+          /* The record is already a dark panel, so it sits on the band tone
+             rather than in a frame. */
+          <div
+            data-theme="inverse"
+            className={cx(
+              "rounded-lg bg-brand-band p-5 sm:p-6",
+              data.mediaSide === "left" && "lg:order-1",
+            )}
+          >
+            <TradeTestRecord className="border-0 bg-transparent p-0" />
+          </div>
+        ) : (
+          <MediaFrame
+            brief={data.media.brief}
+            ratio={data.media.ratio}
+            {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
+            className={cx("rounded-lg", data.mediaSide === "left" && "lg:order-1")}
+          />
+        )}
       </div>
     </Section>
   );

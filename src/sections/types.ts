@@ -20,6 +20,8 @@ export const envelopeSchema = z.object({
   heading: headingSchema.optional(),
   theme: z.enum(["default", "muted", "inverse"]).default("default"),
   spacing: z.enum(["default", "compact", "none-top", "none-bottom", "none"]).default("default"),
+  /** Optional background photograph with a parallax drift. */
+  backgroundImage: z.string().optional(),
 });
 
 export type EnvelopeData = z.infer<typeof envelopeSchema>;

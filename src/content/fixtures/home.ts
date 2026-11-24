@@ -34,7 +34,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           title: "The crew that lands is the crew you approved",
           intro:
             "We recruit, trade-test and document workers in Dhaka, then mobilise them to employers across the Gulf and Malaysia",
-          visual: "route-map",
+          image: "/img/hero-trade-test.jpg",
           ctas: [
             {
               label: "Submit a job demand",
@@ -60,7 +60,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           title: "Tested against your criteria, before anyone flies",
           intro:
             "Practical trade tests are run at our Dhaka centre and witnessed by the employer, so the skill level on site matches the one signed off on paper",
-          visual: "trade-test",
+          image: "/img/hero-construction.jpg",
           ctas: [
             {
               label: "See how testing works",
@@ -77,7 +77,7 @@ const raw: z.input<typeof sectionSchema>[] = [
           title: "Six corridors, one team holding the file",
           intro:
             "From the signed demand letter through medical, attestation and visa stamping to the arrival report, handled by our own staff rather than sub-agents",
-          visual: "ledger",
+          image: "/img/hero-departure.jpg",
           ctas: [
             { label: "Talk to the team", href: "/contact-us", style: "primary", newTab: false },
           ],
@@ -121,7 +121,12 @@ const raw: z.input<typeof sectionSchema>[] = [
       },
     },
     data: {
-      media: { brief: "Office exterior or reception, Banani Dhaka", ratio: "4/3" },
+      media: {
+        brief: "Office exterior or reception, Banani Dhaka",
+        ratio: "4/3",
+        src: "/img/intro-office.jpg",
+        alt: "The Banani head office team in a meeting",
+      },
       mediaSide: "right",
       body: [
         "Mehman Global Services holds recruiting licence RL-2337 from the Government of Bangladesh and is a member of BAIRA. Every worker we place is sourced, tested and documented by our own staff.",
@@ -150,7 +155,8 @@ const raw: z.input<typeof sectionSchema>[] = [
       },
     },
     data: {
-      media: { brief: "Trade test in progress — welding bay, assessment centre", ratio: "4/3" },
+      media: { brief: "Trade test in progress, welding bay", ratio: "4/3" },
+      visual: "record",
       mediaSide: "left",
       body: [
         "Most disputes on site trace back to a skill gap nobody checked. We run practical trade tests against the employer's own criteria and record them, so the crew that boards is the crew that was approved.",
@@ -187,25 +193,45 @@ const raw: z.input<typeof sectionSchema>[] = [
       columns: 4,
       cards: [
         {
-          media: { brief: "Welder at work, site or test bay", ratio: "4/3" },
+          media: {
+            brief: "Welder at work, site or test bay",
+            ratio: "4/3",
+            src: "/img/card-welding.jpg",
+            alt: "A welder working with sparks flying",
+          },
           title: "Welding and fabrication",
           text: "6G and 3G certified welders, fabricators and fitters",
           href: "/candidate-cv-form",
         },
         {
-          media: { brief: "Civil construction crew on site", ratio: "4/3" },
+          media: {
+            brief: "Civil construction crew on site",
+            ratio: "4/3",
+            src: "/img/card-construction.jpg",
+            alt: "A construction worker in hi-vis and a hard hat",
+          },
           title: "Civil and construction",
           text: "Masons, steel fixers, carpenters, scaffolders",
           href: "/candidate-cv-form",
         },
         {
-          media: { brief: "Warehouse or logistics yard", ratio: "4/3" },
+          media: {
+            brief: "Warehouse or logistics yard",
+            ratio: "4/3",
+            src: "/img/card-logistics.jpg",
+            alt: "Workers in a warehouse aisle",
+          },
           title: "Logistics and warehousing",
           text: "Drivers, storekeepers, forklift operators",
           href: "/candidate-cv-form",
         },
         {
-          media: { brief: "Hotel or camp catering team", ratio: "4/3" },
+          media: {
+            brief: "Hotel or camp catering team",
+            ratio: "4/3",
+            src: "/img/card-hospitality.jpg",
+            alt: "A chef plating food in a kitchen",
+          },
           title: "Hospitality and catering",
           text: "Cooks, stewards, housekeeping and camp staff",
           href: "/candidate-cv-form",
@@ -232,20 +258,35 @@ const raw: z.input<typeof sectionSchema>[] = [
       columns: 3,
       cards: [
         {
-          media: { brief: "Large site crew at shift change", ratio: "4/3" },
+          media: {
+            brief: "Large site crew at shift change",
+            ratio: "4/3",
+            src: "/img/card-bulk.jpg",
+            alt: "A large construction site with heavy works",
+          },
           tag: "Bulk",
           title: "Bulk mobilisation",
           text: "Staged departures against a single demand letter, with batch tracking",
           href: "/bulk-requirement",
         },
         {
-          media: { brief: "Supervisor reviewing drawings on site", ratio: "4/3" },
+          media: {
+            brief: "Supervisor reviewing drawings on site",
+            ratio: "4/3",
+            src: "/img/card-skilled.jpg",
+            alt: "Two engineers reviewing drawings on site",
+          },
           title: "Skilled trades",
           text: "Trade-tested crews for civil, mechanical, electrical and MEP scopes",
           href: "/construction-manpower-solutions",
         },
         {
-          media: { brief: "Interview or boardroom meeting", ratio: "4/3" },
+          media: {
+            brief: "Interview or boardroom meeting",
+            ratio: "4/3",
+            src: "/img/card-leadership.jpg",
+            alt: "A meeting around a boardroom table",
+          },
           tag: "Confidential",
           title: "Supervisory and leadership",
           text: "Headhunting for site management, engineering and operations roles",
@@ -316,8 +357,9 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "process",
     type: "process-steps",
     envelope: {
-      theme: "default",
+      theme: "inverse",
       spacing: "default",
+      backgroundImage: "/img/parallax-process.jpg",
       heading: {
         eyebrow: "How a demand is filled",
         title: "From demand letter to departure",
@@ -376,6 +418,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "Saudi Arabia",
           code: "RUH",
+          image: "/img/reach-gulf.jpg",
           cities: ["Riyadh", "Dammam", "Jeddah"],
           trades: "Construction, facility management, catering",
           since: "2011",
@@ -383,6 +426,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "Qatar",
           code: "DOH",
+          image: "/img/card-bulk.jpg",
           cities: ["Doha"],
           trades: "Civil works, hospitality, security",
           since: "2013",
@@ -390,6 +434,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "United Arab Emirates",
           code: "DXB",
+          image: "/img/card-construction.jpg",
           cities: ["Dubai", "Abu Dhabi"],
           trades: "Welding and fabrication, MEP, logistics",
           since: "2012",
@@ -397,6 +442,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "Kuwait",
           code: "KWI",
+          image: "/img/ind-logistics.jpg",
           cities: ["Kuwait City"],
           trades: "Cleaning services, general labour",
           since: "2016",
@@ -404,6 +450,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "Oman",
           code: "MCT",
+          image: "/img/ind-oilgas.jpg",
           cities: ["Muscat", "Sohar"],
           trades: "Oil and gas support, mechanical",
           since: "2018",
@@ -411,6 +458,7 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           country: "Malaysia",
           code: "KUL",
+          image: "/img/reach-malaysia.jpg",
           cities: ["Kuala Lumpur", "Johor"],
           trades: "Manufacturing, plantation, construction",
           since: "2022",
@@ -485,21 +533,36 @@ const raw: z.input<typeof sectionSchema>[] = [
       columns: 3,
       cards: [
         {
-          media: { brief: "Gulf construction skyline or site panorama", ratio: "4/3" },
+          media: {
+            brief: "Gulf construction skyline or site panorama",
+            ratio: "4/3",
+            src: "/img/reach-gulf.jpg",
+            alt: "An industrial plant at dusk",
+          },
           tag: "Gulf",
           title: "Middle East presence",
           text: "Saudi Arabia, UAE, Qatar, Kuwait and Oman, with documentation routes for each",
           href: "/overseas-recruitment",
         },
         {
-          media: { brief: "Manufacturing floor, South East Asia", ratio: "4/3" },
+          media: {
+            brief: "Manufacturing floor, South East Asia",
+            ratio: "4/3",
+            src: "/img/reach-malaysia.jpg",
+            alt: "Warehouse and manufacturing operations",
+          },
           tag: "ASEAN",
           title: "Malaysia corridor",
           text: "Manufacturing, plantation and construction under the current arrangement",
           href: "/overseas-recruitment",
         },
         {
-          media: { brief: "Dhaka office team at work", ratio: "4/3" },
+          media: {
+            brief: "Dhaka office team at work",
+            ratio: "4/3",
+            src: "/img/reach-local.jpg",
+            alt: "An interview panel seated together",
+          },
           tag: "Local",
           title: "Inside Bangladesh",
           text: "Permanent and contract hiring for employers operating locally",
@@ -523,14 +586,54 @@ const raw: z.input<typeof sectionSchema>[] = [
     },
     data: {
       items: [
-        { icon: "construction", name: "Construction", text: "Civil, structural, finishing" },
-        { icon: "oilAndGas", name: "Oil and gas", text: "Shutdown and plant support" },
-        { icon: "engineering", name: "Mechanical and civil", text: "Fitters, fabricators, QC" },
-        { icon: "hospitality", name: "Hospitality", text: "Hotels, camps, catering" },
-        { icon: "cleaning", name: "Facility management", text: "Cleaning and maintenance" },
-        { icon: "logistics", name: "Logistics", text: "Drivers, warehouse, yard" },
-        { icon: "healthcare", name: "Healthcare support", text: "Attendants and auxiliaries" },
-        { icon: "manufacturing", name: "Manufacturing", text: "Production and assembly" },
+        {
+          icon: "construction",
+          name: "Construction",
+          image: "/img/ind-construction.jpg",
+          text: "Civil, structural, finishing",
+        },
+        {
+          icon: "oilAndGas",
+          name: "Oil and gas",
+          image: "/img/ind-oilgas.jpg",
+          text: "Shutdown and plant support",
+        },
+        {
+          icon: "engineering",
+          name: "Mechanical and civil",
+          image: "/img/ind-mechanical.jpg",
+          text: "Fitters, fabricators, QC",
+        },
+        {
+          icon: "hospitality",
+          name: "Hospitality",
+          image: "/img/ind-hospitality.jpg",
+          text: "Hotels, camps, catering",
+        },
+        {
+          icon: "cleaning",
+          name: "Facility management",
+          image: "/img/ind-facility.jpg",
+          text: "Cleaning and maintenance",
+        },
+        {
+          icon: "logistics",
+          name: "Logistics",
+          image: "/img/ind-logistics.jpg",
+          text: "Drivers, warehouse, yard",
+        },
+        {
+          icon: "healthcare",
+          name: "Healthcare support",
+          image: "/img/ind-healthcare.jpg",
+          text: "Attendants and auxiliaries",
+        },
+        {
+          icon: "manufacturing",
+          name: "Manufacturing",
+          image: "/img/ind-manufacturing.jpg",
+          text: "Production and assembly",
+        },
       ],
     },
   },
@@ -553,17 +656,20 @@ const raw: z.input<typeof sectionSchema>[] = [
         {
           youtubeId: "ysz5S6PUM-U",
           title: "Welding trade test, assessment centre",
-          brief: "Video poster — welding trade test",
+          poster: "/img/video-tradetest.jpg",
+          duration: "2:14",
         },
         {
           youtubeId: "ysz5S6PUM-U",
           title: "Pre-departure briefing, batch for Riyadh",
-          brief: "Video poster — pre-departure briefing",
+          poster: "/img/video-briefing.jpg",
+          duration: "3:40",
         },
         {
           youtubeId: "ysz5S6PUM-U",
           title: "Arrival and onboarding on site",
-          brief: "Video poster — arrival on site",
+          poster: "/img/video-arrival.jpg",
+          duration: "1:52",
         },
       ],
     },
@@ -662,8 +768,9 @@ const raw: z.input<typeof sectionSchema>[] = [
     id: "consultation",
     type: "contact-panel",
     envelope: {
-      theme: "muted",
+      theme: "inverse",
       spacing: "default",
+      backgroundImage: "/img/parallax-contact.jpg",
       heading: {
         eyebrow: "Get started",
         title: "Request a consultation",
@@ -691,20 +798,6 @@ const raw: z.input<typeof sectionSchema>[] = [
       query: "Banani, Dhaka, Bangladesh",
       address: "House 42, Road 11, Banani, Dhaka 1213, Bangladesh",
       height: 420,
-    },
-  },
-
-  {
-    id: "closing",
-    type: "cta-band",
-    envelope: { theme: "inverse", spacing: "default" },
-    data: {
-      title: "Tell us the trades and the headcount",
-      text: "Send a demand and we respond within one working day with availability, test dates and an indicative departure window.",
-      ctas: [
-        { label: "Submit a job demand", href: "/job-order-form", style: "primary", newTab: false },
-        { label: "Talk to the team", href: "/contact-us", style: "secondary", newTab: false },
-      ],
     },
   },
 ];

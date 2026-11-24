@@ -34,8 +34,8 @@ export const heroSlideSchema = z.object({
   routeTo: z.string().length(3),
   title: z.string().min(1).max(90),
   intro: z.string().min(1).max(260),
-  /** Which built visual carries this slide. Each shows something true. */
-  visual: z.enum(["route-map", "trade-test", "ledger"]),
+  /** Full-bleed background photograph, changing with the slide. */
+  image: z.string().min(1),
   ctas: z.array(linkSchema).min(1).max(2),
   badges: z
     .array(z.object({ label: z.string().max(24), value: z.string().max(24) }))
@@ -83,6 +83,7 @@ export const corridorSchema = z.object({
   cities: z.array(z.string().max(40)).min(1).max(4),
   trades: z.string().min(1).max(80),
   since: z.string().max(8).optional(),
+  image: z.string().min(1),
 });
 
 export const routeNetworkSchema = z.object({
@@ -118,6 +119,8 @@ export const mediaSchema = z.object({
 
 export const richSplitSchema = z.object({
   media: mediaSchema,
+  /** "record" swaps the photograph for the trade-test record component. */
+  visual: z.enum(["image", "record"]).default("image"),
   mediaSide: z.enum(["left", "right"]).default("right"),
   body: z.array(z.string().min(1).max(600)).min(1).max(4),
   bullets: z.array(z.string().min(1).max(120)).max(6).default([]),
@@ -148,6 +151,7 @@ export const industrySchema = z.object({
   icon: z.string().min(1),
   name: z.string().min(1).max(48),
   text: z.string().max(120).optional(),
+  image: z.string().optional(),
 });
 
 export const industryGridSchema = z.object({
@@ -186,7 +190,10 @@ export const videoGallerySchema = z.object({
       z.object({
         youtubeId: z.string().min(5).max(20),
         title: z.string().min(1).max(120),
-        brief: z.string().min(1).max(120),
+        poster: z.string().min(1),
+        duration: z.string().max(8).optional(),
+        /** No real clips yet, so the player is withheld rather than faked. */
+        available: z.boolean().default(false),
       }),
     )
     .min(1)

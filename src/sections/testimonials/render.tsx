@@ -25,7 +25,12 @@ export function TestimonialsSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <Heading
         id={headingId}
         {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
@@ -34,9 +39,11 @@ export function TestimonialsSection({
       />
 
       <ul className="mt-12 grid gap-5 lg:grid-cols-3">
-        {data.items.map((item) => (
+        {data.items.map((item, index) => (
           <li
             key={item.name}
+            data-reveal
+            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
             className="flex flex-col rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card)"
           >
             <blockquote className="flex-1 text-lg leading-relaxed text-ink">

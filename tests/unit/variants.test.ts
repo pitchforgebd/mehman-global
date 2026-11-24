@@ -18,6 +18,24 @@ describe("cx", () => {
   it("keeps non-conflicting utilities", () => {
     expect(cx("flex", "p-4")).toBe("flex p-4");
   });
+
+  it("keeps a custom type utility alongside a text colour", () => {
+    // tailwind-merge cannot tell a custom `text-*` size from a `text-*` colour
+    // unless told. Before the type scale was registered it deleted one of
+    // these: 20 eyebrows lost `text-label` and `text-body-lg` vanished from
+    // the build entirely, so every subtitle rendered at the wrong size.
+    expect(cx("text-label", "text-ink-3")).toBe("text-label text-ink-3");
+    expect(cx("measure", "text-body-lg", "text-ink-2")).toBe("measure text-body-lg text-ink-2");
+    expect(cx("text-h2", "text-balance")).toBe("text-h2 text-balance");
+    expect(cx("text-code", "text-brand-on-band")).toBe("text-code text-brand-on-band");
+  });
+
+  it("still collapses two type utilities to the last one", () => {
+    // They are a real group, so a later size must win over an earlier one.
+    expect(cx("text-body", "text-h2")).toBe("text-h2");
+    expect(cx("text-label", "text-code")).toBe("text-code");
+    expect(cx("text-sm", "text-h3")).toBe("text-h3");
+  });
 });
 
 describe("variants", () => {

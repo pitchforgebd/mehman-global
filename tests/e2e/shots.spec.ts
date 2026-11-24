@@ -1,5 +1,10 @@
 import { test } from "@playwright/test";
 
+// Full-page captures run with reduced motion. The scroll-driven reveals mean
+// anything below the fold is mid-animation in a stitched screenshot, so this
+// renders the same page with the reveals inert rather than a page of blanks.
+test.use({ reducedMotion: "reduce" });
+
 /**
  * Phase 1 acceptance (docs/14) asks for desktop and mobile screenshots of the
  * styleguide in PROGRESS. Run with: pnpm exec playwright test shots

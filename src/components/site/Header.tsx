@@ -30,7 +30,9 @@ export function Header() {
   const closeTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    // Solid once past the hero rather than at the first pixel: the header sits
+    // on a dark photograph until then, so switching too early looks twitchy.
+    const onScroll = () => setScrolled(window.scrollY > 120);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -109,7 +111,7 @@ export function Header() {
       </div>
 
       <Container className="flex h-18 items-center justify-between gap-6">
-        <Logo />
+        <Logo showWordmark={false} />
 
         <nav
           ref={navRef}
@@ -177,7 +179,9 @@ function NavEntry({
   const triggerClasses = cx(
     "flex h-10 items-center gap-1 rounded-sm px-3 text-sm font-medium",
     "transition-colors duration-(--dur-fast)",
-    active ? "text-brand" : "text-ink-2 hover:text-ink",
+    active
+      ? "text-brand [[data-theme='inverse']_&]:text-brand-on-band"
+      : "text-ink-2 hover:text-ink [[data-theme='inverse']_&]:text-paper/80 [[data-theme='inverse']_&]:hover:text-paper",
   );
 
   if (!hasChildren) {

@@ -1,17 +1,22 @@
 import type { z } from "zod";
 
+import { DeploymentLedger } from "@/components/site/DeploymentLedger";
 import { Heading } from "@/components/ui/Heading";
+import { Icon } from "@/icons/Icon";
+import { RouteMap } from "@/components/site/RouteMap";
 import { Section } from "@/components/ui/Section";
 import type { EnvelopeData } from "@/sections/types";
 import type { routeNetworkSchema } from "@/sections/schemas";
 
 /**
- * The corridors as a departures board — docs/09 section 5, list variant.
+ * Where we deploy — docs/03 section 3.1 item 8.
  *
- * Deliberately a different *kind* of thing from the hero map rather than a
- * second map: the map shows where, this shows what and since when. A real
- * table, because it is tabular data, which also means it reads correctly to a
- * screen reader and stays legible when the layout gets narrow.
+ * Cards rather than the table this used to be: a photograph, then the detail,
+ * so each corridor reads as a place instead of a row.
+ *
+ * The map and the ledger sit above them. Between them the three answer
+ * different questions — where, how many, and what — which is what earns this
+ * section a full colour band rather than making it a second table.
  */
 export function RouteNetworkSection({
   data,
@@ -23,83 +28,80 @@ export function RouteNetworkSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
-      <Heading
-        id={headingId}
-        {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
-        {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
-        {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
-      />
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
+      <div data-reveal>
+        <Heading
+          id={headingId}
+          {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
+          {...(envelope.heading?.title ? { title: envelope.heading.title } : {})}
+          {...(envelope.heading?.subtitle ? { subtitle: envelope.heading.subtitle } : {})}
+        />
+      </div>
 
-      {/* tabIndex makes the horizontal scroll reachable by keyboard on narrow
-          viewports, which axe flags as scrollable-region-focusable. */}
-      <div className="mt-12 overflow-x-auto" tabIndex={0} role="region" aria-labelledby={headingId}>
-        <table className="w-full min-w-[40rem] border-collapse text-left">
-          <caption className="sr-only">
-            Deployment corridors from {data.origin.city}, with the trades placed on each and the
-            year the corridor opened
-          </caption>
-          <thead>
-            <tr className="border-b border-rule [[data-theme='inverse']_&]:border-paper/20">
-              <th
-                scope="col"
-                className="py-3 pr-6 text-label font-medium text-ink-3 [[data-theme='inverse']_&]:text-paper/70"
-              >
-                Route
-              </th>
-              <th
-                scope="col"
-                className="py-3 pr-6 text-label font-medium text-ink-3 [[data-theme='inverse']_&]:text-paper/70"
-              >
-                Destination
-              </th>
-              <th
-                scope="col"
-                className="py-3 pr-6 text-label font-medium text-ink-3 [[data-theme='inverse']_&]:text-paper/70"
-              >
-                Trades placed
-              </th>
-              <th
-                scope="col"
-                className="py-3 text-right text-label font-medium text-ink-3 [[data-theme='inverse']_&]:text-paper/70"
-              >
-                Since
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-rule [[data-theme='inverse']_&]:divide-paper/15">
-            {data.corridors.map((corridor) => (
-              <tr
-                key={corridor.code}
-                className="transition-colors duration-(--dur-fast) hover:bg-ink/5 [[data-theme='inverse']_&]:hover:bg-paper/8"
-              >
-                <td className="py-5 pr-6 align-top">
-                  <span className="inline-flex items-center gap-1.5 text-code text-ink [[data-theme='inverse']_&]:text-brand-on-band">
+      <div className="mt-12 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" data-reveal>
+        <div className="rounded-lg border border-paper/15 bg-paper/5 p-5 sm:p-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-label text-paper/70">Deployment corridors</span>
+            <span className="tabular text-code text-paper/70">{data.corridors.length} active</span>
+          </div>
+          <RouteMap className="mt-3 text-paper" />
+        </div>
+
+        <DeploymentLedger />
+      </div>
+
+      <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {data.corridors.map((corridor, index) => (
+          <li
+            key={corridor.code}
+            data-reveal
+            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+            className="overflow-hidden rounded-lg border border-paper/15 bg-paper/5"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- plain file
+                until the media library lands in Phase 4. */}
+            <img
+              src={corridor.image}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="h-36 w-full object-cover opacity-80"
+            />
+
+            <div className="flex flex-col gap-3 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-code text-brand-on-band">
                     <span>{data.origin.code}</span>
                     <span aria-hidden="true">&rarr;</span>
                     <span className="sr-only">to</span>
                     <span>{corridor.code}</span>
                   </span>
-                </td>
-                <td className="py-5 pr-6 align-top">
-                  <span className="block font-medium text-ink [[data-theme='inverse']_&]:text-paper">
-                    {corridor.country}
+                  <h3 className="mt-1.5 text-lg font-medium text-paper">{corridor.country}</h3>
+                </div>
+                {corridor.since ? (
+                  <span className="tabular shrink-0 text-code text-paper/70">
+                    since {corridor.since}
                   </span>
-                  <span className="block text-sm text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
-                    {corridor.cities.join(", ")}
-                  </span>
-                </td>
-                <td className="py-5 pr-6 align-top text-sm text-ink-2 [[data-theme='inverse']_&]:text-paper/75">
-                  {corridor.trades}
-                </td>
-                <td className="tabular py-5 text-right align-top text-sm text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
-                  {corridor.since ?? "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                ) : null}
+              </div>
+
+              <p className="flex items-start gap-2 text-sm text-paper/70">
+                <Icon name="location" size="sm" decorative className="mt-0.5 shrink-0" />
+                {corridor.cities.join(", ")}
+              </p>
+              <p className="border-t border-paper/15 pt-3 text-sm text-paper/80">
+                {corridor.trades}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

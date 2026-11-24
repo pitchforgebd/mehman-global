@@ -31,7 +31,12 @@ export function ImageCardGridSection({
   headingId: string;
 }) {
   return (
-    <Section theme={envelope.theme} spacing={envelope.spacing} labelledBy={headingId}>
+    <Section
+      theme={envelope.theme}
+      spacing={envelope.spacing}
+      labelledBy={headingId}
+      {...(envelope.backgroundImage ? { backgroundImage: envelope.backgroundImage } : {})}
+    >
       <Heading
         id={headingId}
         {...(envelope.heading?.eyebrow ? { eyebrow: envelope.heading.eyebrow } : {})}
@@ -40,8 +45,12 @@ export function ImageCardGridSection({
       />
 
       <ul className={`mt-12 grid gap-5 ${COLUMN_CLASS[data.columns]}`}>
-        {data.cards.map((card) => (
-          <li key={card.href + card.title}>
+        {data.cards.map((card, index) => (
+          <li
+            key={card.href + card.title}
+            data-reveal
+            style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
+          >
             <NextLink
               href={card.href}
               className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)"
@@ -52,6 +61,7 @@ export function ImageCardGridSection({
                 <MediaFrame
                   brief={card.media.brief}
                   ratio={card.media.ratio}
+                  {...(card.media.src ? { src: card.media.src, alt: card.media.alt ?? "" } : {})}
                   className="rounded-none border-0 border-b"
                 />
                 {card.tag ? (

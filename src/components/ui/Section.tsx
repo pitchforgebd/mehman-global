@@ -40,6 +40,7 @@ export function Section({
   labelledBy,
   className,
   bleed = false,
+  backgroundImage,
 }: {
   children: React.ReactNode;
   theme?: SectionTheme;
@@ -50,15 +51,37 @@ export function Section({
   className?: string;
   /** Skip the container when the section manages its own full-bleed layout. */
   bleed?: boolean;
+  /** Background photograph. Drifts on scroll where the browser supports it. */
+  backgroundImage?: string;
 }) {
   return (
     <section
       id={anchor}
       data-theme={theme}
       aria-labelledby={labelledBy}
-      className={cx(section({ theme, spacing }), className)}
+      className={cx(
+        section({ theme, spacing }),
+        backgroundImage && "isolate overflow-hidden",
+        className,
+      )}
       style={anchor ? { scrollMarginTop: "6rem" } : undefined}
     >
+      {backgroundImage ? (
+        <>
+          {/* The layer is oversized and drifts via a scroll-driven transform.
+              background-attachment: fixed is avoided deliberately — it stutters
+              badly on mobile. Where the timeline is unsupported this is simply
+              a static background. */}
+          <span
+            aria-hidden="true"
+            data-parallax-layer
+            className="absolute inset-0 -z-20 overflow-hidden bg-cover bg-center will-change-transform"
+            style={{ backgroundImage: `url(${backgroundImage})` }}
+          />
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-brand-band/88" />
+        </>
+      ) : null}
+
       {bleed ? children : <Container>{children}</Container>}
     </section>
   );

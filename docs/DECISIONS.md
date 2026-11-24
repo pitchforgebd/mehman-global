@@ -412,3 +412,75 @@ Decision:
 - **Footer** opens with a closing CTA — one line, two buttons — above the four columns, so it has a purpose beyond navigation, and sits on the band rather than near-black.
 
 Consequences: the licence number now appears in the header, the hero badges and the footer, which is the signature doing its job (`09` section 1).
+
+## D-041 — tailwind-merge was deleting the custom type scale (fixed)
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner said the fonts looked wrong. They were, but not by choice — `tailwind-merge` cannot tell a custom `text-*` size from a `text-*` colour, so it treated them as one conflict group and silently dropped one. Measured in the built HTML before the fix:
+
+- **20 section eyebrows** rendered as `class="text-ink-3 …"` with `text-label` gone — plain small text instead of the label style
+- **`text-body-lg` appeared 0 times in the entire build** — every section subtitle was rendering at default body size
+
+This had been wrong since the type scale was introduced, through several commits and two design reviews, and no test caught it because the unit tests only checked `cx` against built-in Tailwind classes.
+
+Decision: `src/lib/cx.ts` now uses `extendTailwindMerge`, registering `text-display-xl`, `text-display-lg`, `text-h2`, `text-h3`, `text-body-lg`, `text-body`, `text-label` and `text-code` in the `font-size` group. They now conflict with each other and with `text-sm` and friends, and never with a colour.
+
+Verified after the fix: `text-body-lg` 0 → 18, `text-label` 49 → 95, eyebrows missing their class 20 → 0. Regression tests in `tests/unit/variants.test.ts` assert both directions — a type utility survives beside a colour, and two type utilities still collapse to the last.
+Consequences: the lesson is that a class-merging helper needs tests against the project's *own* classes, not just the framework's. A silent deletion produces no error anywhere.
+
+## D-042 — Demo photography, sourced and checked
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: the owner's review was that the page was still text with no images. Placeholder frames cannot serve as a hero background, and a parallax section needs a real photograph.
+Decision: 27 royalty-free photographs from Pexels, downloaded into `public/img/` so there is no runtime dependency on a third-party CDN and no API key. Recorded file by file in `docs/IMAGE-CREDITS.md` with the source id, what it shows and what the client should replace it with.
+
+The selection was done by **looking at the images, not by trusting the search**. Contact sheets were rendered and reviewed, which immediately paid for itself: the "industrial worker" query returned eight skincare and beauty photographs, two candidates were broken files, and the first healthcare pick was an office meeting. All were discarded rather than used.
+
+`MediaFrame` already accepted `src` and `alt` at the same aspect ratio as the placeholder, so the swap needed no layout work — only fixture data. Slots with no photograph still render the labelled frame.
+Consequences: every image is demo content and is listed for replacement. Unsplash was investigated first and rejected: its download endpoint now requires authentication and `source.unsplash.com` is retired, while Pexels' direct CDN paths work without a key.
+
+## D-043 — Photographic hero, with the tint set by measurement
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner asked for background images in the hero that change with the slide, instead of the visual cards.
+Decision: each slide is a full-bleed photograph under a **solid** deep-green tint — never a gradient. The tint is the part that makes this safe: white text straight onto a photograph has contrast that varies pixel by pixel and no automated check can measure it, whereas a flat layer at a known opacity gives a floor that can be computed.
+
+Computed against the worst case, a pure white region of a photograph:
+
+| Tint | White text | `paper/70` | `paper/85` |
+|---|---|---|---|
+| 70% | 4.73 | 3.11 ✗ | — |
+| 80% | 6.31 | 3.90 ✗ | **4.90 ✓** |
+| 88% | 8.00 | **4.72 ✓** | — |
+
+So the hero sits at **80%** with every text role raised to `paper/85`, which shows the photograph while holding AA. Sections that use the standard inverse tokens (`paper/70` via `DataLabel`) keep an **88%** tint instead, since lightening them would quietly drop those below 4.5.
+
+The three slide visuals built earlier were not discarded — `TradeTestRecord` moved into the "testing before travel" split and `RouteMap` and `DeploymentLedger` into the corridors section, which also stops every section being a photo grid.
+Consequences: a rule worth keeping — **text over a photograph is only as safe as the tint beneath it**, and the tint has to be chosen against the lightest region, not the average.
+
+## D-044 — Motion as scroll-driven CSS, so it cannot hide anything
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner asked for animation. The previous attempt (D-030) was removed because `Reveal`/`Stagger` started at `opacity: 0` and left two whole sections blank.
+Decision: CSS scroll-driven animations — `animation-timeline: view()` behind `@supports`, inside `prefers-reduced-motion: no-preference`. Where the timeline is unsupported (Safari and Firefox today) or reduced motion is set, the rule never applies and content is simply visible at full opacity. No JavaScript, and the Motion library stays out of the bundle.
+
+Applied to section headings and grid items with a 40 ms per-item delay, to the submenu (fade and 6px rise, 25 ms stagger down the items via a `--i` custom property), and to two parallax background layers.
+
+Two tests pin the behaviour: one asserts a revealed element reaches full opacity after scrolling to it, the other asserts that under reduced motion **every** `[data-reveal]` element is already fully visible without scrolling.
+Consequences: full-page screenshots are captured with reduced motion, because a stitched capture of a scroll-driven page is otherwise a page of blanks. The parallax layer is scaled 1.12 and had to be clipped — unclipped it pushed the page into horizontal scroll at 360px, which the overflow test caught.
+
+## D-045 — Header reduced to the mark, transparent over the hero
+Date: 2026-11-24 · Phase: 1 · Status: accepted
+Context: the owner asked for the company name out of the menu bar and for the bar itself to be less ordinary.
+Decision: logo mark only. The header sits transparent directly on the hero photograph and gains its paper background, blur and hairline once scrolled past it (120px, not the first pixel, which looked twitchy). Nav links carry inverse variants so they read on both states. The licence-and-contact utility strip collapses on scroll rather than persisting as a second bar over the image. The services panel gained a thumbnail per service.
+
+WCAG 2.5.3 note: dropping the wordmark meant the only visible text in the link became the "MGS" drawn inside the SVG. Even though the SVG is `aria-hidden`, that text is visible, so the accessible name has to contain it — a speech-input user says what they see. The label is now "MGS, Mehman Global Services — home". Axe caught this.
+Consequences: zero axe violations on home and styleguide after the change.
+
+## D-046 — Corridors as cards, and the duplicate CTA removed
+Date: 2026-11-24 · Phase: 1 → 2 · Status: accepted
+Context: two specific notes from the owner.
+Decision:
+
+- **"Where we deploy"** changed from a table to six cards, each a photograph then the route code, country, cities, trades and year. The route map and the deployment ledger sit above them, so the section answers where, how many and what — which is what earns it a full colour band rather than making it a second table.
+- **The closing CTA band was deleted.** It repeated the footer CTA almost word for word, two screens apart.
+- **Labels moved to Inter**; only real codes stay mono — route codes, `RL-2337`, references and figures. That was the owner's call on the third screenshot and it follows naturally from D-041, since the label style was mostly not rendering anyway.
+- **Video cards** show a real poster, play button and duration, but `available: false` means pressing play says the footage is not in yet rather than playing someone else's clip in front of the client.
+
+Consequences: the home page is 19 sections. Everything still placeholder — partner names, testimonial quotes, corridor years, the three "to confirm" figures — remains labelled as such on screen.

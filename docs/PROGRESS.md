@@ -230,4 +230,29 @@ The rule is now explicit: a brand colour is not one value, it is one per surface
 
 **Also fixed:** three image cards did not share a baseline, because a card without a tag pushed its heading up. The tag now sits on the image.
 
+### Phase 1e — Photography, motion and the header
+
+**Owner's review** (with screenshots): no images anywhere, no motion, a duplicated CTA band, a table where cards belong, a wordmark in the menu bar that should not be there, and the type looking wrong.
+
+**A real bug sat under the type complaint (D-041).** `tailwind-merge` cannot distinguish a custom `text-*` size from a `text-*` colour, so it treated them as one conflict group and silently deleted one. Measured in the built HTML:
+
+- **20 section eyebrows** rendered without `text-label` — plain small text, not the label style
+- **`text-body-lg` appeared 0 times in the whole build** — every section subtitle was at default body size
+
+Wrong since the type scale was introduced, through several commits and two design reviews. No test caught it because the unit tests only exercised `cx` against built-in Tailwind classes. `cx` now registers the project's type scale with `extendTailwindMerge`; after the fix `text-body-lg` 0 → 18 and `text-label` 49 → 95. Tests assert both directions.
+
+**What changed**
+
+- **27 photographs (D-042)**, royalty-free from Pexels, downloaded into `public/img/` — no runtime third-party dependency and no API key. Selected by rendering contact sheets and *looking*: the "industrial worker" query returned eight skincare photos, two candidates were broken files, and the first healthcare pick was an office meeting. All discarded. Every file is listed in `docs/IMAGE-CREDITS.md` with what the client replaces it with.
+- **Photographic hero (D-043).** Each slide is a full-bleed photograph under a solid deep-green tint, never a gradient — the tint is what makes it measurable. Computed against a pure-white region: 80% tint gives white 6.31:1 and `paper/85` 4.90:1, so the hero sits at 80% with text raised to `paper/85`; sections using the standard `paper/70` tokens keep 88%, since 80% would put those at 3.90:1. The three slide visuals moved down the page rather than being thrown away.
+- **Motion (D-044).** CSS scroll-driven animations — `animation-timeline: view()` behind `@supports`, inside `prefers-reduced-motion: no-preference`. Where unsupported or where reduced motion is set the rule never applies and content is simply visible, which is the fix for what broke D-030. No JavaScript; Motion stays out of the bundle. Two tests pin it, one of which asserts that under reduced motion *every* `[data-reveal]` element is already fully visible.
+- **Header (D-045).** Logo mark only, transparent on the hero photograph, gaining its background and hairline past 120px. The utility strip collapses on scroll instead of sitting as a second bar over the image. Submenu fades and rises 6px with a 25ms stagger.
+- **Corridors as cards and the duplicate CTA deleted (D-046).** "Where we deploy" is six cards — photograph, then route code, country, cities, trades, year — with the map and ledger above. The closing CTA band repeated the footer CTA almost word for word and is gone. Labels moved to Inter; only real codes stay mono.
+
+**Caught by the checks:** dropping the wordmark left the visible "MGS" drawn in the SVG out of the link's accessible name, which fails WCAG 2.5.3 — a speech-input user says what they see. Axe found it. The parallax layer at `scale(1.12)` pushed the page 22px into horizontal scroll at 360px until the section was clipped.
+
+**Verification:** `pnpm verify` green, 59 unit tests, 64 e2e across chromium and mobile-webkit, **axe zero violations on home and styleguide**, no overflow at 360/768/1280, every image returns 200 with a non-empty or deliberately empty-and-hidden `alt`.
+
+**Outstanding from the client:** photographs to replace all 27 demo images, partner and sister-concern logos, licence and certificate scans, real figures for the three stats marked "to confirm", video clips, and the logo vector.
+
 <!-- Copy the block above for each phase as it starts -->

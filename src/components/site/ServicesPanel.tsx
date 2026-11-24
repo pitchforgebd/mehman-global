@@ -1,5 +1,7 @@
 import NextLink from "next/link";
 
+import { MediaFrame } from "@/components/site/MediaFrame";
+
 import { Icon } from "@/icons/Icon";
 import type { NavItem } from "@/components/site/nav-data";
 
@@ -14,14 +16,22 @@ export function ServicesPanel({ items, onNavigate }: { items: NavItem[]; onNavig
   return (
     <div className="absolute top-full left-1/2 z-50 mt-1 w-[min(44rem,calc(100vw-3rem))] -translate-x-1/2 rounded-sm border border-rule bg-paper p-2 shadow-(--shadow-paper)">
       <ul className="grid gap-1 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.label}>
+        {items.map((item, index) => (
+          <li key={item.label} data-menu-item style={{ "--i": index } as React.CSSProperties}>
             <NextLink
               href={item.href ?? "/"}
               onClick={onNavigate}
-              className="group/svc flex gap-3 rounded-sm p-3 transition-colors duration-(--dur-fast) hover:bg-paper-2"
+              className="group/svc flex gap-3 rounded-md p-3 transition-colors duration-(--dur-fast) hover:bg-paper-2"
             >
-              {item.icon ? (
+              {item.thumb ? (
+                <MediaFrame
+                  brief={item.label}
+                  ratio="4/3"
+                  src={item.thumb}
+                  alt=""
+                  className="w-20 shrink-0 rounded-md"
+                />
+              ) : item.icon ? (
                 <Icon
                   name={item.icon}
                   size="md"
