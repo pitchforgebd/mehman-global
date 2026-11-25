@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
+import { JsonLd } from "@/components/site/JsonLd";
 import { PageTemplate } from "@/components/site/PageTemplate";
 import { content, readOptions } from "@/content";
+import { env } from "@/env";
+import { pageGraph } from "@/server/seo/schema";
 import { routes } from "@/content/fixtures/routes";
 import type { SectionContext } from "@/sections/context";
 
@@ -83,5 +86,12 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     breadcrumbs,
   };
 
-  return <PageTemplate page={page} ctx={ctx} />;
+  const graph = pageGraph({ page, settings, crumbs: breadcrumbs, base: env.APP_URL });
+
+  return (
+    <>
+      <JsonLd data={graph} />
+      <PageTemplate page={page} ctx={ctx} />
+    </>
+  );
 }
