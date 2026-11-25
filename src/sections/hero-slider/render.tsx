@@ -2,29 +2,42 @@ import { ActionLink } from "@/components/site/ActionLink";
 import { Carousel } from "@/components/motion/Carousel";
 import { Container } from "@/components/ui/Container";
 import { DataBadge } from "@/components/ui/Badge";
+import { ParallaxFrame } from "@/components/motion/ParallaxLayer";
 import { RouteCode } from "@/components/ui/DataLabel";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
  * Home hero — docs/03 section 3.1 item 1.
  *
- * On md and up, two layers (D-048):
+ * **One layout at every width** (D-071). It used to be two: a photo band above
+ * a solid green text block below `md`, and a full-bleed photograph with a
+ * scrim column above it. The switch happened in a single step at 768px, where
+ * the text column was still 576px wide and the photograph had perhaps a
+ * hundred pixels left — which is the "responsive na" in the owner's review.
  *
- *  1. the photograph, full bleed, changing with the slide
- *  2. a scrim that darkens **only the column the text sits in**, and the strip
- *     the slider controls sit on
+ * Now the photograph is full bleed from 360px up and the scrim adapts: on a
+ * phone it darkens the foot, so the picture holds the top of the screen and
+ * the words sit on the dark; from `lg` it becomes a column on the left and the
+ * photograph opens to the right. The text block is the same block throughout,
+ * so there is one thing to read and one thing to keep legible.
  *
- * Below md the photograph is a band of its own above a solid text block,
- * because a phone-width hero has no room for both.
+ * The CTAs are in the hero at every width now. They were hidden below `md` on
+ * the grounds that the sticky bar carries them, which took the page's primary
+ * action off its first screen.
  *
  * Only the first slide carries the `h1`, and it never starts transparent — it
- * is the LCP element (docs/09 section 8). Autoplay is off under reduced motion
- * and there is a real pause control, which a carousel needs for WCAG 2.2.
+ * is the LCP element (docs/09 section 8). The photograph drifts on scroll
+ * through `ParallaxFrame`, which is transform-only and does nothing under
+ * reduced motion. Autoplay is off under reduced motion and there is a real
+ * pause control, which a carousel needs for WCAG 2.2.
  */
 export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">) {
   const slides = section.data.slides.map((slide, index) => (
-    <div key={slide.title} className="relative isolate">
-      <div className="h-[34vh] min-h-48 w-full md:absolute md:inset-0 md:-z-20 md:h-full">
+    <div
+      key={slide.title}
+      className="relative isolate flex min-h-[32rem] flex-col justify-end overflow-hidden sm:min-h-[36rem] lg:min-h-[clamp(34rem,80vh,46rem)] lg:justify-center"
+    >
+      <ParallaxFrame className="absolute inset-0 -z-20" distance={5}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the variant
             loader and media library arrive in Phase 4; this is a plain file. */}
         <img
@@ -35,13 +48,14 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
           fetchPriority={index === 0 ? "high" : "low"}
           className="h-full w-full object-cover"
         />
-      </div>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden hero-scrim md:block" />
+      </ParallaxFrame>
 
-      <Container className="flex flex-col items-start justify-end gap-6 bg-brand-band pt-10 pb-12 md:min-h-[clamp(32rem,72vh,44rem)] md:justify-center md:bg-transparent md:py-24">
-        {/* Held to roughly half the width on desktop: the scrim covers the
-            text column, and everything past it is the photograph. */}
-        <div className="max-w-xl">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 hero-scrim" />
+
+      {/* The foot padding clears the slider's index and controls, which the
+          carousel pins to the bottom edge of this same box. */}
+      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:py-24">
+        <div className="max-w-[34rem] lg:max-w-xl">
           <RouteCode from={slide.routeFrom} to={slide.routeTo} className="text-paper" />
 
           {index === 0 ? (
@@ -50,12 +64,11 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
             <h2 className="mt-5 text-display-xl text-balance text-paper">{slide.title}</h2>
           )}
 
-          <p className="mt-5 text-lg leading-relaxed text-paper">{slide.intro}</p>
+          <p className="mt-5 max-w-[46ch] text-body-lg text-paper">{slide.intro}</p>
 
-          {/* Hidden below md: the sticky bar carries these same two actions on
-              every mobile screen, and repeating them here cost the photograph
-              the only room it had. */}
-          <div className="mt-7 hidden flex-wrap items-center gap-3 md:flex">
+          {/* Stacked and equal width on a phone, inline from `sm`. Two pills
+              of different widths under one another read as an accident. */}
+          <div className="mt-8 flex flex-col gap-3 *:w-full sm:flex-row sm:flex-wrap sm:items-center sm:*:w-auto">
             {slide.ctas.map((cta, ctaIndex) => (
               <ActionLink
                 key={cta.label}
@@ -68,7 +81,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
           </div>
 
           {slide.badges.length > 0 ? (
-            <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-paper/25 pt-5">
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-paper/25 pt-5">
               {slide.badges.map((badge) => (
                 <DataBadge key={badge.label} label={badge.label} value={badge.value} />
               ))}

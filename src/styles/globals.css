@@ -161,32 +161,50 @@
 
 @utility hero-scrim {
   /* Darkening for the hero text, applied only where the words are, so the
-     photograph stays visible everywhere else (D-048).
+     photograph stays visible everywhere else (D-048, extended by D-071).
 
-     Two gradients composite here: a short strip along the bottom edge for the
-     slider's index and controls, and the column behind the copy. It is used
-     from `md` only — below that the photograph is a band of its own above a
-     solid text block, which shows the picture properly and needs no scrim.
+     One hero at every width now, rather than a photo band above a solid green
+     block below `md` and a full-bleed photograph above it. That split was the
+     "responsive na" the owner reported: the switch happened in one step at
+     768px, where the text column still covered almost the whole viewport and
+     the photograph had nothing left.
+
+     So the scrim adapts instead. On a phone it is vertical — the picture holds
+     the top, the words sit on the darkened foot. From `lg` a horizontal
+     gradient joins it and the words move into a column on the left, with the
+     photograph open to the right.
 
      The stops are not taste. Over a pure-white region of a photograph, white
      text needs a combined tint of about 0.70 to clear 4.5:1, so every value
-     here is chosen to stay past that under the text column, and
-     `tests/e2e/hero-contrast.spec.ts` measures what actually renders rather
-     than trusting this note. */
-  background-image:
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--color-brand-band) 85%, transparent) 0,
-      color-mix(in srgb, var(--color-brand-band) 72%, transparent) 72px,
-      transparent 150px
-    ),
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-brand-band) 90%, transparent) 0%,
-      color-mix(in srgb, var(--color-brand-band) 86%, transparent) 44%,
-      color-mix(in srgb, var(--color-brand-band) 40%, transparent) 64%,
-      transparent 78%
-    );
+     here is chosen to stay past that under the text, and
+     `tests/e2e/hero-contrast.spec.ts` measures what actually renders at 360
+     and 1280 rather than trusting this note. */
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-brand-band) 94%, transparent) 0%,
+    color-mix(in srgb, var(--color-brand-band) 88%, transparent) 42%,
+    color-mix(in srgb, var(--color-brand-band) 55%, transparent) 72%,
+    color-mix(in srgb, var(--color-brand-band) 22%, transparent) 100%
+  );
+}
+
+@media (width >= 64rem) {
+  .hero-scrim {
+    background-image:
+      linear-gradient(
+        to top,
+        color-mix(in srgb, var(--color-brand-band) 85%, transparent) 0,
+        color-mix(in srgb, var(--color-brand-band) 60%, transparent) 88px,
+        transparent 190px
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-brand-band) 92%, transparent) 0%,
+        color-mix(in srgb, var(--color-brand-band) 88%, transparent) 42%,
+        color-mix(in srgb, var(--color-brand-band) 44%, transparent) 62%,
+        transparent 78%
+      );
+  }
 }
 
 @utility measure {

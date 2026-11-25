@@ -14,10 +14,15 @@ import { cx } from "@/lib/cx";
  * colours on a light section. A second carousel implementation would mean a
  * second set of keyboard, pause and focus bugs.
  *
- * Four rules it enforces:
+ * Five rules it enforces:
  *
  *  - Every slide is server-rendered and stays in the DOM, so the content is
  *    readable without JavaScript and by a crawler.
+ *  - **Every slide occupies the same grid cell**, so the carousel is always as
+ *    tall as its tallest slide and the page never moves when it rotates
+ *    (D-069). The first version put the active slide in flow and stacked the
+ *    rest on top of it absolutely, which meant a longer headline made the hero
+ *    taller — the jump the owner reported.
  *  - The first slide never starts at opacity 0, because in the hero it holds
  *    the LCP element (docs/09 section 8).
  *  - Reduced motion disables autoplay entirely (docs/09 section 9).
@@ -79,28 +84,32 @@ export function Carousel({
         if (event.key === "ArrowLeft") go(-1);
       }}
     >
-      {slides.map((slide, i) => (
-        <m.div
-          key={i}
-          role="group"
-          aria-roledescription="slide"
-          aria-label={`${i + 1} of ${slides.length}`}
-          aria-hidden={i !== index}
-          // The active slide is laid out normally; the rest stack on top of it
-          // absolutely. Only opacity animates, never layout.
-          className={cx(i === index ? "relative" : "pointer-events-none absolute inset-0")}
-          // `initial` is what puts opacity into the server-rendered HTML.
-          // Without it every slide ships opaque and they stack on top of each
-          // other until hydration finishes — which a screenshot taken before
-          // then shows as three headlines printed over one another.
-          initial={{ opacity: i === 0 ? 1 : 0 }}
-          animate={{ opacity: i === index ? 1 : 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          {...(i !== index ? { inert: true } : {})}
-        >
-          {slide}
-        </m.div>
-      ))}
+      {/* One grid cell, every slide in it. The cell is as tall as the tallest
+          slide, so rotating never changes the height of the page — and unlike
+          an absolute stack, the slides still size the container. */}
+      <div className="grid">
+        {slides.map((slide, i) => (
+          <m.div
+            key={i}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${slides.length}`}
+            aria-hidden={i !== index}
+            // Every slide shares cell 1/1. Only opacity animates, never layout.
+            className={cx("col-start-1 row-start-1", i !== index && "pointer-events-none")}
+            // `initial` is what puts opacity into the server-rendered HTML.
+            // Without it every slide ships opaque and they stack on top of each
+            // other until hydration finishes — which a screenshot taken before
+            // then shows as three headlines printed over one another.
+            initial={{ opacity: i === 0 ? 1 : 0 }}
+            animate={{ opacity: i === index ? 1 : 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            {...(i !== index ? { inert: true } : {})}
+          >
+            {slide}
+          </m.div>
+        ))}
+      </div>
 
       {slides.length > 1 ? (
         <div className={tone === "inverse" ? "absolute inset-x-0 bottom-0 z-10" : "relative mt-10"}>

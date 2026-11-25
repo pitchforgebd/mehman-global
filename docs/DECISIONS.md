@@ -681,3 +681,23 @@ Decision: cut, with the reason each was cut:
 
 The rhythm changed with them: three inverse bands instead of seven, and `services` and `corridors` — what the page is actually about — are the two sections set `spacious`.
 Consequences: twelve sections. Everything cut is in git history and the fixture shape is unchanged, so restoring one is a revert of a known hunk. Two e2e tests asserted that a phrase from the cut sections reached the server HTML; they now assert a phrase from the **last** section instead, which is a better test of the same thing — a page that stops rendering part way down.
+
+## D-069 — Carousel slides share one grid cell
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: the owner reported that the hero headline "boro hoye jacche, kome" and glitches. It was literal. The active slide was the only one in normal flow and the others were stacked on it absolutely, so the carousel was as tall as whichever slide was showing — and a longer headline made the whole page jump at every rotation.
+Decision: every slide sits in the same CSS grid cell (`col-start-1 row-start-1`). The cell is as tall as the tallest slide and never changes. Only opacity still animates.
+
+An absolute stack cannot size its container, which is the whole reason the first version measured the active slide. A grid cell can.
+Consequences: a short slide now has empty space beneath its text rather than a shorter hero, which is the right trade — the reader's eye does not move. `tests/e2e/home.spec.ts` measures the hero's box on all three slides at 360, 768 and 1280 and fails if any two differ; it was proven against the old code, where 360 gave three different heights.
+
+## D-070 — Parallax around a real image, not only a background
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: `ParallaxLayer` drifts a CSS background, which is fine for a section backdrop but wrong for the hero: the hero photograph is the LCP element and needs `fetchPriority`, `loading` and eventually `srcset`, none of which a background-image has.
+Decision: `ParallaxFrame` takes the `<img>` as a child and transforms the frame around it. The image is still rendered on the server by the section that owns it.
+Consequences: one more small client island, inside the hero that is already hydrated. Same rules as the layer — transform only, scaled a little more than the travel so no edge shows, and nothing moves under reduced motion.
+
+## D-071 — One hero layout at every width
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes part of D-048
+Context: the owner's report was "hero section slider ta responsive na". D-048 built two heroes: below `md` a photo band above a solid green text block, above `md` a full-bleed photograph with a scrim over the text column. The switch happened in one step at 768px, where the text column was still 576px wide and the photograph had almost nothing left — so the width the owner was looking at got the worst of both.
+Decision: one layout. The photograph is full bleed from 360px up, and the scrim adapts instead of the layout: vertical on a phone, so the picture holds the top of the screen and the words sit on the darkened foot; from `lg` a column on the left with the photograph open to the right. The CTAs are in the hero at every width — hiding them below `md` and relying on the sticky bar took the page's primary action off its own first screen.
+Consequences: `hero-contrast.spec.ts` now measures at **768 as well as 360 and 1280**, because a width either side of a breakpoint is exactly where a scrim stops covering what it was drawn to cover. The phone hero is taller than the old photo-band version, which is the point: it shows the photograph instead of a 34vh strip of it.

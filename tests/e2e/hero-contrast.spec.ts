@@ -204,6 +204,10 @@ async function measureSlide(page: Page): Promise<Measured[]> {
 
 for (const [label, width, height] of [
   ["1280", 1280, 800],
+  // 768 is where the scrim changes shape: below `lg` it darkens the foot of
+  // the photograph, above it a column on the left. The width either side of a
+  // breakpoint is where a scrim stops covering what it was drawn to cover.
+  ["768", 768, 1024],
   ["360", 360, 740],
 ] as const) {
   test(`hero text keeps contrast over every slide photograph at ${label}`, async ({ page }) => {

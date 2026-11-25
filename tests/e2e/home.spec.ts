@@ -19,6 +19,31 @@ test.describe("home", () => {
     expect(errors).toEqual([]);
   });
 
+  test("the hero does not change height between slides", async ({ page }) => {
+    // The owner's report was that the headline "boro hoye jacche, kome" and
+    // glitches. It was literal: the active slide was the only one in flow, so
+    // a longer headline made the section taller and the whole page jumped at
+    // every rotation. The slides share one grid cell now, so the hero is
+    // always as tall as its tallest slide.
+    for (const width of [360, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+
+      const hero = page.getByRole("region", { name: "Highlights" });
+      const first = await hero.boundingBox();
+      expect(first, `no hero at ${width}`).not.toBeNull();
+
+      const heights = [first?.height ?? 0];
+      for (let i = 0; i < 2; i += 1) {
+        await hero.getByRole("button", { name: "Next slide" }).click();
+        await page.waitForTimeout(600); // the crossfade is 450ms
+        heights.push((await hero.boundingBox())?.height ?? 0);
+      }
+
+      expect(new Set(heights).size, `hero heights at ${width}px: ${heights.join(", ")}`).toBe(1);
+    }
+  });
+
   test("has no axe violations", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(400);
