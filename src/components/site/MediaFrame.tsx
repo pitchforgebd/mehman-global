@@ -1,3 +1,4 @@
+import { MediaImage } from "@/components/site/MediaImage";
 import { cx } from "@/lib/cx";
 
 /**
@@ -39,15 +40,7 @@ export function MediaFrame({
   if (media.src) {
     return (
       <div className={cx("overflow-hidden border border-rule", RATIO_CLASS[ratio], className)}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- MediaImage with
-            the variant loader lands in Phase 4 with the media library; this
-            renders a plain file until then. */}
-        <img
-          src={media.src}
-          alt={media.alt}
-          className="h-full w-full object-cover saturate-90"
-          loading="lazy"
-        />
+        <MediaImage media={media.src} alt={media.alt} className="saturate-90" />
       </div>
     );
   }

@@ -15,6 +15,19 @@ export default defineConfig({
       reporter: ["text", "lcov"],
       include: ["src/**/*.ts"],
       exclude: ["src/generated/**", "src/**/*.d.ts"],
+      // docs/14, Phase 2 acceptance: every section schema is exercised. They
+      // are declarative, so this is cheap to hold — what earns it is the
+      // assertion in tests/unit/sections.test.ts that each type's defaults
+      // and fixtures both parse. A new section type that nothing renders or
+      // tests fails the build here rather than shipping unvalidated.
+      thresholds: {
+        "src/sections/**/schema.ts": {
+          lines: 100,
+          statements: 100,
+          functions: 100,
+          branches: 100,
+        },
+      },
     },
   },
 });
