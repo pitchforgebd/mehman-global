@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { categories, posts } from "@/content/fixtures/posts";
 import { routes } from "@/content/fixtures/routes";
 
 /**
@@ -90,7 +91,11 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 /** Paths the app serves. Everything else is a 404 before it reaches a route. */
-const PUBLIC_PATHS = new Set(routes.map((route) => route.path));
+const PUBLIC_PATHS = new Set([
+  ...routes.map((route) => route.path),
+  ...posts.map((post) => `/blog/${post.slug}`),
+  ...categories.map((category) => `/blog/category/${category.slug}`),
+]);
 
 const PASSTHROUGH = [
   /^\/api\//,
@@ -98,7 +103,6 @@ const PASSTHROUGH = [
   /^\/_next\//,
   /^\/_styleguide(\/|$)/,
   /^\/_404$/,
-  /^\/blog(\/|$)/,
   /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico)$/,
 ];
 

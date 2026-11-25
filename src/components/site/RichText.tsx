@@ -2,6 +2,7 @@ import NextLink from "next/link";
 
 import { cx } from "@/lib/cx";
 import { isExternal, sanitizeUrl } from "@/lib/url";
+import { headingsOf } from "@/lib/rich-text-toc";
 
 /**
  * Tiptap JSON, rendered through a whitelist — docs/04 section 6.
@@ -31,10 +32,14 @@ export function RichText({ doc, className }: { doc: unknown; className?: string 
   const nodes = childrenOf(doc);
   if (nodes.length === 0) return null;
 
+  // Headings get the same ids the table of contents links to, derived from the
+  // document rather than from the rendered output so both agree.
+  const headingIds = new Map(headingsOf(doc).map((entry) => [entry.text, entry.id]));
+
   return (
     <div className={cx("flex flex-col gap-4", className)}>
       {nodes.map((node, index) => (
-        <Block key={index} node={node} />
+        <Block key={index} node={node} headingIds={headingIds} />
       ))}
     </div>
   );
@@ -46,7 +51,7 @@ function childrenOf(node: unknown): Node[] {
   return Array.isArray(content) ? (content.filter(Boolean) as Node[]) : [];
 }
 
-function Block({ node }: { node: Node }) {
+function Block({ node, headingIds }: { node: Node; headingIds?: Map<string, string> | undefined }) {
   switch (node.type) {
     case "paragraph":
       return (
@@ -59,9 +64,22 @@ function Block({ node }: { node: Node }) {
       const raw = Number(node.attrs?.["level"] ?? 2);
       const level = raw === 3 || raw === 4 ? raw : 2;
       const Tag = `h${level}` as const;
+
+      // The id comes from the stored document, via the same `uniqueSlugs` call
+      // the table of contents uses, so a link and its target cannot disagree.
+      const text = childrenOf(node)
+        .map((child) => (typeof child.text === "string" ? child.text : ""))
+        .join("")
+        .trim();
+      const id = headingIds?.get(text);
+
       return (
         <Tag
-          className={cx(HEADING_SIZE[level], "mt-2 text-ink [[data-theme='inverse']_&]:text-paper")}
+          {...(id ? { id } : {})}
+          className={cx(
+            HEADING_SIZE[level],
+            "mt-2 scroll-mt-28 text-ink [[data-theme='inverse']_&]:text-paper",
+          )}
         >
           <Inline nodes={childrenOf(node)} />
         </Tag>
@@ -86,7 +104,7 @@ function Block({ node }: { node: Node }) {
       return (
         <blockquote className="measure border-l-2 border-brand pl-5 text-ink [[data-theme='inverse']_&]:text-paper">
           {childrenOf(node).map((child, index) => (
-            <Block key={index} node={child} />
+            <Block key={index} node={child} headingIds={headingIds} />
           ))}
         </blockquote>
       );

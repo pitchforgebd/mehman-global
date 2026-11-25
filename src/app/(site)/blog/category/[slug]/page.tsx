@@ -1,0 +1,123 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+import { BlogHeader, CategoryChips, PostGrid } from "@/components/site/blog";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Container } from "@/components/ui/Container";
+import { JsonLd } from "@/components/site/JsonLd";
+import { Pagination } from "@/components/ui/Pagination";
+import { categories } from "@/content/fixtures/posts";
+import { content, readOptions } from "@/content";
+import { env } from "@/env";
+import { breadcrumbSchema, graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
+
+/** A filtered blog index — docs/03 section 3.8. */
+type Params = { slug: string };
+
+export function generateStaticParams(): Params[] {
+  return categories.map((category) => ({ slug: category.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { slug } = await params;
+  const category = categories.find((entry) => entry.slug === slug);
+  if (!category) return {};
+
+  return {
+    title: `${category.name} — insights and news`,
+    description: `Posts about ${category.name.toLowerCase()} from Mehman Global Services.`,
+    alternates: { canonical: `/blog/category/${category.slug}` },
+  };
+}
+
+const PER_PAGE = 9;
+
+export default async function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { slug } = await params;
+  const opts = await readOptions();
+  const [settings, allCategories] = await Promise.all([
+    content.getSettings(opts),
+    content.listCategories(opts),
+  ]);
+
+  const category = allCategories.find((entry) => entry.slug === slug);
+  if (!category) notFound();
+
+  const crumbs = [
+    { label: "Home", href: "/" },
+    { label: "Blog", href: "/blog" },
+    { label: category.name },
+  ];
+
+  return (
+    <>
+      <JsonLd
+        data={graph([
+          organizationSchema(settings, env.APP_URL),
+          websiteSchema(settings, env.APP_URL),
+          breadcrumbSchema(crumbs, env.APP_URL),
+        ])}
+      />
+
+      <Container className="pt-6">
+        <Breadcrumbs items={crumbs} />
+      </Container>
+
+      <BlogHeader
+        eyebrow="Category"
+        title={category.name}
+        intro={`${category.count} ${category.count === 1 ? "post" : "posts"} on ${category.name.toLowerCase()}.`}
+      >
+        <CategoryChips categories={allCategories} activeSlug={category.slug} />
+      </BlogHeader>
+
+      {/* Same reason as the blog index: the page number is runtime data, so
+          the list streams into a static shell. */}
+      <Suspense fallback={<ListSkeleton />}>
+        <CategoryPosts categoryId={category.id} slug={category.slug} searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function CategoryPosts({
+  categoryId,
+  slug,
+  searchParams,
+}: {
+  categoryId: string;
+  slug: string;
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: rawPage } = await searchParams;
+  const page = Math.max(1, Number(rawPage ?? 1) || 1);
+
+  const opts = await readOptions();
+  const paginated = await content.listPosts({ page, perPage: PER_PAGE, categoryId }, opts);
+
+  return (
+    <Container className="flex flex-col gap-10 pb-24">
+      <PostGrid posts={paginated.items} />
+      <Pagination
+        page={paginated.page}
+        totalPages={paginated.totalPages}
+        hrefFor={(n) => (n === 1 ? `/blog/category/${slug}` : `/blog/category/${slug}?page=${n}`)}
+      />
+    </Container>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <Container className="pb-24">
+      <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+    </Container>
+  );
+}

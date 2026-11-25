@@ -1,10 +1,11 @@
 import { menus } from "@/content/fixtures/menus";
 import { pageByPath, pages } from "@/content/fixtures/pages";
-import { postPathIndex, posts } from "@/content/fixtures/posts";
+import { categories, postPathIndex, posts } from "@/content/fixtures/posts";
 import { pagePathIndex, routeById } from "@/content/fixtures/routes";
 import { services } from "@/content/fixtures/services";
 import { settings } from "@/content/fixtures/settings";
 import type {
+  Category,
   ContentSource,
   Crumb,
   Paginated,
@@ -79,6 +80,19 @@ export const fixtureSource: ContentSource = {
     return Promise.resolve(services);
   },
 
+  listCategories(_opts: ReadOptions): Promise<Category[]> {
+    // Only categories that actually have posts: an empty filter chip is a
+    // promise of content that is not there.
+    return Promise.resolve(
+      categories
+        .map((category) => ({
+          ...category,
+          count: posts.filter((post) => post.categoryId === category.id).length,
+        }))
+        .filter((category) => category.count > 0),
+    );
+  },
+
   listSitemapEntries(_opts: ReadOptions) {
     return Promise.resolve([
       ...pages
@@ -88,6 +102,20 @@ export const fixtureSource: ContentSource = {
           updatedAt: page.updatedAt,
           changeFrequency: "monthly" as const,
           priority: page.path === "/" ? 1 : 0.7,
+        })),
+      {
+        path: "/blog",
+        updatedAt: posts[0]?.publishedAt ?? "2026-01-01",
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      },
+      ...categories
+        .filter((category) => posts.some((post) => post.categoryId === category.id))
+        .map((category) => ({
+          path: `/blog/category/${category.slug}`,
+          updatedAt: posts[0]?.publishedAt ?? "2026-01-01",
+          changeFrequency: "monthly" as const,
+          priority: 0.4,
         })),
       ...posts.map((post) => ({
         path: `/blog/${post.slug}`,

@@ -154,6 +154,14 @@ export type PublicPost = PostSummary & {
   seo: Seo;
 };
 
+export type Category = {
+  id: string;
+  slug: string;
+  name: string;
+  /** How many published posts carry it, for the filter chips. */
+  count: number;
+};
+
 export type PostQuery = {
   page?: number;
   perPage?: number;
@@ -204,6 +212,8 @@ export interface ContentSource {
   listPosts(query: PostQuery, opts: ReadOptions): Promise<Paginated<PostSummary>>;
   getPostBySlug(slug: string, opts: ReadOptions): Promise<PublicPost | null>;
   listServices(opts: ReadOptions): Promise<ServiceLink[]>;
+  /** Categories with at least one published post — docs/08 section A5. */
+  listCategories(opts: ReadOptions): Promise<Category[]>;
   listSitemapEntries(opts: ReadOptions): Promise<SitemapEntry[]>;
   /**
    * The trail for a page, walked through `parentId`.
