@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/site/Logo";
 import { MobileNav } from "@/components/site/MobileNav";
 import { ServicesPanel } from "@/components/site/ServicesPanel";
-import { headerCtas, headerNav, type NavItem } from "@/components/site/nav-data";
+import type { NavItem, SiteNav } from "@/components/site/nav-data";
 import { cx } from "@/lib/cx";
 
 /**
@@ -21,7 +21,7 @@ import { cx } from "@/lib/cx";
  * both docs/08 section A1 and one of the reference-site defects docs/00
  * section 6 tells us not to reproduce.
  */
-export function Header() {
+export function Header({ nav }: { nav: SiteNav }) {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -120,7 +120,7 @@ export function Header() {
           onMouseLeave={scheduleClose}
           onMouseEnter={cancelClose}
         >
-          {headerNav.map((item) => (
+          {nav.header.map((item) => (
             <NavEntry
               key={item.label}
               item={item}
@@ -136,11 +136,11 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <ButtonLink href={headerCtas.secondary.href} variant="secondary" size="sm">
-            {headerCtas.secondary.label}
+          <ButtonLink href={nav.ctas.secondary.href} variant="secondary" size="sm">
+            {nav.ctas.secondary.label}
           </ButtonLink>
-          <ButtonLink href={headerCtas.primary.href} size="sm" icon="arrowRight">
-            {headerCtas.primary.label}
+          <ButtonLink href={nav.ctas.primary.href} size="sm" icon="arrowRight">
+            {nav.ctas.primary.label}
           </ButtonLink>
         </div>
 
@@ -154,7 +154,7 @@ export function Header() {
         </button>
       </Container>
 
-      <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} />
+      <MobileNav nav={nav} open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </header>
   );
 }

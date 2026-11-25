@@ -10,7 +10,7 @@ export const documentGalleryDefaults: z.input<typeof documentGallerySchema> = {
         {
           title: "Document title",
           issuer: "Issuing authority",
-          pages: [{ src: "/img/doc-placeholder.svg", alt: "Scan of the document" }],
+          pages: [{ src: "/img/docs/licence.svg", alt: "Scan of the document" }],
         },
       ],
     },

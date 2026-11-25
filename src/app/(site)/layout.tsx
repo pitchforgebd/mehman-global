@@ -3,12 +3,21 @@ import { Footer } from "@/components/site/Footer";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { SkipLink } from "@/components/site/SkipLink";
 import { StickyCtaBar } from "@/components/site/StickyCtaBar";
+import { content, readOptions } from "@/content";
+import { headerCtaLinks } from "@/content/fixtures/menus";
+import { resolveNav } from "@/components/site/nav-data";
 
 /**
  * Public site chrome — docs/01 section 6.
  *
  * Header, footer, sticky bar and popup host. The popups themselves arrive in
  * Phase 3 with the forms; Phase 1 ships the shells they open into.
+ *
+ * Navigation is content (docs/03 section 2), so it is read from the content
+ * source here and resolved once on the server. The header and drawer are
+ * client components and cannot resolve a stored `LinkValue` themselves —
+ * resolving needs the link index — and this is also what stops the chrome
+ * holding a second, hand-written copy of the menu.
  *
  * One MotionProvider for the whole public site (D-047). It sat inside each
  * Reveal before, which was right while only two pages animated; now that every
@@ -19,16 +28,23 @@ import { StickyCtaBar } from "@/components/site/StickyCtaBar";
  * The bottom padding keeps the mobile sticky bar from covering the last line
  * of content, which is a CLS and usability defect that is easy to miss.
  */
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const opts = await readOptions();
+  const [menus, linkIndex] = await Promise.all([
+    content.getMenus(opts),
+    content.getLinkIndex(opts),
+  ]);
+  const nav = resolveNav(menus, headerCtaLinks, linkIndex);
+
   return (
     <MotionProvider>
       <SkipLink />
-      <Header />
+      <Header nav={nav} />
       <main id="main" className="pb-20 lg:pb-0">
         {children}
       </main>
-      <Footer />
-      <StickyCtaBar />
+      <Footer nav={nav} />
+      <StickyCtaBar ctas={nav.ctas} />
     </MotionProvider>
   );
 }

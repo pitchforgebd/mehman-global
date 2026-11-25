@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { DataLabel } from "@/components/ui/DataLabel";
 import { Icon } from "@/icons/Icon";
 import { Logo } from "@/components/site/Logo";
-import { footerQuickLinks, footerServices } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
 
 /**
  * docs/09 section 5 — inverse, four columns: brand and licence, services, quick
@@ -39,7 +39,7 @@ async function getCopyrightYear(): Promise<number> {
   return new Date().getFullYear();
 }
 
-export async function Footer() {
+export async function Footer({ nav }: { nav: SiteNav }) {
   const year = await getCopyrightYear();
 
   return (
@@ -87,8 +87,9 @@ export async function Footer() {
             </ul>
           </div>
 
-          <FooterColumn title="Services" links={footerServices} />
-          <FooterColumn title="Quick Links" links={footerQuickLinks} />
+          {nav.footerColumns.map((column) => (
+            <FooterColumn key={column.title} title={column.title} links={column.items} />
+          ))}
 
           <div className="flex flex-col gap-4">
             <DataLabel className="text-paper/70">Head Office</DataLabel>

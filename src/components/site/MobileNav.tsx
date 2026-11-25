@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { Drawer } from "@/components/ui/Drawer";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
-import { headerCtas, headerNav } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
 
 /**
  * docs/03 section 2 — full-height drawer, accordion sub-menus, both CTAs pinned
@@ -15,7 +15,15 @@ import { headerCtas, headerNav } from "@/components/site/nav-data";
  * state. The drawer itself is a native <dialog>, so the focus trap is the
  * browser's (D-022).
  */
-export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MobileNav({
+  open,
+  onClose,
+  nav,
+}: {
+  open: boolean;
+  onClose: () => void;
+  nav: SiteNav;
+}) {
   return (
     <Drawer
       open={open}
@@ -23,18 +31,18 @@ export function MobileNav({ open, onClose }: { open: boolean; onClose: () => voi
       title="Menu"
       footer={
         <div className="flex flex-col gap-2">
-          <ButtonLink href={headerCtas.primary.href} block icon="arrowRight" onClick={onClose}>
-            {headerCtas.primary.label}
+          <ButtonLink href={nav.ctas.primary.href} block icon="arrowRight" onClick={onClose}>
+            {nav.ctas.primary.label}
           </ButtonLink>
-          <ButtonLink href={headerCtas.secondary.href} variant="secondary" block onClick={onClose}>
-            {headerCtas.secondary.label}
+          <ButtonLink href={nav.ctas.secondary.href} variant="secondary" block onClick={onClose}>
+            {nav.ctas.secondary.label}
           </ButtonLink>
         </div>
       }
     >
       <nav aria-label="Mobile">
         <ul className="flex flex-col divide-y divide-rule">
-          {headerNav.map((item) => (
+          {nav.header.map((item) => (
             <li key={item.label}>
               {item.children?.length ? (
                 <details className="group/m">

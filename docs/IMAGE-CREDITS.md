@@ -71,3 +71,17 @@ Replace each file in place, keeping the path, and the wall needs no code change.
 The wordmarks are set in `Arial, Helvetica, sans-serif` and deliberately do not
 name Inter: a standalone SVG is drawn with whatever font the viewer has, and a
 font named Inter on the build machine turned out to be a symbol set.
+
+## Document placeholders
+
+`public/img/docs/` holds **six drawn placeholders** standing in for scans the
+client has not supplied: a recruiting licence, an association membership, a
+trade registration, an ISO certificate, a demand letter and a letter of
+appreciation. Each is a plain ruled sheet that says on its face that it is a
+placeholder, so a reviewer cannot mistake one for a real certificate.
+
+They are used by the Legal Documents, Success Records and Letter of
+Appreciation pages. Replace each with the real scan, keeping the alt text
+accurate, and note that demand letters must have personal data redacted before
+upload — the editor field says so, and nothing in the system can check it for
+the editor.

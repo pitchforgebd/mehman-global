@@ -5,8 +5,8 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | Phase | Status | Started | Completed | Reviewer sign-off |
 |---|---|---|---|---|
 | 0 — Foundation & walking skeleton | ✅ Done (host deploy deferred by owner — see D-019) | 2026-11-23 | 2026-11-23 | Owner, 2026-11-23 |
-| 1 — Design system & UI foundation | 🟦 In review | 2026-11-23 | 2026-11-23 | |
-| 2 — Section library & content contract | ⬜ | | | |
+| 1 — Design system & UI foundation | 🟦 In review | 2026-11-23 | 2026-11-24 | |
+| 2 — Section library & content contract | 🟦 In review | 2026-11-25 | 2026-11-25 | |
 | 3 — Public pages (frontend complete) | ⬜ | | | |
 | 4 — Database, data layer & seed | ⬜ | | | |
 | 5 — Auth, RBAC & security core | ⬜ | | | |
@@ -284,5 +284,50 @@ The hero's contrast is now measured from rendered pixels rather than computed fr
 **Verification:** `pnpm verify` green, 60 unit tests, **78 e2e** across chromium and mobile-webkit (2 skipped for documented WebKit link-tab-order behaviour), **axe zero violations** on home and styleguide, hero contrast measured on all three slides at both widths, no overflow at 360/768/1280.
 
 **Outstanding from the client:** photographs to replace all 25 demo images, real partner and sister-concern logos to replace the 14 drawn marks, licence and certificate scans, real figures for the three stats marked "to confirm", video clips, the logo vector, and the real office address for the map.
+
+### Phase 2 — Section library & content contract
+
+**Goal (`14`):** every section type from `04 §3` built with schema, fields descriptor, defaults and fixtures, read through a typed content contract so Phase 4 can swap fixtures for the database without touching the UI.
+
+Two decisions were taken with the owner before any code: **align to the documented contract now** rather than carry Phase 1's simplified shape into twenty more pages, and **write full placeholder copy** rather than structural stubs. Both cost more today and both were right.
+
+**The contract**
+
+`ContentSource` exactly as `01 §3` specifies, with a fixture implementation and a `CONTENT_SOURCE` switch that names Phase 4 rather than quietly returning empty data. Every read takes a version, so Phase 4's cache keys change on publish and no call site has to be retrofitted.
+
+Links are the part that matters: internal destinations are stored as **ids** and resolved to a path at render time, so renaming a slug cannot leave a dead link behind. An unknown id throws at build; `href: "#"` is rejected at parse time. A popup link carries the real page as its href, so a CTA works before hydration and in a new tab.
+
+**The 27 types**
+
+Each owns a folder — schema, fields, defaults, render — and a registry line. Thirteen were new: rich-text, mission-vision, leader-message, faq, offices, image-gallery, anchor-nav, document-gallery, pull-quote, related-services, blog-feed, form-embed, spacer-divider.
+
+Three Phase 1 types were folded into the catalogue's variants, which is what they always were (D-055): `hero` → `page-hero`, and `image-card-grid` and `industry-grid` → `card-grid` variants. One card, one schema, one editor instead of three.
+
+The envelope gained `variant`, `anchor` and `isVisible`, so an editor can hide a section without deleting what is in it and `anchor-nav` has something to point at.
+
+**Three things that will matter later**
+
+- `fields.ts` beside every schema. Nothing renders them until Phase 7, but a descriptor naming a key the schema does not have is how a generated editor silently loses a field — so a drift test checks all 27, and it was proven by introducing `items[].quesiton` and watching it fail.
+- The registry deliberately holds no `Render` (D-056): rendering goes through an exhaustive switch, which makes an unhandled type a compile error instead of a blank band.
+- Contact details and offices live in settings, not in section data (D-057). A phone number written down four times gets changed in three.
+
+**Eighteen pages**
+
+Every route from `03 §1` has its sections and its copy, written for this company (D-058). The forms render a frame that says they go live in Phase 8 rather than showing inputs that discard what is typed into them; the privacy and terms pages describe what this build actually does and are labelled on screen as pending legal review.
+
+Navigation moved out of the hand-written `nav-data` and into the menus fixture, resolved once on the server and handed to the chrome, so there is no second copy of the menu.
+
+**Verification**
+
+`pnpm verify` green. **170 unit tests**, **86 e2e** across chromium and mobile-webkit (2 skipped for documented WebKit link-tab-order behaviour), prettier clean.
+
+- **100% coverage of `src/sections/**/schema.ts`**, enforced in `vitest.config.mts` — proven by adding an unexercised schema file and watching the build refuse it
+- `/_styleguide/sections` renders all 27 types in all 50 variants from their own defaults, with **axe zero violations** and no overflow at 360 or 1280
+- fixture integrity is asserted, not reviewed: every section parses, every link resolves, every `anchor-nav` target exists on its own page, anchors are unique, and every `/img/...` path exists on disk — that last test was written after two pages were found pointing at a photograph deleted in the previous commit
+- the home page still passes everything Phase 1 earned: hero contrast measured on all three slides at 360 and 1280, nothing stuck hidden, axe clean
+
+**What is deliberately not done here:** nothing routes to the seventeen new pages yet. `[[...slug]]`, the templates, breadcrumbs, the blog and the real forms are Phase 3's first tasks, so until then only `/` renders and the menus link to paths that 404.
+
+**Outstanding from the client:** photographs to replace the 25 demo images, real logos for the 14 drawn marks, licence and certificate scans for the six document placeholders, real figures for everything marked "to confirm", video clips, the logo vector, the real office addresses, and legal review of the privacy and terms pages.
 
 <!-- Copy the block above for each phase as it starts -->

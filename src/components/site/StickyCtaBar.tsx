@@ -1,5 +1,5 @@
 import { ButtonLink } from "@/components/ui/Button";
-import { headerCtas } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
 
 /**
  * docs/03 section 2 — mobile-only sticky bar with the two submission CTAs.
@@ -7,18 +7,18 @@ import { headerCtas } from "@/components/site/nav-data";
  * A server component with no JS: visibility is CSS, and the page gets bottom
  * padding so the bar never covers the last line of content.
  */
-export function StickyCtaBar() {
+export function StickyCtaBar({ ctas }: { ctas: SiteNav["ctas"] }) {
   return (
     <div
       data-sticky-cta
       className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 backdrop-blur-[2px] lg:hidden"
     >
       <div className="flex items-center gap-2 px-4 py-3">
-        <ButtonLink href={headerCtas.primary.href} size="sm" block>
-          {headerCtas.primary.label}
+        <ButtonLink href={ctas.primary.href} size="sm" block>
+          {ctas.primary.label}
         </ButtonLink>
-        <ButtonLink href={headerCtas.secondary.href} variant="secondary" size="sm" block>
-          {headerCtas.secondary.label}
+        <ButtonLink href={ctas.secondary.href} variant="secondary" size="sm" block>
+          {ctas.secondary.label}
         </ButtonLink>
       </div>
     </div>

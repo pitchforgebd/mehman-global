@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { homeSections } from "@/content/fixtures/home";
@@ -129,6 +132,20 @@ describe("fixtures", () => {
     }
   });
 
+  it("every image path exists on disk", () => {
+    // A fixture pointing at a file nobody added renders an empty frame, and
+    // the page still passes every other check. This is the one that catches
+    // it — it already has: card-skilled.jpg was deleted while two pages still
+    // referenced it.
+    const missing = new Set<string>();
+
+    for (const path of collectImagePaths([...pages.map((page) => page.sections), menus])) {
+      if (!existsSync(join(process.cwd(), "public", path))) missing.add(path);
+    }
+
+    expect([...missing], `missing from public/: ${[...missing].join(", ")}`).toEqual([]);
+  });
+
   it("every anchor on a page is unique", () => {
     for (const page of pages) {
       const anchors = page.sections
@@ -226,4 +243,20 @@ function shapeOf(schema: unknown): Record<string, unknown> | null {
     current = next;
   }
   return null;
+}
+
+/** Every `/img/...` string anywhere in the given fixtures. */
+function collectImagePaths(value: unknown, found: Set<string> = new Set()): string[] {
+  if (typeof value === "string") {
+    if (value.startsWith("/img/")) found.add(value);
+    return [...found];
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectImagePaths(item, found));
+    return [...found];
+  }
+  if (value && typeof value === "object") {
+    Object.values(value).forEach((item) => collectImagePaths(item, found));
+  }
+  return [...found];
 }

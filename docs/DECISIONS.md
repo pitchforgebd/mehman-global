@@ -573,3 +573,41 @@ Date: 2026-11-24 · Phase: 1 · Status: correction
 D-045 says the header "sits transparent directly on the hero photograph and gains its paper background, blur and hairline once scrolled past it". The shipped header does not do that: it is `sticky top-0` with `bg-paper/95` at all times, and the hero begins below it. The inverse nav variants that would support it exist, but the shell was never switched.
 
 The mark-only logo, the collapsing utility strip, the animated submenu and the WCAG 2.5.3 fix in that entry are all real. The transparent-over-hero behaviour is not, and is not attempted here: making the header overlay the hero means taking it out of flow for every page, which needs its own pass rather than being slipped into this one.
+
+## D-055 — One card grid, five variants, instead of three section types
+Date: 2026-11-25 · Phase: 2 · Status: accepted · Supersedes part of D-034
+Context: Phase 1 shipped `card-grid`, `image-card-grid` and `industry-grid`, plus a `hero` that was not the catalogue's `page-hero`. The catalogue in `04 §3` has one `card-grid` with five variants, and it is right: the three were the same card with a different lid.
+Decision: folded into the catalogue's shapes — `hero` → `page-hero` (default / with-image / compact), `image-card-grid` → `card-grid` variant `image`, `industry-grid` → `card-grid` variant `compact`.
+
+The cost of the Phase 1 version was not the duplication. It was that each copy needed its own schema, its own field descriptors in Phase 7, its own editor screen, and its own contrast check — and an editor would have had to know which of three "grid" sections to pick.
+Consequences: 27 types, as specified. The owner approved the rework before it started, because it meant rebuilding the home page fixture that had just been signed off. All 78 e2e tests passed afterwards unchanged, which is the evidence the design survived the move.
+
+## D-056 — The registry does not hold the render component
+Date: 2026-11-25 · Phase: 2 · Status: accepted
+Context: `04 §1` sketches a registry holding `schema`, `fields`, `defaults`, `Render` and `variants`, so that adding a section type is one folder and one registry line.
+Decision: everything except `Render`. Rendering goes through `SectionRenderer`'s exhaustive `switch` on the discriminated union.
+
+The reason is type safety, and it is not theoretical. A `Render` field in a `Record<SectionType, …>` has to be typed loosely enough to accept 27 different `data` shapes, which erases the check that makes a missing case a **compile error**. With the switch, adding a type to the union without handling it fails the build; with a registry of components, it renders nothing and nobody finds out until a page is blank.
+Consequences: adding a section type is one folder, one registry line and one switch case. The registry still drives everything that does not render: the picker, the editor, and `/_styleguide/sections`.
+
+## D-057 — Contact details and offices live in settings, not in sections
+Date: 2026-11-25 · Phase: 2 · Status: accepted
+Context: the Phase 1 contact panel carried its own `phone`, `email` and `hours`, and the map carried its own address. Both are on the home page, both are in the footer, and the Dhaka address is also in the header strip.
+Decision: offices and contact details are settings. `contact-panel` chooses which form to show; `map-embed` points at an `officeId`; `offices` chooses which offices to list. None of them repeat an address.
+
+A phone number written down four times is a phone number that will be changed in three places.
+Consequences: `offices` and `map-embed` read through the section context rather than their own data, which is also why sections take a context at all.
+
+## D-058 — Eighteen pages of placeholder copy, written rather than stubbed
+Date: 2026-11-25 · Phase: 2 → 3 · Status: accepted
+Context: `14` asks Phase 2 for fixtures covering **all pages in `03 §3`**. The owner chose full copy over structural stubs, so that Phase 3 produces a site the client can be shown rather than a wireframe.
+Decision: every page from `03 §1` has its sections and its copy, written for this company. The identity is real (licence RL-2337, BAIRA); every invented fact is marked.
+
+Two things are deliberately not finished here:
+
+- **The forms.** `form-embed` renders the frame and says the form is built in Phase 3 and accepts submissions in Phase 8. Showing inputs that silently discard what someone types would be worse than saying so.
+- **Privacy policy and terms.** Written to describe what this build actually does — no tracking cookies, map and YouTube loaded only where used, no fee charged to candidates — and labelled on screen as pending legal review. They are required for form consent and for SEO trust, and they are not legal advice.
+
+Consequences: the pages exist in the content source and are validated, but nothing routes to them yet — `[[...slug]]` and the templates are Phase 3's first task. Until then only `/` renders, and the menus link to paths that 404.
+
+The fixtures are now guarded by tests rather than by review: every section parses, every stored link resolves, every `anchor-nav` target exists on its own page, anchors are unique, and **every `/img/...` path exists on disk**. That last one was written after two pages were found pointing at a photograph deleted in the previous commit; it fails when the file is moved away and passes when it is put back.
