@@ -132,6 +132,22 @@ test.describe("public routes", () => {
     expect(scripts.includes("useFieldArray") || scripts.includes("_formState")).toBe(false);
   });
 
+  test("a page never ends in two calls to action", async ({ page }) => {
+    const footerCta = page.locator("footer [data-footer-cta]");
+
+    // Ends in its own band, so the footer's is hidden.
+    for (const route of ["/about-us", "/blog/what-a-demand-letter-should-say"]) {
+      await page.goto(route);
+      await expect(footerCta, route).toBeHidden();
+    }
+
+    // Ends in something else, including a page with a band further up.
+    for (const route of ["/", "/overseas-recruitment", "/construction-manpower-solutions"]) {
+      await page.goto(route);
+      await expect(footerCta, route).toBeVisible();
+    }
+  });
+
   test("an unknown path answers 404", async ({ page }) => {
     // Warmed first: the very first render of the 404 route in a process still
     // streams, so it answers 200 once per deploy (see src/proxy.ts).

@@ -57,22 +57,22 @@ Rules:
 Phases 1–3 build the entire public site **before** the database exists. To avoid a rewrite later:
 
 ```ts
-// src/content/contract.ts (simplified)
+// src/content/contract.ts (simplified). ReadOptions is { version, preview? };
+// every read takes it, so cache keys change on publish.
 export interface ContentSource {
-  getSettings(): Promise<PublicSettings>;
-  getMenus(): Promise<PublicMenus>;
-  getPageByPath(
-    path: string,
-    opts: { version: number; preview?: boolean },
-  ): Promise<PublicPage | null>;
-  listPosts(q: PostQuery): Promise<Paginated<PostSummary>>;
-  getPostBySlug(
-    slug: string,
-    opts: { version: number; preview?: boolean },
-  ): Promise<PublicPost | null>;
-  listServices(): Promise<ServiceLink[]>; // for menus, related-services, footer
-  listSitemapEntries(): Promise<SitemapEntry[]>;
-  // every read method also receives { version } so cache keys change on publish
+  getSettings(opts: ReadOptions): Promise<PublicSettings>;
+  getMenus(opts: ReadOptions): Promise<PublicMenus>;
+  getPageByPath(path: string, opts: ReadOptions): Promise<PublicPage | null>;
+  listPosts(query: PostQuery, opts: ReadOptions): Promise<Paginated<PostSummary>>;
+  getPostBySlug(slug: string, opts: ReadOptions): Promise<PublicPost | null>;
+  listServices(opts: ReadOptions): Promise<ServiceLink[]>; // menus, related-services, footer
+  listCategories(opts: ReadOptions): Promise<Category[]>; // blog category routes and filters
+  listSitemapEntries(opts: ReadOptions): Promise<SitemapEntry[]>;
+  // Phase 3 added these two. Breadcrumbs walk stored parent ids rather than
+  // splitting the URL, because the public URLs are flat (03 section 1) — the
+  // trail cannot be recovered from the path.
+  getBreadcrumbs(pageId: string, opts: ReadOptions): Promise<Crumb[]>;
+  getLinkIndex(opts: ReadOptions): Promise<LinkIndex>; // resolves stored ids to paths
 }
 ```
 

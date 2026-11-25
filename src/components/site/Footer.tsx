@@ -46,7 +46,13 @@ export async function Footer({ nav }: { nav: SiteNav }) {
   return (
     <footer data-theme="inverse" className="bg-brand-band text-paper">
       <Container className="py-16 md:py-20">
-        <div className="mb-14 flex flex-col gap-6 border-b border-paper/15 pb-12 lg:flex-row lg:items-center lg:justify-between">
+        {/* Hidden by globals.css when the page already ends in its own call to
+            action: two dark bands asking the same thing, one after the other,
+            is what the owner had removed from the home page. */}
+        <div
+          data-footer-cta
+          className="mb-14 flex flex-col gap-6 border-b border-paper/15 pb-12 lg:flex-row lg:items-center lg:justify-between"
+        >
           <div className="flex flex-col gap-2">
             <h2 className="max-w-[22ch] text-2xl font-semibold text-balance text-paper">
               Have a requirement to fill?

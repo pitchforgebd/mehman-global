@@ -50,6 +50,7 @@ export function CtaBandSection({ section, ctx, headingId }: SectionProps<"cta-ba
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
+      <span data-closing-cta hidden />
       <Reveal>
         {variant === "split" && data.media ? (
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">

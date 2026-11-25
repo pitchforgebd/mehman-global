@@ -61,3 +61,34 @@ for (const shot of HOME_SHOTS) {
     await page.screenshot({ path: `docs/screenshots/${shot.name}.png`, fullPage: true });
   });
 }
+
+/** Phase 3: one page of each kind, for the owner's review. */
+const PAGE_SHOTS = [
+  { name: "about", path: "/about-us" },
+  { name: "service", path: "/overseas-recruitment" },
+  { name: "gallery", path: "/gallery" },
+  { name: "documents", path: "/legal-documents" },
+  { name: "contact", path: "/contact-us" },
+  { name: "job-order", path: "/job-order-form" },
+  { name: "blog", path: "/blog" },
+  { name: "post", path: "/blog/what-a-demand-letter-should-say" },
+] as const;
+
+for (const shot of PAGE_SHOTS) {
+  for (const [size, width, height] of [
+    ["desktop", 1280, 900],
+    ["mobile", 390, 844],
+  ] as const) {
+    test(`capture ${shot.name}-${size}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(shot.path);
+      await loadEverything(page);
+      await page.waitForTimeout(1500);
+      await page.screenshot({
+        path: `docs/screenshots/${shot.name}-${size}.jpg`,
+        quality: 70,
+        fullPage: true,
+      });
+    });
+  }
+}

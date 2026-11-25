@@ -7,7 +7,8 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 0 — Foundation & walking skeleton | ✅ Done (host deploy deferred by owner — see D-019) | 2026-11-23 | 2026-11-23 | Owner, 2026-11-23 |
 | 1 — Design system & UI foundation | 🟦 In review | 2026-11-23 | 2026-11-24 | |
 | 2 — Section library & content contract | 🟦 In review | 2026-11-25 | 2026-11-25 | |
-| 3 — Public pages (frontend complete) | ⬜ | | | |
+| 3 — Public pages (frontend complete) | 🟦 In review | 2026-11-25 | 2026-11-26 | |
+| 3.5 — Design pass | 🟨 In progress | 2026-11-26 | | |
 | 4 — Database, data layer & seed | ⬜ | | | |
 | 5 — Auth, RBAC & security core | ⬜ | | | |
 | 6 — Admin shell, dashboard, users & media | ⬜ | | | |
@@ -329,5 +330,47 @@ Navigation moved out of the hand-written `nav-data` and into the menus fixture, 
 **What is deliberately not done here:** nothing routes to the seventeen new pages yet. `[[...slug]]`, the templates, breadcrumbs, the blog and the real forms are Phase 3's first tasks, so until then only `/` renders and the menus link to paths that 404.
 
 **Outstanding from the client:** photographs to replace the 25 demo images, real logos for the 14 drawn marks, licence and certificate scans for the six document placeholders, real figures for everything marked "to confirm", video clips, the logo vector, the real office addresses, and legal review of the privacy and terms pages.
+
+### Phase 3 — Public pages (frontend complete)
+
+**Goal (`14`):** every page in `03 §1` reachable and rendering from the content contract, with SEO, the blog and the six forms — the last phase before the backend.
+
+**Five commits:** routes and templates · SEO and structured data · blog · forms and popups · form completion and the bundle fix.
+
+**Routing.** One `[[...slug]]` resolver replaced the hand-written home route, so eighteen pages share one code path; `src/app/(site)/page.tsx` was deleted rather than left as a second way to render `/`. Templates decide chrome only — `standard` adds breadcrumbs, `service` adds an automatic "other services" rail when the page has not placed one, `form` is bare, `home` has no breadcrumb. Breadcrumbs walk stored `parentId` values, because the public URLs are flat and the trail cannot be recovered from a path.
+
+**SEO.** Typed JSON-LD builders per `08 §A4`, emitted as one `@graph` per page with `@id` cross-references: `Organization`/`EmploymentAgency` and `WebSite` everywhere, `BreadcrumbList` off the home page, `Service`, `FAQPage`, `ContactPage` + a `LocalBusiness` per office, `AboutPage`, `BlogPosting`. **No `Review` markup anywhere** — all 26 sitemap URLs were checked for it, and for exactly one JSON-LD block each. `metadataBase` was missing, so every canonical and OG URL was being emitted relative; it is set now.
+
+**Forms.** One zod schema per form in `src/forms/schemas.ts`, shared by the browser today and by Phase 8's Server Actions later. Submission is a stub **and says so on screen** — a form that looks like it sent and did not is worse than one that admits it. The Job Order form is five steps with repeatable rows, a live total, per-step validation and a `sessionStorage` draft that never holds files.
+
+**Six bugs worth recording, all found by measurement rather than by looking:**
+
+- **330 KB on every route.** `form-embed` imported the CV form statically, so react-hook-form shipped with `/privacy-policy`. Routing it through a `next/dynamic` loader dropped first-load JS to **285.7 KB**.
+- **zod in every bundle.** `popupProps` sat in `nav-data.ts` beside the link schema, which pulled zod into every client bundle — 316 KB before it moved to its own file. Both leaks now have an e2e guard that was proven to fail by pointing it at a page that does have a form.
+- **The popups never opened.** `PopupHost` listened in the bubble phase, after Next's `<Link>` had already preventDefaulted the click. It listens on `window` in the capture phase now.
+- **Job order step 2 was impassable.** `z.enum(...).optional()` rejects `""`, which is exactly what an untouched `<select>` submits, so the only person it blocked was the one who skipped the optional field.
+- **The form submitted mid-click on Continue.** React reused one DOM node for both buttons and flipped `type` to `submit` between the mousedown and the click. Distinct `key`s fixed it.
+- **Pre-hydration submits leaked PII into the URL.** Without scripts the form submitted natively as `GET`, putting a name and email in the address bar. Submit buttons ship `disabled` and enable on hydration; an e2e case with JavaScript off holds it.
+
+**Measured, not claimed**
+
+| Page (Lighthouse mobile, median of 3 clean runs, installed Chrome) | Perf | A11y | Best practices | SEO |
+|---|---|---|---|---|
+| Home | **64** | 100 | 100 | 69 |
+| Overseas recruitment | **86** | 100 | 100 | 69 |
+| Blog post | **85** | 100 | 100 | 69 |
+| Contact | **97** | 100 | 100 | 66 |
+
+**The ≥ 95 acceptance criterion is not met on three of the four pages.** R2 in the approved plan said the number would be reported rather than the test tuned, so: home is 31 points short. Its LCP is **7.7 s** with FCP at 1.1 s — the gap is 490 ms of element render delay plus **571 KiB of oversized photographs** that Lighthouse reports as recoverable. TBT is 475 ms on home against 103 ms on contact, which is the hero carousel and the sections below it hydrating. The only non-performance audit failing anywhere is `is-crawlable`, and it is correct: robots is staging-noindex until Phase 11.
+
+This is a photography and JS problem, not a structural one, and the fix is image variants (Phase 4's media library) plus fewer hydrated islands above the fold. Phase 3.5 touches both and re-measures.
+
+**Other numbers:** first-load JS **285.7 KB** gzipped on page routes, 277.1 KB on blog. **254 unit tests, 236 e2e** (2 skipped for documented WebKit link-tab-order behaviour) across chromium and mobile-webkit, prettier clean, `pnpm verify` green.
+
+**Verification:** every route visited by a test rather than by hand — 200, exactly one `h1`, no console errors, **axe clean on all eighteen pages plus the three blog routes**, no overflow at 360 / 768 / 1280 / 1536, no link pointing at `#`. Popups open by link and by hash, trap focus and return it. The Job Order form refuses to advance past an invalid step, totals its rows, keeps its data across a reload and keeps files out of the draft.
+
+**What this phase did not do:** make the site look good. The owner's review of the finished pages was that the design is ugly and reads as AI-made, which is what Phase 3.5 addresses.
+
+**Outstanding from the client:** unchanged — photographs for the 25 demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the real office addresses, and legal review of the privacy and terms pages.
 
 <!-- Copy the block above for each phase as it starts -->

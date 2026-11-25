@@ -611,3 +611,38 @@ Two things are deliberately not finished here:
 Consequences: the pages exist in the content source and are validated, but nothing routes to them yet — `[[...slug]]` and the templates are Phase 3's first task. Until then only `/` renders, and the menus link to paths that 404.
 
 The fixtures are now guarded by tests rather than by review: every section parses, every stored link resolves, every `anchor-nav` target exists on its own page, anchors are unique, and **every `/img/...` path exists on disk**. That last one was written after two pages were found pointing at a photograph deleted in the previous commit; it fails when the file is moved away and passes when it is put back.
+
+## D-059 — A soft 404 through the proxy, because a streamed page cannot change its status
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: `[[...slug]]` calls `notFound()` for an unknown path, but under Cache Components the shell has already begun streaming by then, so the response is committed as 200 and the 404 markup arrives inside it. A page that renders "not found" with a 200 is indexed as a real page.
+Decision: `src/proxy.ts` rewrites unknown paths to an internal route that answers with a real 404 status.
+Consequences: the very first render of that route in a fresh process still streams, so it answers 200 once per deploy — the e2e case warms it first and says why in a comment. Every subsequent request is a true 404.
+
+## D-060 — Form code is loaded dynamically, and a test guards the bundle
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: `SectionRenderer` imports all 27 render components statically, which is what makes an unhandled section type a compile error (D-056). It also means any module a render imports lands in every page's bundle. `form-embed` imported the candidate CV form directly, so react-hook-form shipped with the privacy policy — 330 KB on every route.
+Decision: forms are reached through `next/dynamic` loaders (`PanelFormLoader`, `JobOrderFormLoader`). `popupProps` moved out of `nav-data.ts` for the same reason: it sat beside the link schema and dragged zod into every client bundle.
+Consequences: first-load JS **330 → 285.7 KB**. Both leaks are now held by an e2e test that reads every script a form-free page requests and fails on `ZodError` or react-hook-form internals. It was proven by pointing it at `/contact-us` and watching it fail before being restored.
+
+## D-061 — `metadataBase` is set, so canonical and OG URLs are absolute
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: `alternates.canonical` and the OG tags were emitting relative paths. A relative `og:url` is ignored by most crawlers and a relative canonical is a weaker signal than none.
+Decision: `metadataBase: new URL(env.APP_URL)` in the root layout. An e2e case asserts the canonical and `og:url` are absolute.
+Consequences: `APP_URL` now affects SEO output, not just links, so it has to be right per environment — it is already validated in `src/env.ts` and listed in `HOST-CHECKLIST`.
+
+## D-062 — A page never ends in two calls to action
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: the footer opens with "Have a requirement to fill?". Pages that end in their own CTA band showed two dark bands asking the same thing, one directly above the other — which is what the owner had already had removed from the home page.
+Decision: a closing CTA marks itself with `data-closing-cta`, and one CSS rule hides the footer's block when the page's last section carries it. CSS rather than a prop, because the footer lives in the layout and cannot know which page it is under; where `:has()` is unsupported both simply show.
+Consequences: an e2e case checks both directions — hidden on `/about-us` and a blog post, visible on `/` and on a page whose CTA band sits further up.
+
+## D-063 — An untouched `<select>` submits `""`, so optional choices accept it
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: `z.enum([...]).optional()` on the job order's optional dropdowns rejected the empty string, so the form refused to advance for exactly the person who skipped an optional field.
+Decision: `optionalChoice()` in `src/forms/schemas.ts` — `z.union([z.enum(values), z.literal("")]).optional()`. Numbers avoid `z.coerce` for a related reason: coercion makes a schema's input and output types diverge, which breaks `useForm`'s resolver typing, so quantity registers with `valueAsNumber` instead.
+Consequences: Phase 8's Server Actions parse the same schemas, so an empty string has to be normalised to `undefined` on the server before it reaches storage.
+
+## D-064 — Review screenshots are JPEG
+Date: 2026-11-26 · Phase: 3 · Status: accepted
+Context: sixteen full-page PNG captures of pages this tall were about 20 MB per round, committed to the repository every time the design changes.
+Decision: `quality: 70` JPEG. They are for review, not for pixel comparison.

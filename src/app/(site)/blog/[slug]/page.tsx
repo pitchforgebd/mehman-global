@@ -152,6 +152,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
       ) : null}
 
       <Section theme="inverse" spacing="default" labelledBy="post-cta">
+        <span data-closing-cta hidden />
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-3">
             <h2 id="post-cta" className="max-w-[20ch] text-h2 text-balance">

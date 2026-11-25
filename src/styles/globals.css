@@ -225,6 +225,13 @@
   }
 }
 
+/* The footer opens with a call to action. When the page's last section is one
+   already, the footer's stands down. CSS because the footer lives in the layout
+   and cannot know which page it is under; where :has() is missing both show. */
+body:has(main > section:last-of-type [data-closing-cta]) [data-footer-cta] {
+  display: none;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
