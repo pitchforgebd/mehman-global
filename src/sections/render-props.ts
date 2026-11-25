@@ -16,7 +16,7 @@ export type SectionProps<T extends SectionType> = {
 
 type Enveloped = {
   theme: "default" | "muted" | "inverse";
-  spacing: "default" | "compact" | "none-top" | "none-bottom" | "none";
+  spacing: "spacious" | "default" | "compact" | "none-top" | "none-bottom" | "none";
   anchor?: string | undefined;
   backgroundImage?: string | undefined;
 };

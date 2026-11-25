@@ -25,7 +25,7 @@ const LIGHTBOX_ITEMS = [
     src:
       "data:image/svg+xml;utf8," +
       encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#f1ede5"/><text x="600" y="400" font-family="monospace" font-size="28" fill="#646c77" text-anchor="middle">Photo: trade test, welding bay</text></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#f1ede5"/><text x="600" y="400" font-family="monospace" font-size="28" fill="#5f676c" text-anchor="middle">Photo: trade test, welding bay</text></svg>',
       ),
     alt: "Placeholder for a photograph of a welding trade test",
     caption: "Trade test, welding bay — Dhaka assessment centre",
@@ -34,7 +34,7 @@ const LIGHTBOX_ITEMS = [
     src:
       "data:image/svg+xml;utf8," +
       encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#e8e2d7"/><text x="600" y="400" font-family="monospace" font-size="28" fill="#646c77" text-anchor="middle">Photo: pre-departure briefing</text></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#e8e2d7"/><text x="600" y="400" font-family="monospace" font-size="28" fill="#5f676c" text-anchor="middle">Photo: pre-departure briefing</text></svg>',
       ),
     alt: "Placeholder for a photograph of a pre-departure briefing",
     caption: "Pre-departure briefing — batch bound for Riyadh",

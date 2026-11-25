@@ -17,7 +17,14 @@ export const headingSchema = z.object({
 export type HeadingData = z.infer<typeof headingSchema>;
 
 export const SECTION_THEMES = ["default", "muted", "inverse"] as const;
-export const SECTION_SPACINGS = ["default", "compact", "none-top", "none-bottom", "none"] as const;
+export const SECTION_SPACINGS = [
+  "spacious",
+  "default",
+  "compact",
+  "none-top",
+  "none-bottom",
+  "none",
+] as const;
 
 export const envelopeSchema = z.object({
   heading: headingSchema.optional(),

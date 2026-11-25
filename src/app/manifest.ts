@@ -16,7 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: settings.seo.defaultDescription,
     start_url: "/",
     display: "browser",
-    background_color: "#f8fbf9",
+    background_color: "#fcfcfb",
     theme_color: "#07442a",
   };
 }

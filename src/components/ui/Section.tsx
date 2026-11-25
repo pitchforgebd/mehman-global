@@ -19,11 +19,18 @@ const section = variants({
       muted: "bg-paper-2 text-ink",
       inverse: "bg-brand-band text-paper",
     },
+    /**
+     * Four steps, not one. Every section on the site used to be `default`,
+     * which gave a 12,000px page the rhythm of a metronome — the reader has no
+     * way to tell a moment from a list. `spacious` is for the one or two
+     * sections a page is actually about; `compact` is for strips and rails.
+     */
     spacing: {
-      default: "py-20 md:py-28",
-      compact: "py-12 md:py-16",
-      "none-top": "pb-20 md:pb-28",
-      "none-bottom": "pt-20 md:pt-28",
+      spacious: "py-24 md:py-36",
+      default: "py-16 md:py-24",
+      compact: "py-10 md:py-14",
+      "none-top": "pb-16 md:pb-24",
+      "none-bottom": "pt-16 md:pt-24",
       none: "",
     },
   },
@@ -31,7 +38,8 @@ const section = variants({
 });
 
 export type SectionTheme = "default" | "muted" | "inverse";
-export type SectionSpacing = "default" | "compact" | "none-top" | "none-bottom" | "none";
+export type SectionSpacing =
+  "spacious" | "default" | "compact" | "none-top" | "none-bottom" | "none";
 
 export function Section({
   children,

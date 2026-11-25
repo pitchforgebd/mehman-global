@@ -101,20 +101,23 @@ describe("body and meta text on both paper tones", () => {
   });
 
   it.each(surfaces)("ink-2 is readable on %s", (_name, surface) => {
-    expect(meetsContrast("#4a5159", surface)).toBe(true);
+    expect(meetsContrast("#495056", surface)).toBe(true);
   });
 
-  // ink-3 is the tight one: docs/09 originally specified #6b7480, which is
-  // 4.46:1 on paper and fails. It was corrected to #646c77 (D-020).
+  // ink-3 is the tight one, and it has been the tight one through three
+  // palettes: docs/09 originally specified #6b7480, which is 4.46:1 on paper
+  // and fails (D-020). On the neutral paper of D-066 it sits at 5.17:1 against
+  // paper-2, the darker of the two surfaces, which is the figure to watch if
+  // the muted surface is ever darkened again.
   it.each(surfaces)("ink-3 is readable on %s", (_name, surface) => {
-    expect(meetsContrast("#646c77", surface)).toBe(true);
+    expect(meetsContrast("#5f676c", surface)).toBe(true);
   });
 });
 
 describe("brand text on each light surface it lands on", () => {
-  // On the previous beige palette plain brand was 4.46:1 on the muted surface
-  // and failed. The green-tinted surfaces are lighter, so it now clears at
-  // 4.75:1 — but brand-deep remains the convention for text, because the extra
+  // On the beige palette plain brand was 4.46:1 on the muted surface and
+  // failed. It clears on the neutral surfaces at 5.08:1 on paper and 4.68:1 on
+  // paper-2 — but brand-deep remains the convention for text, because that
   // margin is what stops the next palette nudge from breaking AA again.
   it("plain brand now clears AA on both light surfaces", () => {
     expect(meetsContrast("#0a7d43", PAPER)).toBe(true);

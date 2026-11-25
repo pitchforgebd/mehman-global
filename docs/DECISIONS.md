@@ -646,3 +646,25 @@ Consequences: Phase 8's Server Actions parse the same schemas, so an empty strin
 Date: 2026-11-26 · Phase: 3 · Status: accepted
 Context: sixteen full-page PNG captures of pages this tall were about 20 MB per round, committed to the repository every time the design changes.
 Decision: `quality: 70` JPEG. They are for review, not for pixel comparison.
+
+## D-065 — IBM Plex Sans replaces Inter
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes D-033
+Context: the owner's review of the finished public site was that it looks ugly and reads as AI-made — "modern design hobe, professional, but AI vibe jeno na thake". Inter is the default typeface of nearly every AI-generated site on the web, and nothing else on the page was loud enough to overcome that.
+Decision: IBM Plex Sans 400/500/600 for the interface and headlines, with the IBM Plex Mono already carrying route codes and licence numbers. One type system, drawn for technical documents, which is what a company whose product is documents should be set in.
+
+D-033 chose Inter after rejecting Archivo as too editorial, and asked for something corporate. Plex is corporate. The difference is that it is somebody's choice rather than the absence of one.
+Consequences: Plex Sans is not variable on Google Fonts, so three static weights ship instead of one variable file. The display sizes grew and the tracking loosened (Inter needs -0.025em at display size; Plex closes up at that value), so the scale was retuned in the same commit. Hero contrast is measured from rendered pixels, so the new face is checked by the existing test rather than assumed.
+
+## D-066 — The neutrals stop being green
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes part of D-037
+Context: D-037 tinted every neutral toward the logo green "so the page belongs to the logo". With the deep green band used seven times down the home page, the result was that the background, the muted sections, the cards and the hairlines were all slightly green too — so the band stopped reading as an event, and the owner's description was that everything is green and flat.
+Decision: near-neutral paper `#fcfcfb`, muted step `#f1f3f1`, ink `#14181a`, hairline `#e3e6e4`. The brand greens are untouched: they come off the client's licence badge. The band is now the only green surface on a light page.
+
+Beige is not the alternative. That was the pre-D-037 palette and the owner rejected it as classic; this is cool-neutral, which is why white cards sit on it cleanly.
+Consequences: every pairing was re-measured before the values were chosen — ink 17.40:1 on paper, ink-3 5.17:1 on the tighter surface, plain brand 4.68:1 on paper-2. `tests/unit/contrast.test.ts` carries the new figures and still fails the build on a pairing that breaks AA. The six placeholder certificate SVGs were retinted to match, or the documents page would have shown green paper against neutral paper.
+
+## D-067 — Four spacing steps instead of one
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: every section on the site rendered at `py-20 md:py-28`. On a page 12,000 px long that is a metronome — there is no way to tell a section the page is about from a list of links.
+Decision: `spacious` (`py-24 md:py-36`) for the one or two moments on a page, `default` (`py-16 md:py-24`), `compact` (`py-10 md:py-14`) for strips and rails, plus the existing `none-*` steps. `default` is tighter than the old default, so a page with the same sections is shorter.
+Consequences: `SECTION_SPACINGS` gains a value, so the editor's spacing picker in Phase 7 shows four choices. An editor can now make a page shapeless by setting everything to `spacious`, which is a trade the alternative — hard-coding rhythm per section type — does not avoid either.

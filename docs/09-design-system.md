@@ -35,13 +35,13 @@ Brand colours are editable in Settings → Branding (primary + accent only, cont
 
 ```css
 @theme {
-  /* neutrals, tinted toward the logo green (D-037) */
-  --color-paper:   #f8fbf9;  /* page background — ink 16.05:1 */
-  --color-paper-2: #eff6f1;  /* soft green, muted sections — ink-3 5.08:1 */
-  --color-ink:     #16201a;  /* primary text */
-  --color-ink-2:   #475249;  /* secondary — 7.84:1 */
-  --color-ink-3:   #5f6b62;  /* meta, captions — 5.35:1 */
-  --color-rule:    #d9e6dd;  /* hairlines, never text */
+  /* neutrals — near-neutral, not tinted toward the brand (D-066) */
+  --color-paper:   #fcfcfb;  /* page background — ink 17.40:1 */
+  --color-paper-2: #f1f3f1;  /* the muted step — ink 16.02:1 */
+  --color-ink:     #14181a;  /* primary text */
+  --color-ink-2:   #495056;  /* secondary — 7.97:1 / 7.34:1 */
+  --color-ink-3:   #5f676c;  /* meta, captions — 5.61:1 / 5.17:1 */
+  --color-rule:    #e3e6e4;  /* hairlines, never text */
 
   /* brand — one value per surface, each measured (D-020, D-036, D-039) */
   --color-brand-band:    #07442a;  /* full-colour sections and footer; white 11.23:1 */
@@ -80,22 +80,24 @@ Brand colours are editable in Settings → Branding (primary + accent only, cont
 }
 ```
 
+**The neutrals carry no brand colour (D-066).** They were tinted green (D-037); with the deep band used seven times down the home page, the result was a page where everything was slightly green and the band read as nothing in particular. The band is now the only green surface, which is what makes it mean something. Beige is not the alternative — that was the pre-D-037 palette and it read as classic.
+
 **A brand colour is not one value — it is one per surface.** `brand-deep` on light, `brand-on-band` on the band, `brand`/`brand-bright` for fills and graphics. The logo green is only 3.45:1 against the band, so it cannot carry text on its own brand colour. Every pairing is asserted in `tests/unit/contrast.test.ts`.
 
 Every pairing above is asserted in `tests/unit/contrast.test.ts`, so a token edit
 that breaks WCAG AA fails the build. Brand colours stay editable in Settings →
 Branding and are validated with the same `src/lib/contrast.ts` helpers.
 
-Fonts locked in Phase 1 and revised after review (D-033): **Inter** + **IBM Plex Mono** 500, both via `next/font/google` with `display: "swap"`. Weights stop at 600 — `unslop` bans 700–900 headings and says hierarchy comes from size and colour. (Noted from the Archivo attempt, still true: `next/font` rejects `axes` alongside an explicit `weight` list.)
+Fonts: **IBM Plex Sans** 400/500/600 + **IBM Plex Mono** 500, both via `next/font/google` with `display: "swap"` (D-065, superseding the Inter choice in D-033). One type system, drawn for technical documents, which is what the Manifest direction is about. Inter was the default face of every AI-generated site on the web and the finished pages read that way; Plex is still corporate — what D-033 asked for when it rejected Archivo — but it is a choice rather than a default. Weights stop at 600: `unslop` bans 700–900 headings and hierarchy comes from size and colour. (Plex Sans is not variable on Google Fonts, so the weights are listed. Noted from the Archivo attempt, still true: `next/font` rejects `axes` alongside an explicit `weight` list.)
 
 ### Type scale (fluid, `clamp`)
 
 | Token | Use | Size |
 |---|---|---|
-| `display-xl` | Home hero | clamp(2.5rem, 5vw, 4.25rem), Inter 600, tracking -0.025em, line-height 1.05 |
-| `display-lg` | Page hero | clamp(2rem, 3.6vw, 3rem), Inter 600, tracking -0.02em |
-| `h2` | Section titles | clamp(1.5rem, 2.4vw, 2.125rem), Inter 600, tracking -0.015em |
-| `h3` | Cards, steps | 1.25rem–1.5rem |
+| `display-xl` | Home hero | clamp(2.75rem, 5.2vw, 4.5rem), 600, tracking -0.02em, line-height 1.04 |
+| `display-lg` | Page hero | clamp(2.125rem, 3.8vw, 3.25rem), 600, tracking -0.016em |
+| `h2` | Section titles | clamp(1.5rem, 2.2vw, 2rem), 600, tracking -0.01em |
+| `h3` | Cards, steps | clamp(1.1875rem, 1.5vw, 1.375rem), 500 |
 | `body-lg` | Intros | 1.125rem / 1.65 |
 | `body` | Default | 1rem / 1.6 |
 | `label` | Eyebrows, interface labels | 0.75rem mono, **sentence case**, tracking 0.04em (D-029) |
@@ -105,7 +107,7 @@ Max text measure 68ch.
 
 ### Spacing & grid
 
-- 4 px base; section vertical rhythm: `py-20 md:py-28` default, `py-12` compact.
+- 4 px base. Section vertical rhythm has four steps, because one step for every section gives a long page the rhythm of a metronome: `spacious` (`py-24 md:py-36`) for the one or two sections a page is about, `default` (`py-16 md:py-24`), `compact` (`py-10 md:py-14`) for strips and rails, and the `none-*` variants where two sections meet.
 - Container: max 1280 px, 12-column grid, gutters 24 px (16 px mobile).
 - Breakpoints: 360 (min supported), 640, 768, 1024, 1280, 1536.
 

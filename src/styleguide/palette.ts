@@ -15,16 +15,20 @@ export type Swatch = {
   againstLabel?: string;
 };
 
-export const PAPER = "#f8fbf9";
-export const PAPER_2 = "#eff6f1";
-export const INK = "#16201a";
+export const PAPER = "#fcfcfb";
+export const PAPER_2 = "#f1f3f1";
+export const INK = "#14181a";
 /** The deep green section band: hero, corridors, CTA bands, footer. */
 export const BAND = "#07442a";
 export const WHITE = "#ffffff";
 
 export const PALETTE: Swatch[] = [
-  { token: "paper", value: PAPER, note: "Page background, tinted toward the logo green" },
-  { token: "paper-2", value: PAPER_2, note: "Soft green, muted sections" },
+  {
+    token: "paper",
+    value: PAPER,
+    note: "Page background. Near-neutral, so the band is the only green surface",
+  },
+  { token: "paper-2", value: PAPER_2, note: "The muted step" },
   {
     token: "ink",
     value: INK,
@@ -34,19 +38,19 @@ export const PALETTE: Swatch[] = [
   },
   {
     token: "ink-2",
-    value: "#475249",
+    value: "#495056",
     note: "Secondary text",
     against: PAPER,
     againstLabel: "paper",
   },
   {
     token: "ink-3",
-    value: "#5f6b62",
+    value: "#5f676c",
     note: "Meta and captions. Checked against the darker paper tone, the tighter of the two.",
     against: PAPER_2,
     againstLabel: "paper-2",
   },
-  { token: "rule", value: "#d9e6dd", note: "Hairlines only, never text" },
+  { token: "rule", value: "#e3e6e4", note: "Hairlines only, never text" },
   {
     token: "brand-band",
     value: BAND,

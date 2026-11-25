@@ -12,16 +12,22 @@
    token edit that breaks WCAG AA fails the build rather than shipping.
    ─────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* ── neutrals, tinted toward the logo green (D-037) ──────────────────
-     The base was warm beige, which read as classic and had nothing to do with
-     the brand. Everything now carries a slight green cast so the page belongs
-     to the logo without any section shouting. */
-  --color-paper: #f8fbf9; /* page background */
-  --color-paper-2: #eff6f1; /* soft green, muted sections */
-  --color-ink: #16201a; /* primary text — 16.05:1 on paper */
-  --color-ink-2: #475249; /* secondary text — 7.84:1 */
-  --color-ink-3: #5f6b62; /* meta and captions — 5.35:1 / 5.08:1 */
-  --color-rule: #d9e6dd; /* hairlines, never text */
+  /* ── neutrals (D-066) ────────────────────────────────────────────────
+     Near-neutral, and deliberately so. These were tinted toward the logo green
+     (D-037), which meant the page background, the muted sections, the cards and
+     the hairlines were all slightly green — and the deep green band, used seven
+     times down the home page, stopped reading as an event because everything
+     around it was already green.
+
+     Not beige either: that was the pre-D-037 palette and it read as classic.
+     This is a cool-neutral paper, so white cards sit on it cleanly, the
+     hairlines disappear into it, and the band is the only green surface. */
+  --color-paper: #fcfcfb; /* page background — ink 17.40:1 */
+  --color-paper-2: #f1f3f1; /* the muted step — ink 16.02:1, ink-3 5.17:1 */
+  --color-ink: #14181a; /* primary text */
+  --color-ink-2: #495056; /* secondary text — 7.97:1 / 7.34:1 */
+  --color-ink-3: #5f676c; /* meta and captions — 5.61:1 / 5.17:1 */
+  --color-rule: #e3e6e4; /* hairlines, never text */
 
   /* ── brand, taken from the client badge (RL-2337) ──────────────────────
      The band is a real surface, not a gradient: solid deep green carrying
@@ -75,42 +81,49 @@
 
   /* ── elevation. Neutral, soft and small, which is what unslop permits on a
      light theme. No coloured shadows and no glows. */
-  --shadow-card: 0 1px 2px rgb(22 32 26 / 0.04);
-  --shadow-card-hover: 0 2px 4px rgb(22 32 26 / 0.05), 0 8px 20px rgb(22 32 26 / 0.07);
-  --shadow-paper: 0 1px 2px rgb(22 32 26 / 0.06), 0 8px 24px rgb(22 32 26 / 0.06);
+  --shadow-card: 0 1px 2px rgb(20 24 26 / 0.04);
+  --shadow-card-hover: 0 2px 4px rgb(20 24 26 / 0.05), 0 8px 20px rgb(20 24 26 / 0.07);
+  --shadow-paper: 0 1px 2px rgb(20 24 26 / 0.06), 0 8px 24px rgb(20 24 26 / 0.06);
 }
 
-/* ── fluid type scale (docs/09 section 3) ─────────────────────────────────
-   Negative tracking only from 40px up; small text never goes below 0. */
+/* ── fluid type scale (docs/09 section 3, retuned for Plex in D-065) ───────
+   Negative tracking only from 40px up; small text never goes below 0.
+
+   Two changes from the Inter scale. The display sizes grew, because the page
+   had no real scale contrast — the hero headline and a section title were close
+   enough that nothing led. And the tracking loosened: Inter needs -0.025em to
+   look set at display size, Plex is drawn tighter and closes up at that value.
+   Headings stop at 600; hierarchy comes from size and colour (docs/09 §3). */
 @utility text-display-xl {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-size: clamp(2.75rem, 5.2vw, 4.5rem);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
 }
 
 @utility text-display-lg {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-size: clamp(2.125rem, 3.8vw, 3.25rem);
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.016em;
 }
 
 @utility text-h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 @utility text-h3 {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
 }
 
 @utility text-body-lg {
