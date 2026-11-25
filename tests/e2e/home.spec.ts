@@ -46,10 +46,11 @@ test.describe("home", () => {
       "Executive search",
       "From demand letter to departure",
       "Active corridors",
-      "The file is handled once, by one team",
-      "Pre-departure briefing",
-      "Active corridors",
-      "Industries we serve",
+      "Open categories",
+      // The last two sections on the page: a phrase from the foot is what
+      // catches a page that stops being server-rendered part way down.
+      "What employers say",
+      "Request a consultation",
     ]) {
       expect(html, `"${phrase}" is missing from the server HTML`).toContain(phrase);
     }

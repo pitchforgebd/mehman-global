@@ -668,3 +668,16 @@ Date: 2026-11-26 · Phase: 3.5 · Status: accepted
 Context: every section on the site rendered at `py-20 md:py-28`. On a page 12,000 px long that is a metronome — there is no way to tell a section the page is about from a list of links.
 Decision: `spacious` (`py-24 md:py-36`) for the one or two moments on a page, `default` (`py-16 md:py-24`), `compact` (`py-10 md:py-14`) for strips and rails, plus the existing `none-*` steps. `default` is tighter than the old default, so a page with the same sections is shorter.
 Consequences: `SECTION_SPACINGS` gains a value, so the editor's spacing picker in Phase 7 shows four choices. An editor can now make a page shapeless by setting everything to `spacious`, which is a trade the alternative — hard-coding rhythm per section type — does not avoid either.
+
+## D-068 — The home page loses four sections
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes part of D-051
+Context: sixteen sections, 12,089 px on desktop and **20,724 px on a phone** — fifty-three screens. D-051 already cut three sections for repeating each other; four more were still doing it, and the owner's verdict on the finished page was that every section looks the same.
+Decision: cut, with the reason each was cut:
+
+- **`why-us`** (feature-list, "The file is handled once, by one team") — six reasons that `capability` directly above it had already made with a photograph and a trade-test reference. The weaker of the two statements went.
+- **`industries`** (card-grid compact, "Industries we serve") — eight tiles, no links, naming sectors that `services` and `corridors` both already name. It added a screen and nothing else.
+- **`sister-concerns`** (the second logo wall) — two walls of placeholder marks on one page. The group belongs on About Us, where it also appears.
+- **`map`** — a Google Maps iframe at the foot of the slowest page on the site. The address is in the footer, and Contact has the offices and the map. Home performance is 64; a third-party frame there costs more than it returns.
+
+The rhythm changed with them: three inverse bands instead of seven, and `services` and `corridors` — what the page is actually about — are the two sections set `spacious`.
+Consequences: twelve sections. Everything cut is in git history and the fixture shape is unchanged, so restoring one is a revert of a known hunk. Two e2e tests asserted that a phrase from the cut sections reached the server HTML; they now assert a phrase from the **last** section instead, which is a better test of the same thing — a page that stops rendering part way down.

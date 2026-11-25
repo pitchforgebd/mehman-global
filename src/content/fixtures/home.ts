@@ -16,6 +16,12 @@ import { parseSections, type Section, type SectionInput } from "@/sections/secti
  * Links are stored by intent, not as hrefs: `popup` for the two conversion
  * actions, `page` for an internal destination resolved by id at render time
  * (docs/04 section 3).
+ *
+ * Twelve sections, down from sixteen (D-068). The page was 12,000 px on
+ * desktop and 20,700 px on a phone — fifty-three screens — and four of those
+ * sections were saying what another one had already said. The rhythm is
+ * deliberate too: three inverse bands, not seven, and the two sections the page
+ * is actually about (what we do, where we deploy) are the two set `spacious`.
  */
 const cv = { kind: "popup", popup: "cv", label: "Submit your CV", style: "secondary" } as const;
 const jobDemand = {
@@ -111,8 +117,8 @@ const raw: SectionInput[] = [
     id: "services",
     type: "card-grid",
     variant: "icon",
-    theme: "muted",
-    spacing: "default",
+    theme: "default",
+    spacing: "spacious",
     anchor: "services",
     heading: {
       eyebrow: "What we do",
@@ -188,7 +194,7 @@ const raw: SectionInput[] = [
     id: "intro",
     type: "rich-split",
     variant: "image-right",
-    theme: "default",
+    theme: "muted",
     spacing: "default",
     heading: {
       eyebrow: "Who we are",
@@ -220,7 +226,7 @@ const raw: SectionInput[] = [
     id: "process",
     type: "process-steps",
     variant: "cards",
-    theme: "inverse",
+    theme: "default",
     spacing: "default",
     backgroundImage: "/img/parallax-process.jpg",
     heading: {
@@ -264,7 +270,7 @@ const raw: SectionInput[] = [
     id: "capability",
     type: "rich-split",
     variant: "image-left",
-    theme: "default",
+    theme: "muted",
     spacing: "default",
     heading: {
       eyebrow: "How we work",
@@ -302,7 +308,7 @@ const raw: SectionInput[] = [
     type: "route-network",
     variant: "cards",
     theme: "inverse",
-    spacing: "default",
+    spacing: "spacious",
     anchor: "corridors",
     heading: {
       eyebrow: "Where we deploy",
@@ -361,61 +367,6 @@ const raw: SectionInput[] = [
           cities: ["Kuala Lumpur", "Johor"],
           trades: "Manufacturing, plantation, construction",
           since: "2022",
-        },
-      ],
-    },
-  },
-
-  {
-    id: "why-us",
-    type: "feature-list",
-    variant: "with-image",
-    theme: "default",
-    spacing: "default",
-    heading: {
-      eyebrow: "Why employers stay",
-      title: "The file is handled once, by one team",
-      subtitle:
-        "Most delays in overseas recruitment come from handovers between agents, sub-agents and medical centres. We removed the handovers.",
-      align: "start",
-    },
-    data: {
-      media: {
-        brief: "Coordinator with an employer, Dhaka office",
-        ratio: "4/3",
-        src: "/img/card-leadership.jpg",
-        alt: "A meeting around a boardroom table",
-      },
-      items: [
-        {
-          icon: "licence",
-          title: "Licensed by the Government of Bangladesh",
-          text: "Recruiting licence RL-2337, and a member of BAIRA. The licence number is on every document we issue",
-        },
-        {
-          icon: "assessment",
-          title: "Trade tested before travel",
-          text: "Practical testing against the employer's criteria, so the skill level on site matches the one approved on paper",
-        },
-        {
-          icon: "demandLetter",
-          title: "Terms agreed in writing first",
-          text: "Salary, hours, accommodation, insurance and ticketing settled in the demand letter before sourcing begins",
-        },
-        {
-          icon: "certificate",
-          title: "Documentation in house",
-          text: "Passport, medical, attestation and visa stamping run by our own staff rather than passed to sub-agents",
-        },
-        {
-          icon: "training",
-          title: "Pre-departure briefing",
-          text: "Every worker is briefed on the contract, the site and the country before they fly",
-        },
-        {
-          icon: "phone",
-          title: "One point of contact",
-          text: "A named coordinator for the whole file, from the demand letter to the arrival report",
         },
       ],
     },
@@ -486,113 +437,11 @@ const raw: SectionInput[] = [
   },
 
   {
-    id: "industries",
-    type: "card-grid",
-    variant: "compact",
-    theme: "muted",
-    spacing: "default",
-    heading: { eyebrow: "Sectors", title: "Industries we serve", align: "start" },
-    data: {
-      columns: 4,
-      cards: [
-        {
-          icon: "construction",
-          title: "Construction",
-          media: {
-            brief: "Construction sector tile",
-            ratio: "4/3",
-            src: "/img/ind-construction.jpg",
-            alt: "",
-          },
-          text: "Civil, structural, finishing",
-        },
-        {
-          icon: "oilAndGas",
-          title: "Oil and gas",
-          media: {
-            brief: "Oil and gas sector tile",
-            ratio: "4/3",
-            src: "/img/ind-oilgas.jpg",
-            alt: "",
-          },
-          text: "Shutdown and plant support",
-        },
-        {
-          icon: "engineering",
-          title: "Mechanical and civil",
-          media: {
-            brief: "Mechanical sector tile",
-            ratio: "4/3",
-            src: "/img/ind-mechanical.jpg",
-            alt: "",
-          },
-          text: "Fitters, fabricators, QC",
-        },
-        {
-          icon: "hospitality",
-          title: "Hospitality",
-          media: {
-            brief: "Hospitality sector tile",
-            ratio: "4/3",
-            src: "/img/ind-hospitality.jpg",
-            alt: "",
-          },
-          text: "Hotels, camps, catering",
-        },
-        {
-          icon: "cleaning",
-          title: "Facility management",
-          media: {
-            brief: "Facility sector tile",
-            ratio: "4/3",
-            src: "/img/ind-facility.jpg",
-            alt: "",
-          },
-          text: "Cleaning and maintenance",
-        },
-        {
-          icon: "logistics",
-          title: "Logistics",
-          media: {
-            brief: "Logistics sector tile",
-            ratio: "4/3",
-            src: "/img/ind-logistics.jpg",
-            alt: "",
-          },
-          text: "Drivers, warehouse, yard",
-        },
-        {
-          icon: "healthcare",
-          title: "Healthcare support",
-          media: {
-            brief: "Healthcare sector tile",
-            ratio: "4/3",
-            src: "/img/ind-healthcare.jpg",
-            alt: "",
-          },
-          text: "Attendants and auxiliaries",
-        },
-        {
-          icon: "manufacturing",
-          title: "Manufacturing",
-          media: {
-            brief: "Manufacturing sector tile",
-            ratio: "4/3",
-            src: "/img/ind-manufacturing.jpg",
-            alt: "",
-          },
-          text: "Production and assembly",
-        },
-      ],
-    },
-  },
-
-  {
     id: "videos",
     type: "video-gallery",
     variant: "grid",
-    theme: "default",
-    spacing: "default",
+    theme: "muted",
+    spacing: "compact",
     heading: {
       eyebrow: "See the process",
       title: "Trade tests and departures on film",
@@ -654,7 +503,7 @@ const raw: SectionInput[] = [
     id: "testimonials",
     type: "testimonials",
     variant: "carousel",
-    theme: "default",
+    theme: "muted",
     spacing: "default",
     heading: {
       eyebrow: "Client feedback",
@@ -690,29 +539,11 @@ const raw: SectionInput[] = [
   },
 
   {
-    id: "sister-concerns",
-    type: "logo-wall",
-    variant: "grid",
-    theme: "muted",
-    spacing: "compact",
-    heading: { eyebrow: "Group", title: "Sister concerns", align: "start" },
-    data: {
-      logos: [
-        { name: "Mehman Travels", src: "/img/logos/mehman-travels.svg" },
-        { name: "Mehman Training Institute", src: "/img/logos/mehman-training.svg" },
-        { name: "Mehman Trade Testing", src: "/img/logos/mehman-testing.svg" },
-        { name: "Mehman Logistics", src: "/img/logos/mehman-logistics.svg" },
-      ],
-      note: "Placeholder marks, drawn for layout, pending the client's group structure.",
-    },
-  },
-
-  {
     id: "consultation",
     type: "contact-panel",
     variant: "with-form",
     theme: "inverse",
-    spacing: "default",
+    spacing: "spacious",
     backgroundImage: "/img/parallax-contact.jpg",
     anchor: "consultation",
     heading: {
@@ -722,16 +553,6 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: { form: "consultation", showHours: true, showOffices: false },
-  },
-
-  {
-    id: "map",
-    type: "map-embed",
-    variant: "default",
-    theme: "default",
-    spacing: "default",
-    heading: { eyebrow: "Find us", title: "Head office", align: "start" },
-    data: { officeId: "dhaka", height: 420 },
   },
 ];
 

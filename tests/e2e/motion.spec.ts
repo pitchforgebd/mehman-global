@@ -91,7 +91,9 @@ test.describe("motion", () => {
       // the text must be in it, and no reveal may carry an inline opacity.
       const html = (await page.content()) ?? "";
       expect(html).toContain("The crew that lands is the crew you approved");
-      expect(html).toContain("Industries we serve");
+      // A phrase from the last section, so a page that renders only its top
+      // fails here.
+      expect(html).toContain("Request a consultation");
 
       const hiddenInline = html.match(/data-reveal[^>]*style="[^"]*opacity:\s*0/g) ?? [];
       expect(hiddenInline, "a reveal shipped hidden in the HTML").toEqual([]);
