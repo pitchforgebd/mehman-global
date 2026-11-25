@@ -31,6 +31,9 @@ const ROUTES = [
   "/terms-and-conditions",
 ] as const;
 
+/** The blog has its own spec; here it joins the width sweep. */
+const BLOG_ROUTES = ["/blog", "/blog/what-a-demand-letter-should-say", "/blog/category/process"];
+
 test.describe("public routes", () => {
   for (const route of ROUTES) {
     test(`${route} loads cleanly`, async ({ page }) => {
@@ -77,7 +80,7 @@ test.describe("public routes", () => {
       await page.setViewportSize({ width, height });
 
       const overflowing: string[] = [];
-      for (const route of ROUTES) {
+      for (const route of [...ROUTES, ...BLOG_ROUTES]) {
         await page.goto(route);
         const { scrollWidth, clientWidth } = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -92,6 +95,16 @@ test.describe("public routes", () => {
     });
   }
 
+  test("canonical and share URLs are absolute and the title is not doubled", async ({ page }) => {
+    await page.goto("/about-us");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /^https?:\/\/.+\/about-us$/,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /^https?:/);
+    await expect(page).toHaveTitle("About us | Mehman Global Services");
+  });
+
   test("breadcrumbs appear on interior pages and not on the home page", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
@@ -102,6 +115,21 @@ test.describe("public routes", () => {
     // Gallery's parent is About Us (docs/03 section 1), and the trail is built
     // by walking parentId rather than by splitting the URL — the URLs are flat.
     await expect(crumbs.getByRole("link", { name: "About Us" })).toBeVisible();
+  });
+
+  test("a page without a form ships neither zod nor react-hook-form", async ({ page }) => {
+    // Both have leaked into every page's bundle once already: one static form
+    // import, then one helper imported from a module that parses links.
+    const bodies: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.url().endsWith(".js")) bodies.push(response.text());
+    });
+    await page.goto("/privacy-policy", { waitUntil: "networkidle" });
+
+    const scripts = (await Promise.all(bodies)).join("");
+    expect(scripts.length).toBeGreaterThan(0);
+    expect(scripts.includes("ZodError"), "zod reached the client bundle").toBe(false);
+    expect(scripts.includes("useFieldArray") || scripts.includes("_formState")).toBe(false);
   });
 
   test("an unknown path answers 404", async ({ page }) => {

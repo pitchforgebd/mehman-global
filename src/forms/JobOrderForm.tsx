@@ -19,10 +19,12 @@ import { cx } from "@/lib/cx";
 import {
   AGE_RANGES,
   CATEGORIES,
+  CONDITIONS,
   DEPLOYMENT_COUNTRIES,
   DEPLOYMENT_PERIODS,
   EXPERIENCE,
   VISA_ARRANGEMENTS,
+  fileProblem,
   jobOrderSchema,
   totalQuantity,
   type JobOrderValues,
@@ -63,6 +65,23 @@ const STEP_FIELDS: FieldPath<JobOrderValues>[][] = [
   ["consent"],
 ];
 
+const MAX_FILES = 3;
+
+const CONDITION_LABELS: Record<keyof typeof CONDITIONS, string> = {
+  contractPeriod: "Contract period",
+  workingHours: "Working hours and weekly off",
+  food: "Food",
+  transport: "Transportation",
+  accommodation: "Accommodation",
+  insurance: "Insurance, medical and iqama",
+  joiningTicket: "Joining air ticket",
+  returnTicket: "Return air ticket",
+  serviceCharges: "Service charges and fee terms",
+  recruitmentMode: "Mode of recruitment",
+};
+
+const CONDITION_FIELDS = Object.keys(CONDITIONS) as (keyof typeof CONDITIONS)[];
+
 const STORAGE_KEY = "mgs.job-order.draft";
 
 const emptyRow = {
@@ -77,6 +96,7 @@ export function JobOrderForm() {
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [files, setFiles] = useState<string[]>([]);
+  const [filesError, setFilesError] = useState<string | null>(null);
   const restored = useRef(false);
 
   const form = useForm<JobOrderValues>({
@@ -125,6 +145,17 @@ export function JobOrderForm() {
     }
   }, [watched]);
 
+  // Held outside the form values on purpose: the draft in sessionStorage must
+  // never contain files.
+  function chooseFiles(chosen: File[]) {
+    const problem =
+      chosen.length > MAX_FILES
+        ? "Attach up to three files"
+        : (chosen.map((file) => fileProblem(file, "jobOrder")).find(Boolean) ?? null);
+    setFilesError(problem);
+    setFiles(problem ? [] : chosen.map((file) => file.name));
+  }
+
   async function next() {
     const fields = STEP_FIELDS[step] ?? [];
     const valid = fields.length === 0 ? true : await trigger(fields, { shouldFocus: true });
@@ -146,6 +177,7 @@ export function JobOrderForm() {
         onReset={() => {
           clearDraft();
           reset();
+          setFiles([]);
           setStep(0);
           setSubmitted(false);
         }}
@@ -364,6 +396,27 @@ export function JobOrderForm() {
                     />
                   </div>
 
+                  <div className="grid gap-5 sm:grid-cols-3">
+                    <TextField
+                      id={`${prefix}-rows-${index}-visa-profession`}
+                      label="Visa profession"
+                      error={errors.rows?.[index]?.visaProfession}
+                      register={register(`rows.${index}.visaProfession`)}
+                    />
+                    <TextField
+                      id={`${prefix}-rows-${index}-project`}
+                      label="Project reference"
+                      error={errors.rows?.[index]?.projectReference}
+                      register={register(`rows.${index}.projectReference`)}
+                    />
+                    <TextField
+                      id={`${prefix}-rows-${index}-centre`}
+                      label="Trade test centre"
+                      error={errors.rows?.[index]?.testCentre}
+                      register={register(`rows.${index}.testCentre`)}
+                    />
+                  </div>
+
                   <TextareaField
                     id={`${prefix}-rows-${index}-description`}
                     label="Job description"
@@ -391,24 +444,12 @@ export function JobOrderForm() {
 
         {step === 2 ? (
           <div className="grid gap-5 sm:grid-cols-2">
-            {(
-              [
-                ["contractPeriod", "Contract period"],
-                ["workingHours", "Working hours and weekly off"],
-                ["food", "Food"],
-                ["transport", "Transportation"],
-                ["accommodation", "Accommodation"],
-                ["insurance", "Insurance, medical and iqama"],
-                ["joiningTicket", "Joining air ticket"],
-                ["returnTicket", "Return air ticket"],
-                ["serviceCharges", "Service charges and fee terms"],
-                ["recruitmentMode", "Mode of recruitment"],
-              ] as const
-            ).map(([field, label]) => (
-              <TextField
+            {CONDITION_FIELDS.map((field) => (
+              <SelectField
                 key={field}
                 id={`${prefix}-${field}`}
-                label={label}
+                label={CONDITION_LABELS[field]}
+                options={CONDITIONS[field]}
                 error={errors[field]}
                 register={register(field)}
               />
@@ -428,6 +469,16 @@ export function JobOrderForm() {
               error={errors.sponsor}
               register={register("sponsor")}
             />
+
+            <div className="sm:col-span-2">
+              <TextareaField
+                id={`${prefix}-description`}
+                label="General description"
+                rows={4}
+                error={errors.description}
+                register={register("description")}
+              />
+            </div>
 
             <div className="sm:col-span-2">
               <TextareaField
@@ -451,7 +502,7 @@ export function JobOrderForm() {
 
             <label
               htmlFor={`${prefix}-files`}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-rule bg-paper-2 p-6 transition-colors duration-(--dur-fast) hover:border-brand"
+              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-rule bg-paper-2 p-6 transition-colors duration-(--dur-fast) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand hover:border-brand"
             >
               <Icon name="upload" size="lg" decorative className="text-brand-deep" />
               <span className="font-medium text-ink">Choose up to three files</span>
@@ -461,15 +512,16 @@ export function JobOrderForm() {
                 multiple
                 accept="application/pdf,image/jpeg,image/png"
                 className="sr-only"
-                onChange={(event) =>
-                  setFiles(
-                    Array.from(event.target.files ?? [])
-                      .slice(0, 3)
-                      .map((f) => f.name),
-                  )
-                }
+                aria-describedby={filesError ? `${prefix}-files-error` : undefined}
+                onChange={(event) => chooseFiles(Array.from(event.target.files ?? []))}
               />
             </label>
+
+            {filesError ? (
+              <p id={`${prefix}-files-error`} role="alert" className="text-sm text-danger">
+                {filesError}
+              </p>
+            ) : null}
 
             {files.length > 0 ? (
               <ul className="flex flex-col gap-2">
@@ -491,7 +543,7 @@ export function JobOrderForm() {
 
         {step === 4 ? (
           <div className="flex flex-col gap-6">
-            <Summary values={watched} total={total} onEdit={setStep} />
+            <Summary files={files} values={watched} total={total} onEdit={setStep} />
 
             <p className="measure text-sm text-ink-2">
               By submitting this order you confirm that the terms above are the terms you will
@@ -559,7 +611,9 @@ function StepRail({ current, onSelect }: { current: number; onSelect: (step: num
               onClick={() => onSelect(index)}
               aria-current={state === "current" ? "step" : undefined}
               className={cx(
-                "flex items-center gap-2 rounded-sm border px-3 py-2 text-sm transition-colors duration-(--dur-fast)",
+                // No colour transition: the number inside inherits it, and WebKit
+                // can hold white text on the new pale ground part-way through.
+                "flex items-center gap-2 rounded-sm border px-3 py-2 text-sm",
                 state === "current" && "border-brand bg-brand text-brand-ink",
                 state === "done" && "border-rule bg-paper text-ink hover:border-brand",
                 state === "todo" && "border-rule bg-paper-2 text-ink-3",
@@ -599,10 +653,12 @@ function IconButton({
 }
 
 function Summary({
+  files,
   values,
   total,
   onEdit,
 }: {
+  files: string[];
   values: Partial<JobOrderValues>;
   total: number;
   onEdit: (step: number) => void;
@@ -629,10 +685,15 @@ function Summary({
       </SummaryBlock>
 
       <SummaryBlock title="Conditions" step={2} onEdit={onEdit}>
-        <SummaryRow label="Contract" value={values.contractPeriod} />
-        <SummaryRow label="Hours" value={values.workingHours} />
-        <SummaryRow label="Accommodation" value={values.accommodation} />
-        <SummaryRow label="Service charges" value={values.serviceCharges} />
+        {CONDITION_FIELDS.map((field) => (
+          <SummaryRow key={field} label={CONDITION_LABELS[field]} value={values[field]} />
+        ))}
+        <SummaryRow label="Description" value={values.description} />
+        <SummaryRow label="Additional terms" value={values.notes} />
+      </SummaryBlock>
+
+      <SummaryBlock title="Documents" step={3} onEdit={onEdit}>
+        <SummaryRow label="Files" value={files.join(", ")} />
       </SummaryBlock>
     </div>
   );

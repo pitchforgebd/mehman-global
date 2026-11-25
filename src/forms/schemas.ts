@@ -38,6 +38,49 @@ const antiSpam = {
   issuedAt: z.string().optional(),
 };
 
+/**
+ * Attachments — docs/10 section 2.
+ *
+ * Size and extension are checked in the browser so a mistake is caught before
+ * anyone waits on an upload. Neither is proof of what a file is: Phase 8
+ * re-checks both on the server and reads the magic bytes.
+ */
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+export const FILE_KINDS = {
+  cv: { extensions: ["pdf", "doc", "docx"], label: "PDF, DOC or DOCX" },
+  pdf: { extensions: ["pdf"], label: "PDF" },
+  jobOrder: { extensions: ["pdf", "jpg", "jpeg", "png"], label: "PDF, JPG or PNG" },
+} as const;
+
+export type FileKind = keyof typeof FILE_KINDS;
+export type FileMeta = { name: string; size: number };
+
+/** Why a file is not acceptable, or null when it is. */
+export function fileProblem(file: FileMeta, kind: FileKind): string | null {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const { extensions, label } = FILE_KINDS[kind];
+
+  if (!(extensions as readonly string[]).includes(extension)) {
+    return `${file.name} is not a ${label} file`;
+  }
+  if (file.size === 0) return `${file.name} is empty`;
+  if (file.size > MAX_FILE_BYTES) return `${file.name} is larger than 5 MB`;
+  return null;
+}
+
+function attachment(kind: FileKind) {
+  return z.object({ name: z.string(), size: z.number() }).superRefine((file, ctx) => {
+    const problem = fileProblem(file, kind);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
+}
+
+const requiredCv = z
+  .array(attachment("cv"), { message: "Attach your CV" })
+  .min(1, "Attach your CV")
+  .max(1, "Attach one file");
+
 export const contactSchema = z.object({
   name,
   email,
@@ -76,6 +119,7 @@ export const quickJobDemandSchema = z.object({
   company: z.string().trim().max(120).optional().or(z.literal("")),
   service: z.enum(SERVICE_TYPES, { message: "Choose a service" }),
   message: z.string().trim().min(10, "Tell us what you need").max(5000),
+  attachment: z.array(attachment("pdf")).max(1, "Attach one file").optional(),
   consent,
   ...antiSpam,
 });
@@ -112,6 +156,7 @@ export const quickCvSchema = z.object({
   email,
   position: z.enum(POSITIONS, { message: "Choose a position" }),
   message: z.string().trim().max(2000).optional().or(z.literal("")),
+  cv: requiredCv,
   consent,
   ...antiSpam,
 });
@@ -136,6 +181,7 @@ export const candidateCvSchema = z.object({
   country: z.enum(COUNTRIES, { message: "Choose where you are now" }),
   experience: z.enum(EXPERIENCE, { message: "Choose your experience" }),
   message: z.string().trim().max(2000).optional().or(z.literal("")),
+  cv: requiredCv,
   consent,
   ...antiSpam,
 });
@@ -217,6 +263,8 @@ export const manpowerRowSchema = z.object({
   salary: z.string().trim().min(1, "State the salary and allowances").max(200),
   age: optionalChoice(AGE_RANGES),
   visaProfession: z.string().trim().max(120).optional().or(z.literal("")),
+  projectReference: z.string().trim().max(60).optional().or(z.literal("")),
+  testCentre: z.string().trim().max(120).optional().or(z.literal("")),
   experience: optionalChoice(EXPERIENCE),
   visaArrangement: optionalChoice(VISA_ARRANGEMENTS),
   deploymentPeriod: optionalChoice(DEPLOYMENT_PERIODS),
@@ -227,19 +275,43 @@ export const jobOrderStep2Schema = z.object({
   rows: z.array(manpowerRowSchema).min(1, "Add at least one profession").max(30),
 });
 
+/**
+ * Step three is dropdowns with a way out. The wording for who bears a cost is
+ * deliberately careful: an agency form must not offer "the candidate pays" as
+ * though that were always allowed.
+ */
+const OTHER = "Other, see additional terms";
+const BY_EMPLOYER = "Provided by employer";
+const BY_LAW = "As per applicable law and written agreement";
+const BY_CANDIDATE = "Borne by candidate only where lawful";
+
+export const CONDITIONS = {
+  contractPeriod: ["1 year", "2 years", "3 years", OTHER],
+  workingHours: ["8 hours, 6 days a week", "10 hours, 6 days a week", BY_LAW, OTHER],
+  food: [BY_EMPLOYER, "Food allowance", BY_CANDIDATE, OTHER],
+  transport: [BY_EMPLOYER, "Transport allowance", BY_CANDIDATE, OTHER],
+  accommodation: [BY_EMPLOYER, "Accommodation allowance", BY_CANDIDATE, OTHER],
+  insurance: [BY_EMPLOYER, BY_LAW, OTHER],
+  joiningTicket: [BY_EMPLOYER, BY_CANDIDATE, OTHER],
+  returnTicket: [BY_EMPLOYER, BY_LAW, BY_CANDIDATE, OTHER],
+  serviceCharges: ["Paid by employer", BY_LAW, BY_CANDIDATE, OTHER],
+  recruitmentMode: ["Interview in person", "Online interview", "Trade test", "CV selection", OTHER],
+} as const;
+
 export const jobOrderStep3Schema = z.object({
-  contractPeriod: z.string().trim().max(120).optional().or(z.literal("")),
-  workingHours: z.string().trim().max(120).optional().or(z.literal("")),
-  food: z.string().trim().max(120).optional().or(z.literal("")),
-  transport: z.string().trim().max(120).optional().or(z.literal("")),
-  accommodation: z.string().trim().max(120).optional().or(z.literal("")),
-  insurance: z.string().trim().max(120).optional().or(z.literal("")),
-  joiningTicket: z.string().trim().max(120).optional().or(z.literal("")),
-  returnTicket: z.string().trim().max(120).optional().or(z.literal("")),
-  serviceCharges: z.string().trim().max(200).optional().or(z.literal("")),
+  contractPeriod: optionalChoice(CONDITIONS.contractPeriod),
+  workingHours: optionalChoice(CONDITIONS.workingHours),
+  food: optionalChoice(CONDITIONS.food),
+  transport: optionalChoice(CONDITIONS.transport),
+  accommodation: optionalChoice(CONDITIONS.accommodation),
+  insurance: optionalChoice(CONDITIONS.insurance),
+  joiningTicket: optionalChoice(CONDITIONS.joiningTicket),
+  returnTicket: optionalChoice(CONDITIONS.returnTicket),
+  serviceCharges: optionalChoice(CONDITIONS.serviceCharges),
+  recruitmentMode: optionalChoice(CONDITIONS.recruitmentMode),
   benefits: z.string().trim().max(500).optional().or(z.literal("")),
-  recruitmentMode: z.string().trim().max(120).optional().or(z.literal("")),
   sponsor: z.string().trim().max(200).optional().or(z.literal("")),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
 });
 

@@ -28,6 +28,8 @@ type MediaFrameProps = {
   ratio?: MediaRatio;
   className?: string | undefined;
   tone?: "paper" | "ink";
+  /** Above the fold: loaded eagerly, because it is likely the LCP element. */
+  priority?: boolean;
 } & ({ src: string; alt: string } | { src?: undefined; alt?: undefined });
 
 export function MediaFrame({
@@ -35,12 +37,13 @@ export function MediaFrame({
   ratio = "4/3",
   className,
   tone = "paper",
+  priority = false,
   ...media
 }: MediaFrameProps) {
   if (media.src) {
     return (
       <div className={cx("overflow-hidden border border-rule", RATIO_CLASS[ratio], className)}>
-        <MediaImage media={media.src} alt={media.alt} className="saturate-90" />
+        <MediaImage media={media.src} alt={media.alt} priority={priority} className="saturate-90" />
       </div>
     );
   }

@@ -36,6 +36,21 @@ test.describe("short forms", () => {
     await expect(page.getByText("Nothing has been sent")).toBeVisible();
   });
 
+  test("the CV form requires a file and refuses the wrong kind", async ({ page }) => {
+    await page.goto("/candidate-cv-form");
+    const submit = page.getByRole("button", { name: "Submit CV" });
+    await submit.click();
+    await expect(page.getByText("Attach your CV")).toBeVisible();
+
+    await page.getByLabel(/Your CV/).setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("x"),
+    });
+    await submit.click();
+    await expect(page.getByText("photo.png is not a PDF, DOC or DOCX file")).toBeVisible();
+  });
+
   test("the candidate CV page renders its form", async ({ page }) => {
     await page.goto("/candidate-cv-form");
     await expect(page.getByLabel(/Position/)).toBeVisible();
@@ -157,6 +172,27 @@ test.describe("job order", () => {
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Submit job order" }).click();
     await expect(page.getByText("Nothing has been sent")).toBeVisible();
+  });
+
+  test("refuses the wrong kind of document and keeps files out of the draft", async ({ page }) => {
+    await fillEmployer(page);
+    await next(page);
+    await fillRow(page, 0, "3");
+    await next(page);
+    await next(page);
+
+    const picker = page.getByLabel(/Choose up to three files/);
+    await picker.setInputFiles({ name: "a.exe", mimeType: "x/y", buffer: Buffer.from("x") });
+    await expect(page.getByText("a.exe is not a PDF, JPG or PNG file")).toBeVisible();
+
+    await picker.setInputFiles({
+      name: "demand.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("x"),
+    });
+    await expect(page.getByText("demand.pdf")).toBeVisible();
+    const draft = await page.evaluate(() => window.sessionStorage.getItem("mgs.job-order.draft"));
+    expect(draft).not.toContain("demand.pdf");
   });
 
   test("every step passes axe", async ({ page }) => {

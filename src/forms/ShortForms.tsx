@@ -1,12 +1,14 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import {
   ConsentField,
+  FileField,
+  fileError,
   Honeypot,
   SelectField,
   StubNotice,
@@ -246,6 +248,7 @@ export function QuickJobDemandForm() {
   const { submitted, submit, reset } = useStubSubmit();
   const hydrated = useHydrated();
   const {
+    control,
     register,
     handleSubmit,
     reset: resetFields,
@@ -329,6 +332,21 @@ export function QuickJobDemandForm() {
         register={register("message")}
       />
 
+      <Controller
+        control={control}
+        name="attachment"
+        render={({ field }) => (
+          <FileField
+            id={`${prefix}-attachment`}
+            label="Attachment (optional)"
+            kind="pdf"
+            inputRef={field.ref}
+            onChange={field.onChange}
+            error={fileError(errors.attachment)}
+          />
+        )}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
@@ -347,6 +365,7 @@ export function QuickCvForm() {
   const { submitted, submit, reset } = useStubSubmit();
   const hydrated = useHydrated();
   const {
+    control,
     register,
     handleSubmit,
     reset: resetFields,
@@ -421,6 +440,23 @@ export function QuickCvForm() {
         register={register("message")}
       />
 
+      <Controller
+        control={control}
+        name="cv"
+        render={({ field }) => (
+          <FileField
+            id={`${prefix}-cv`}
+            label="Your CV"
+            kind="cv"
+            required
+            help="Do not attach passport or ID copies."
+            inputRef={field.ref}
+            onChange={field.onChange}
+            error={fileError(errors.cv)}
+          />
+        )}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
@@ -439,6 +475,7 @@ export function CandidateCvForm() {
   const { submitted, submit, reset } = useStubSubmit();
   const hydrated = useHydrated();
   const {
+    control,
     register,
     handleSubmit,
     reset: resetFields,
@@ -530,6 +567,23 @@ export function CandidateCvForm() {
         help="Do not upload or type passport or ID numbers."
         error={errors.message}
         register={register("message")}
+      />
+
+      <Controller
+        control={control}
+        name="cv"
+        render={({ field }) => (
+          <FileField
+            id={`${prefix}-cv`}
+            label="Your CV"
+            kind="cv"
+            required
+            help="Do not upload passport or ID copies here."
+            inputRef={field.ref}
+            onChange={field.onChange}
+            error={fileError(errors.cv)}
+          />
+        )}
       />
 
       <ConsentField

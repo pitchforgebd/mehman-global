@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { env } from "@/env";
 import { fontVariables } from "@/lib/fonts";
 
 import "@/styles/globals.css";
@@ -9,6 +10,9 @@ import "@/styles/globals.css";
  * values come from the client's licence details.
  */
 export const metadata: Metadata = {
+  // Without this, canonical and Open Graph URLs ship relative, which a crawler
+  // or a share card cannot resolve.
+  metadataBase: new URL(env.APP_URL),
   title: {
     default: "Mehman Global Services",
     template: "%s | Mehman Global Services",

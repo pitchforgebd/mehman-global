@@ -39,15 +39,6 @@ export type SiteNav = {
   ctas: { primary: ResolvedCta; secondary: ResolvedCta };
 };
 
-/**
- * The attribute `PopupHost` listens for. Every component that renders a
- * resolved link must spread it: the href alone sends the visitor to the full
- * page and the dialog never opens.
- */
-export function popupProps(link: { popup?: string | undefined }) {
-  return link.popup ? { "data-popup": link.popup } : {};
-}
-
 function toNavItem(item: MenuItem, index: LinkIndex): NavItem {
   const resolved = item.link ? resolveLink(item.link, index) : null;
 

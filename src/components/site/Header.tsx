@@ -10,7 +10,8 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/site/Logo";
 import { MobileNav } from "@/components/site/MobileNav";
 import { ServicesPanel } from "@/components/site/ServicesPanel";
-import { popupProps, type NavItem, type SiteNav } from "@/components/site/nav-data";
+import type { NavItem, SiteNav } from "@/components/site/nav-data";
+import { popupProps } from "@/lib/popup-props";
 import { cx } from "@/lib/cx";
 
 /**

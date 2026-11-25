@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
 import { TextLink } from "@/components/ui/Link";
 import { cx } from "@/lib/cx";
+import { FILE_KINDS, type FileKind } from "@/forms/schemas";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 
 /**
@@ -180,6 +181,61 @@ export function SelectField({
       )}
     </Field>
   );
+}
+
+/**
+ * A file picker that reports `File[]`.
+ *
+ * Used through react-hook-form's `Controller`: a registered file input yields a
+ * `FileList`, which does not exist during the server render.
+ */
+export function FileField({
+  id,
+  label,
+  kind,
+  help,
+  error,
+  required,
+  onChange,
+  inputRef,
+}: {
+  id: string;
+  label: string;
+  kind: FileKind;
+  help?: string;
+  error?: string | undefined;
+  required?: boolean;
+  onChange: (files: File[]) => void;
+  inputRef?: React.Ref<HTMLInputElement>;
+}) {
+  const accept = FILE_KINDS[kind].extensions.map((extension) => `.${extension}`).join(",");
+
+  return (
+    <Field
+      id={id}
+      label={label}
+      help={`${FILE_KINDS[kind].label}, up to 5 MB.${help ? ` ${help}` : ""}`}
+      {...(error ? { error } : {})}
+      {...(required ? { required } : {})}
+    >
+      {(props) => (
+        <input
+          {...props}
+          ref={inputRef}
+          type="file"
+          accept={accept}
+          onChange={(event) => onChange(Array.from(event.target.files ?? []))}
+          className="w-full rounded-sm border border-ink/20 bg-paper p-2 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-xs file:border-0 file:bg-paper-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink aria-invalid:border-danger"
+        />
+      )}
+    </Field>
+  );
+}
+
+/** The message for an attachment field, whether on the list or on a file in it. */
+export function fileError(error: unknown): string | undefined {
+  const value = error as { message?: string; [index: number]: { message?: string } } | undefined;
+  return value?.message ?? value?.[0]?.message;
 }
 
 export function ConsentField({

@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   candidateCvSchema,
   consultationSchema,
+  MAX_FILE_BYTES,
   contactSchema,
+  fileProblem,
   jobOrderSchema,
   jobOrderStep2Schema,
   quickCvSchema,
@@ -19,6 +21,8 @@ import {
  */
 const person = { name: "Rafiqul Islam", email: "rafiq@example.com", phone: "+880 1700 000000" };
 
+const cv = [{ name: "cv.pdf", size: 120_000 }];
+
 const good = {
   contact: { ...person, subject: "Welders", message: "We need forty welders.", consent: true },
   consultation: {
@@ -33,12 +37,13 @@ const good = {
     message: "Two electricians needed.",
     consent: true,
   },
-  quickCv: { ...person, position: "Welding and fabrication", consent: true },
+  quickCv: { ...person, position: "Welding and fabrication", cv, consent: true },
   candidate: {
     ...person,
     position: "Plumbing",
     country: "Bangladesh",
     experience: "3 to 5 years",
+    cv,
     consent: true,
   },
   jobOrder: {
@@ -57,11 +62,11 @@ const cases = [
   ["contact", contactSchema, ["name", "email", "subject", "message", "consent"]],
   ["consultation", consultationSchema, ["name", "email", "phone", "service", "message", "consent"]],
   ["quickJob", quickJobDemandSchema, ["name", "phone", "email", "service", "message", "consent"]],
-  ["quickCv", quickCvSchema, ["name", "phone", "email", "position", "consent"]],
+  ["quickCv", quickCvSchema, ["name", "phone", "email", "position", "cv", "consent"]],
   [
     "candidate",
     candidateCvSchema,
-    ["name", "phone", "email", "position", "country", "experience", "consent"],
+    ["name", "phone", "email", "position", "country", "experience", "cv", "consent"],
   ],
   [
     "jobOrder",
@@ -103,6 +108,36 @@ describe("shared rules", () => {
     expect(consultationSchema.safeParse({ ...good.consultation, phone: "call me" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("attachments", () => {
+  const file = (name: string, size = 1000) => ({ name, size });
+
+  it.each(["cv.pdf", "CV.DOCX", "my.old.cv.doc"])("accepts %s as a CV", (name) => {
+    expect(fileProblem(file(name), "cv")).toBeNull();
+  });
+
+  it.each([
+    ["cv.exe", 1000],
+    ["cv.pdf.html", 1000],
+    ["cv", 1000],
+    ["cv.pdf", 0],
+    ["cv.pdf", MAX_FILE_BYTES + 1],
+  ])("rejects %s of %s bytes", (name, size) => {
+    expect(fileProblem(file(name, size), "cv")).not.toBeNull();
+  });
+
+  it("takes exactly one CV", () => {
+    const two = [file("a.pdf"), file("b.pdf")];
+    expect(quickCvSchema.safeParse({ ...good.quickCv, cv: two }).success).toBe(false);
+    expect(quickCvSchema.safeParse({ ...good.quickCv, cv: [] }).success).toBe(false);
+  });
+
+  it("makes the job demand attachment optional but PDF only", () => {
+    expect(quickJobDemandSchema.safeParse(good.quickJob).success).toBe(true);
+    const photo = { ...good.quickJob, attachment: [file("site.png")] };
+    expect(quickJobDemandSchema.safeParse(photo).success).toBe(false);
   });
 });
 

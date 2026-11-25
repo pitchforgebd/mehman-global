@@ -5,7 +5,8 @@ import NextLink from "next/link";
 import { Drawer } from "@/components/ui/Drawer";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
-import { popupProps, type SiteNav } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
+import { popupProps } from "@/lib/popup-props";
 
 /**
  * docs/03 section 2 — full-height drawer, accordion sub-menus, both CTAs pinned

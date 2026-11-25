@@ -1,5 +1,6 @@
 import { ButtonLink } from "@/components/ui/Button";
-import { popupProps, type SiteNav } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
+import { popupProps } from "@/lib/popup-props";
 
 /**
  * docs/03 section 2 — mobile-only sticky bar with the two submission CTAs.

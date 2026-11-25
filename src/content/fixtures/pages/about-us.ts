@@ -292,7 +292,7 @@ export const aboutUsSections: SectionInput[] = [
 ];
 
 export const aboutUsSeo = {
-  title: "About Mehman Global Services",
+  title: "About us",
   description:
     "A Government-licensed Bangladeshi recruiting agency (RL-2337) that sources, trade-tests and documents workers in Dhaka for employers across the Gulf and Malaysia.",
   noIndex: false,

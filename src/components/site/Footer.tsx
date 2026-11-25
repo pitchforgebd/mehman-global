@@ -7,7 +7,8 @@ import { Container } from "@/components/ui/Container";
 import { DataLabel } from "@/components/ui/DataLabel";
 import { Icon } from "@/icons/Icon";
 import { Logo } from "@/components/site/Logo";
-import { popupProps, type SiteNav } from "@/components/site/nav-data";
+import type { SiteNav } from "@/components/site/nav-data";
+import { popupProps } from "@/lib/popup-props";
 
 /**
  * docs/09 section 5 — inverse, four columns: brand and licence, services, quick

@@ -80,6 +80,7 @@ export function PageHeroSection({ section, ctx, headingId }: SectionProps<"page-
           <MediaFrame
             brief={data.media.brief}
             ratio={data.media.ratio}
+            priority
             {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
             className="rounded-lg"
           />
