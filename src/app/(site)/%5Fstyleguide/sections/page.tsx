@@ -57,7 +57,13 @@ export default async function SectionGalleryPage() {
     content.listPosts({ perPage: 6 }, opts),
   ]);
 
-  const ctx: SectionContext = { linkIndex, settings, services, posts: posts.items };
+  const ctx: SectionContext = {
+    linkIndex,
+    settings,
+    services,
+    posts: posts.items,
+    breadcrumbs: [],
+  };
 
   const samples = sectionTypes.flatMap((type) =>
     sectionRegistry[type].variants.map((variant) => ({

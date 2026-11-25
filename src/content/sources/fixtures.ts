@@ -1,11 +1,12 @@
 import { menus } from "@/content/fixtures/menus";
 import { pageByPath, pages } from "@/content/fixtures/pages";
 import { postPathIndex, posts } from "@/content/fixtures/posts";
-import { pagePathIndex } from "@/content/fixtures/routes";
+import { pagePathIndex, routeById } from "@/content/fixtures/routes";
 import { services } from "@/content/fixtures/services";
 import { settings } from "@/content/fixtures/settings";
 import type {
   ContentSource,
+  Crumb,
   Paginated,
   PostQuery,
   PostSummary,
@@ -95,6 +96,30 @@ export const fixtureSource: ContentSource = {
         priority: 0.5,
       })),
     ]);
+  },
+
+  getBreadcrumbs(pageId: string, _opts: ReadOptions): Promise<Crumb[]> {
+    const trail: Crumb[] = [];
+
+    // Walk up to the root, with a depth cap: a parent cycle introduced in the
+    // CMS would otherwise hang the render rather than show a short trail.
+    for (let id: string | undefined = pageId, depth = 0; id && depth < 6; depth++) {
+      const route = routeById.get(id);
+      if (!route) break;
+      trail.unshift({ label: route.title, href: route.path });
+      id = route.parentId;
+    }
+
+    const home = routeById.get("home");
+    if (home && trail[0]?.href !== home.path) {
+      trail.unshift({ label: home.title, href: home.path });
+    }
+
+    // The page itself is not a link: it is where the visitor already is.
+    const last = trail[trail.length - 1];
+    if (last) delete last.href;
+
+    return Promise.resolve(trail.length > 1 ? trail : []);
   },
 
   getLinkIndex(_opts: ReadOptions): Promise<LinkIndex> {

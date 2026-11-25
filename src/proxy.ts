@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { routes } from "@/content/fixtures/routes";
+
 /**
  * Proxy — Next 16's replacement for middleware.ts (docs/01 section 5).
  *
@@ -65,7 +67,47 @@ export function proxy(request: NextRequest): NextResponse {
     return applySecurityHeaders(NextResponse.redirect(url, 301), request);
   }
 
+  // A path nobody has published is answered here, with the status, rather
+  // than by the page. `notFound()` cannot set one under Cache Components: the
+  // prerendered shell has already started streaming by the time the page
+  // resolves, so the first request to an unknown URL answers 200 and only
+  // later ones answer 404 (vercel/next.js#98518). That is a soft 404, which
+  // docs/08 section A1 is specifically about avoiding.
+  //
+  // Phase 7 replaces this list with one read from the published routes, since
+  // the CMS can create a page at any slug.
+  //
+  // Known residue: the very first unknown URL a process serves still answers
+  // 200, because `/_404` itself has to render once before it is cached and
+  // that first render streams. One per deploy rather than one per URL.
+  if (!isKnownPath(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/_404";
+    return applySecurityHeaders(NextResponse.rewrite(url, { status: 404 }), request);
+  }
+
   return applySecurityHeaders(NextResponse.next(), request);
+}
+
+/** Paths the app serves. Everything else is a 404 before it reaches a route. */
+const PUBLIC_PATHS = new Set(routes.map((route) => route.path));
+
+const PASSTHROUGH = [
+  /^\/api\//,
+  /^\/admin(\/|$)/,
+  /^\/_next\//,
+  /^\/_styleguide(\/|$)/,
+  /^\/_404$/,
+  /^\/blog(\/|$)/,
+  /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico)$/,
+];
+
+function isKnownPath(pathname: string): boolean {
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  if (PASSTHROUGH.some((pattern) => pattern.test(pathname))) return true;
+  // Files served from public/ keep their extension; the matcher already
+  // excludes _next and media, so this covers images, logos and documents.
+  return /\.[a-z0-9]{2,5}$/i.test(pathname);
 }
 
 export const config = {

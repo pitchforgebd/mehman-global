@@ -1,4 +1,4 @@
-import type { Office, PostSummary, PublicSettings, ServiceLink } from "@/content/contract";
+import type { Crumb, Office, PostSummary, PublicSettings, ServiceLink } from "@/content/contract";
 import type { LinkIndex } from "@/sections/link";
 
 /**
@@ -17,6 +17,8 @@ export type SectionContext = {
   posts: PostSummary[];
   /** The page being rendered, so `related-services` can leave it out. */
   currentPageId?: string;
+  /** The trail for this page; empty on the home page. */
+  breadcrumbs: Crumb[];
 };
 
 export function officeById(ctx: SectionContext, id: string): Office | undefined {

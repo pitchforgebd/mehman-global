@@ -1,0 +1,87 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+import { PageTemplate } from "@/components/site/PageTemplate";
+import { content, readOptions } from "@/content";
+import { routes } from "@/content/fixtures/routes";
+import type { SectionContext } from "@/sections/context";
+
+/**
+ * Every public page — docs/03 section 1.
+ *
+ * One resolver for all of them, because a page is its path plus an ordered
+ * list of sections and nothing else. A separate route file per page would be
+ * eighteen copies of this, and the CMS can create a nineteenth at any slug
+ * from Phase 7 — which a hand-written route could not serve.
+ *
+ * `generateStaticParams` prerenders the routes that exist today; anything the
+ * CMS adds later is rendered on demand and cached.
+ */
+type Params = { slug?: string[] };
+
+function pathOf(slug: string[] | undefined): string {
+  return slug?.length ? `/${slug.join("/")}` : "/";
+}
+
+export function generateStaticParams(): Params[] {
+  return routes
+    .filter((route) => route.isPage)
+    .map((route) => ({
+      // The home page is the empty catch-all, so its slug is omitted entirely.
+      ...(route.path === "/" ? {} : { slug: route.path.slice(1).split("/") }),
+    }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { slug } = await params;
+  const opts = await readOptions();
+  const page = await content.getPageByPath(pathOf(slug), opts);
+  // Deciding this here rather than only in the component: metadata runs before
+  // the response begins, so the 404 status is set before anything is streamed.
+  if (!page) notFound();
+
+  const canonical = page.path;
+
+  return {
+    title: page.seo.title,
+    description: page.seo.description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      url: canonical,
+      title: page.seo.title,
+      description: page.seo.description,
+      ...(page.seo.ogImage ? { images: [page.seo.ogImage] } : {}),
+    },
+    ...(page.seo.noIndex ? { robots: { index: false, follow: false } } : {}),
+  };
+}
+
+export default async function Page({ params }: { params: Promise<Params> }) {
+  const { slug } = await params;
+  const path = pathOf(slug);
+  const opts = await readOptions();
+
+  const [page, settings, services, linkIndex, posts] = await Promise.all([
+    content.getPageByPath(path, opts),
+    content.getSettings(opts),
+    content.listServices(opts),
+    content.getLinkIndex(opts),
+    content.listPosts({ perPage: 6 }, opts),
+  ]);
+
+  if (!page) notFound();
+
+  const breadcrumbs = await content.getBreadcrumbs(page.id, opts);
+
+  const ctx: SectionContext = {
+    linkIndex,
+    settings,
+    services,
+    posts: posts.items,
+    currentPageId: page.id,
+    breadcrumbs,
+  };
+
+  return <PageTemplate page={page} ctx={ctx} />;
+}

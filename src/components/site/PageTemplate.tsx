@@ -1,0 +1,62 @@
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Container } from "@/components/ui/Container";
+import { SectionRenderer } from "@/sections/SectionRenderer";
+import { sectionSchema } from "@/sections/section";
+import type { PublicPage } from "@/content/contract";
+import type { SectionContext } from "@/sections/context";
+
+/**
+ * The chrome a template adds around a page's sections — docs/03 section 1.
+ *
+ * Templates control layout chrome only; the body is always sections. That is
+ * what lets an editor build any page from the same parts, and it is why this
+ * is one component switching on `page.template` rather than four nearly
+ * identical route files that would drift apart.
+ *
+ *  - `home`     nothing. The hero is the first thing on the page.
+ *  - `standard` breadcrumbs.
+ *  - `service`  breadcrumbs, plus an "other services" rail appended when the
+ *               page has not already placed one itself.
+ *  - `form`     bare: the form is the content and chrome gets in its way.
+ */
+export function PageTemplate({ page, ctx }: { page: PublicPage; ctx: SectionContext }) {
+  const showBreadcrumbs = page.template !== "home" && page.template !== "form";
+  const sections = withServiceRail(page);
+
+  return (
+    <>
+      {showBreadcrumbs && ctx.breadcrumbs.length > 0 ? (
+        <Container className="pt-6">
+          <Breadcrumbs items={ctx.breadcrumbs} />
+        </Container>
+      ) : null}
+
+      <SectionRenderer sections={sections} ctx={ctx} />
+    </>
+  );
+}
+
+/**
+ * Service pages end with the other services unless they already say so.
+ *
+ * Appended here rather than written into every service fixture: a new service
+ * should appear at the foot of the other six without anyone editing them, and
+ * duplicating the rail on a page that already placed one is worse than not
+ * having it.
+ */
+function withServiceRail(page: PublicPage) {
+  if (page.template !== "service") return page.sections;
+  if (page.sections.some((section) => section.type === "related-services")) return page.sections;
+
+  const rail = sectionSchema.safeParse({
+    id: "related-auto",
+    type: "related-services",
+    variant: "default",
+    theme: "muted",
+    spacing: "default",
+    heading: { eyebrow: "Also available", title: "Other services", align: "start" },
+    data: { mode: "auto", serviceIds: [], count: 3 },
+  });
+
+  return rail.success ? [...page.sections, rail.data] : page.sections;
+}

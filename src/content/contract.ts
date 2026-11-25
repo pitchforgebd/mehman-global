@@ -170,6 +170,9 @@ export type Paginated<T> = {
 
 /* ── services and sitemap ───────────────────────────────────────────────── */
 
+/** A breadcrumb trail, nearest ancestor first, ending at the page itself. */
+export type Crumb = { label: string; href?: string };
+
 export type ServiceLink = {
   id: string;
   pageId: string;
@@ -202,6 +205,14 @@ export interface ContentSource {
   getPostBySlug(slug: string, opts: ReadOptions): Promise<PublicPost | null>;
   listServices(opts: ReadOptions): Promise<ServiceLink[]>;
   listSitemapEntries(opts: ReadOptions): Promise<SitemapEntry[]>;
+  /**
+   * The trail for a page, walked through `parentId`.
+   *
+   * It belongs on the source rather than in the UI: the ancestors are rows the
+   * database can fetch in one query, and a component that walked them itself
+   * would have to know how pages are stored.
+   */
+  getBreadcrumbs(pageId: string, opts: ReadOptions): Promise<Crumb[]>;
   /** Everything needed to turn stored link ids into paths at render time. */
   getLinkIndex(opts: ReadOptions): Promise<LinkIndex>;
 }
