@@ -72,13 +72,29 @@ function CardBody({
   index_: LinkIndex;
 }) {
   const href = card.link ? resolveLink(card.link, index_).href : null;
-  const inner = <CardInner card={card} index={index} variant={variant} />;
+
+  // A compact tile with a photograph is a photograph: the picture is texture
+  // behind the label, under a heavy flat tint so the label stays readable over
+  // whatever it happens to be. The sector tiles on the home page are this, and
+  // they were plain cards for about an hour after the three grid types were
+  // merged (D-055) until a screenshot showed it.
+  const asPhotoTile = variant === "compact" && Boolean(card.media?.src);
+
+  const inner = asPhotoTile ? (
+    <PhotoTile card={card} />
+  ) : (
+    <CardInner card={card} index={index} variant={variant} />
+  );
 
   const shell = cx(
-    "group/card relative flex h-full flex-col overflow-hidden rounded-lg border transition-[border-color,box-shadow,transform] duration-(--dur-fast)",
-    "[[data-theme='inverse']_&]:border-paper/15 [[data-theme='inverse']_&]:bg-ink/15",
-    "border-rule bg-paper shadow-(--shadow-card)",
-    href && "hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)",
+    "group/card relative isolate flex h-full flex-col overflow-hidden rounded-lg border transition-[border-color,box-shadow,transform] duration-(--dur-fast)",
+    asPhotoTile
+      ? "border-rule shadow-(--shadow-card) hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover)"
+      : cx(
+          "[[data-theme='inverse']_&]:border-paper/15 [[data-theme='inverse']_&]:bg-ink/15",
+          "border-rule bg-paper shadow-(--shadow-card)",
+          href && "hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)",
+        ),
   );
 
   if (!href) return <div className={shell}>{inner}</div>;
@@ -87,6 +103,34 @@ function CardBody({
     <NextLink href={href} className={cx(shell, "focus-visible:border-brand")}>
       {inner}
     </NextLink>
+  );
+}
+
+function PhotoTile({ card }: { card: Card }) {
+  const iconName = (card.icon && card.icon in iconRegistry ? card.icon : "suitcase") as IconName;
+
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- plain file until
+          the media library lands in Phase 4. */}
+      <img
+        src={card.media?.src}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-(--dur-slow) ease-(--ease-out-soft) group-hover/card:scale-105"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-brand-band/88 transition-colors duration-(--dur-fast) group-hover/card:bg-brand-band/82"
+      />
+
+      <div data-theme="inverse" className="flex min-h-36 flex-col gap-2 p-5 sm:p-6">
+        <Icon name={iconName} size="lg" decorative className="text-paper/80" />
+        <span className="mt-auto font-medium text-paper">{card.title}</span>
+        {card.text ? <span className="text-sm text-paper/85">{card.text}</span> : null}
+      </div>
+    </>
   );
 }
 

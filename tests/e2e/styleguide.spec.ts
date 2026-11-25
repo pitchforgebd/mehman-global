@@ -201,8 +201,19 @@ test.describe("site chrome", () => {
 
     const services = page.getByRole("button", { name: "Services" });
     await expect(services).toHaveAttribute("aria-expanded", "false");
-    await services.click();
-    await expect(services).toHaveAttribute("aria-expanded", "true");
+
+    // Clicked until it opens, rather than once: the button is server-rendered
+    // and a click that lands before hydration does nothing at all, which under
+    // parallel load made this fail roughly one run in twenty.
+    await expect
+      .poll(
+        async () => {
+          await services.click();
+          return services.getAttribute("aria-expanded");
+        },
+        { timeout: 10_000 },
+      )
+      .toBe("true");
     // Scope to the header: the same service is also linked from the footer.
     await expect(
       page.getByRole("navigation", { name: "Primary" }).getByRole("link", {

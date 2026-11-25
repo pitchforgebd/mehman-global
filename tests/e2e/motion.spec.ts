@@ -31,6 +31,9 @@ test.describe("motion", () => {
   });
 
   test("nothing is left hidden after reading the whole page", async ({ page }) => {
+    // Reading a 20,000px page in 400px steps takes most of the default
+    // timeout on WebKit before anything is even asserted.
+    test.slow();
     await page.goto("/");
 
     // Walk down rather than jumping: an element is revealed as it enters.
@@ -44,7 +47,7 @@ test.describe("motion", () => {
           window.scrollTo({ top, behavior: "instant" });
           return top + window.innerHeight >= document.documentElement.scrollHeight;
         }, step);
-        await page.waitForTimeout(90);
+        await page.waitForTimeout(70);
         if (done) break;
       }
       await page.waitForTimeout(400);
