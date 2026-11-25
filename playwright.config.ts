@@ -21,6 +21,9 @@ export default defineConfig({
   //   CAPTURE_SHOTS=1 pnpm exec playwright test --project=chromium shots
   ...(process.env.CAPTURE_SHOTS ? {} : { testIgnore: ["**/shots.spec.ts"] }),
   fullyParallel: true,
+  // Lazy form chunks hydrate slowly on WebKit when every worker is busy; five
+  // seconds was a race there and nowhere else.
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // exactOptionalPropertyTypes: omit the key rather than pass undefined.

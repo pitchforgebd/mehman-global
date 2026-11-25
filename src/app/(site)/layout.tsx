@@ -1,6 +1,7 @@
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { PopupHost } from "@/components/site/PopupHost";
 import { SkipLink } from "@/components/site/SkipLink";
 import { StickyCtaBar } from "@/components/site/StickyCtaBar";
 import { content, readOptions } from "@/content";
@@ -45,6 +46,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </main>
       <Footer nav={nav} />
       <StickyCtaBar ctas={nav.ctas} />
+      <PopupHost />
     </MotionProvider>
   );
 }

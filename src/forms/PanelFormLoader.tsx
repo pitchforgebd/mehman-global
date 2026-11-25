@@ -1,0 +1,53 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+/**
+ * Loads a contact panel's form on demand.
+ *
+ * `SectionRenderer` imports all 27 section renders statically — that is what
+ * makes an unhandled section type a compile error — so anything a section
+ * imports lands in every page's bundle, whether that page uses the section or
+ * not. Importing the forms directly put react-hook-form on the privacy policy.
+ *
+ * Loading them through `next/dynamic` moves them into their own chunk, which
+ * only a page with a contact panel fetches.
+ */
+const CandidateCv = dynamic(() => import("@/forms/ShortForms").then((m) => m.CandidateCvForm), {
+  loading: FormSkeleton,
+});
+
+export function CandidateCvFormLoader() {
+  return <CandidateCv />;
+}
+
+const forms = {
+  contact: dynamic(() => import("@/forms/ShortForms").then((m) => m.ContactForm), {
+    loading: FormSkeleton,
+  }),
+  consultation: dynamic(() => import("@/forms/ShortForms").then((m) => m.ConsultationForm), {
+    loading: FormSkeleton,
+  }),
+  "job-demand-quick": dynamic(
+    () => import("@/forms/ShortForms").then((m) => m.QuickJobDemandForm),
+    { loading: FormSkeleton },
+  ),
+} as const;
+
+function FormSkeleton() {
+  return (
+    <div aria-busy="true" className="h-96 animate-pulse rounded-lg border border-rule bg-paper-2" />
+  );
+}
+
+export function PanelFormLoader({ kind }: { kind: keyof typeof forms }) {
+  const Form = forms[kind];
+  if (kind === "job-demand-quick") {
+    return (
+      <div className="rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8">
+        <Form />
+      </div>
+    );
+  }
+  return <Form />;
+}

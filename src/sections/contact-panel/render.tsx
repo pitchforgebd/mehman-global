@@ -1,4 +1,4 @@
-import { ConsultationForm } from "@/sections/contact-panel/ConsultationForm";
+import { PanelFormLoader } from "@/forms/PanelFormLoader";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
 import { Section } from "@/components/ui/Section";
@@ -74,7 +74,7 @@ export function ContactPanelSection({ section, ctx, headingId }: SectionProps<"c
         )}
       >
         {details}
-        {withForm ? <ConsultationForm /> : null}
+        {withForm && data.form !== "none" ? <PanelFormLoader kind={data.form} /> : null}
       </div>
     </Section>
   );

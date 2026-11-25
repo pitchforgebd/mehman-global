@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/site/Logo";
 import { MobileNav } from "@/components/site/MobileNav";
 import { ServicesPanel } from "@/components/site/ServicesPanel";
-import type { NavItem, SiteNav } from "@/components/site/nav-data";
+import { popupProps, type NavItem, type SiteNav } from "@/components/site/nav-data";
 import { cx } from "@/lib/cx";
 
 /**
@@ -136,10 +136,20 @@ export function Header({ nav }: { nav: SiteNav }) {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <ButtonLink href={nav.ctas.secondary.href} variant="secondary" size="sm">
+          <ButtonLink
+            href={nav.ctas.secondary.href}
+            variant="secondary"
+            size="sm"
+            {...popupProps(nav.ctas.secondary)}
+          >
             {nav.ctas.secondary.label}
           </ButtonLink>
-          <ButtonLink href={nav.ctas.primary.href} size="sm" icon="arrowRight">
+          <ButtonLink
+            href={nav.ctas.primary.href}
+            size="sm"
+            icon="arrowRight"
+            {...popupProps(nav.ctas.primary)}
+          >
             {nav.ctas.primary.label}
           </ButtonLink>
         </div>

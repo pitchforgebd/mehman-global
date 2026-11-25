@@ -71,7 +71,8 @@ function CardBody({
   variant: string;
   index_: LinkIndex;
 }) {
-  const href = card.link ? resolveLink(card.link, index_).href : null;
+  const resolved = card.link ? resolveLink(card.link, index_) : null;
+  const href = resolved?.href ?? null;
 
   // A compact tile with a photograph is a photograph: the picture is texture
   // behind the label, under a heavy flat tint so the label stays readable over
@@ -100,7 +101,11 @@ function CardBody({
   if (!href) return <div className={shell}>{inner}</div>;
 
   return (
-    <NextLink href={href} className={cx(shell, "focus-visible:border-brand")}>
+    <NextLink
+      href={href}
+      className={cx(shell, "focus-visible:border-brand")}
+      {...(resolved?.popup ? { "data-popup": resolved.popup } : {})}
+    >
       {inner}
     </NextLink>
   );

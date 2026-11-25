@@ -78,6 +78,7 @@ function LogoItem({
       href={resolved.href}
       {...(resolved.target ? { target: resolved.target } : {})}
       {...(resolved.rel ? { rel: resolved.rel } : {})}
+      {...(resolved.popup ? { "data-popup": resolved.popup } : {})}
       className="block transition-colors duration-(--dur-fast) hover:border-brand"
     >
       {frame}

@@ -5,7 +5,7 @@ import NextLink from "next/link";
 import { Drawer } from "@/components/ui/Drawer";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
-import type { SiteNav } from "@/components/site/nav-data";
+import { popupProps, type SiteNav } from "@/components/site/nav-data";
 
 /**
  * docs/03 section 2 — full-height drawer, accordion sub-menus, both CTAs pinned
@@ -31,10 +31,22 @@ export function MobileNav({
       title="Menu"
       footer={
         <div className="flex flex-col gap-2">
-          <ButtonLink href={nav.ctas.primary.href} block icon="arrowRight" onClick={onClose}>
+          <ButtonLink
+            href={nav.ctas.primary.href}
+            block
+            icon="arrowRight"
+            onClick={onClose}
+            {...popupProps(nav.ctas.primary)}
+          >
             {nav.ctas.primary.label}
           </ButtonLink>
-          <ButtonLink href={nav.ctas.secondary.href} variant="secondary" block onClick={onClose}>
+          <ButtonLink
+            href={nav.ctas.secondary.href}
+            variant="secondary"
+            block
+            onClick={onClose}
+            {...popupProps(nav.ctas.secondary)}
+          >
             {nav.ctas.secondary.label}
           </ButtonLink>
         </div>

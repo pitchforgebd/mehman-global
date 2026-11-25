@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/Container";
 import { DataLabel } from "@/components/ui/DataLabel";
 import { Icon } from "@/icons/Icon";
 import { Logo } from "@/components/site/Logo";
-import type { SiteNav } from "@/components/site/nav-data";
+import { popupProps, type SiteNav } from "@/components/site/nav-data";
 
 /**
  * docs/09 section 5 — inverse, four columns: brand and licence, services, quick
@@ -55,7 +55,7 @@ export async function Footer({ nav }: { nav: SiteNav }) {
             </p>
           </div>
           <div className="flex flex-shrink-0 flex-wrap gap-3">
-            <ButtonLink href="/job-order-form" icon="arrowRight">
+            <ButtonLink href="/job-order-form" icon="arrowRight" data-popup="job-order">
               Submit a job demand
             </ButtonLink>
             <ButtonLink href="/contact-us" variant="secondary">
@@ -139,7 +139,7 @@ function FooterColumn({
   links,
 }: {
   title: string;
-  links: Array<{ label: string; href: string | null }>;
+  links: Array<{ label: string; href: string | null; popup?: string }>;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -149,6 +149,7 @@ function FooterColumn({
           <li key={link.label}>
             <NextLink
               href={link.href ?? "/"}
+              {...popupProps(link)}
               className="text-sm text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
             >
               {link.label}
