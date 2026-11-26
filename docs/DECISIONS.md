@@ -746,3 +746,26 @@ Date: 2026-11-26 · Phase: 3.5 · Status: accepted
 Context: `Section` painted `bg-brand-band/88` over a background photograph whatever the theme was. That was invisible while every section with a photograph was also `inverse`. Moving the process steps onto a light theme (D-068's rhythm) made it visible immediately: ink text on a dark green picture, barely readable.
 Decision: the scrim is the section's own surface — `brand-band/88` on inverse, `paper/94` and `paper-2/94` on the light themes, where the photograph is left as texture and nothing more.
 Consequences: a light section can carry a background photograph without a contrast risk, which is what makes the parallax the owner asked for usable outside the dark bands.
+
+## D-078 — The reference design's vocabulary
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted · Supersedes part of docs/09 §2
+Context: the owner supplied two captures of the VikingLab "Recrute" staffing template with one instruction — the sections and their order stay, the look becomes that, top to bottom. Nothing is copied from the references: no text, no image, no icon, no line of code, the same rule the project applies to amcoenterprise.com. What is taken is the vocabulary.
+
+Reading both captures together, the look is six devices used over and over, and they are built once here so every section inherits them:
+
+- **`PillEyebrow`** (in `Heading`) — a rounded chip in the brand colour above every section title, replacing a mono label that was quiet to the point of being missed. **Sentence case stays** (D-029); the references set these in uppercase with wide tracking, which is a template tell and hurts readability at 13px. The shape carries it, not the capitals.
+- **`IconChip`** — an icon in a tinted circle.
+- **`PhotoCaption`** — a photograph with a solid brand block across its lower-left corner and a round arrow opposite. This is the device that does most of the work, and the reason the references read as modern: something sits **across** the edge of something else, so the page has depth without a shadow or a gradient. Corridors, categories and blog posts all use it, so they are one component rather than three near-copies.
+- **Round controls** — the slider buttons are circular.
+- **The step tag** — a solid brand `Step 01` hanging across the top edge of each process card. The references put a photograph behind every step; six more photographs on the slowest page in the site is a trade worth refusing, and the tag is the part that does the work.
+- **Cards with a small shadow on a tinted band**, radius 16.
+
+**What this reverses.** `docs/09 §2` bans "`rounded-3xl` floating cards with large soft shadows" and "the icon-in-a-pastel-circle grid repeated on every section", and the `unslop` skill bans both. The references are built from them. The owner has seen the current design and asked for this one, so it goes in, with the edges the bans were actually about kept: radius 16 rather than 24, `--shadow-card` rather than a glow, and the icon chip on service and feature cards only — never as the whole content of a section.
+
+Three things the references do that are **not** adopted, each for a reason that is not taste:
+
+- **No stars on testimonials.** Five orange stars sit on every quote in both captures. Ours are placeholder quotes and no client has given a rating; `docs/08 §A4` also records that marking self-hosted testimonials as reviews breaks Google's guidelines.
+- **No new accent colour.** The references get their lift from one bold orange. Brand green does the same job here, so the page gains the energy without gaining a colour that is not on the licence badge.
+- **No uppercase tracked labels**, as above.
+
+Consequences: `PhotoCaption`'s block is a solid fill rather than a tint over the photograph. A tint would make the label's contrast depend on whatever is underneath it — the problem the hero scrim has to be measured for — while a solid block is a known surface, and `white on brand` is already asserted in `tests/unit/contrast.test.ts`.

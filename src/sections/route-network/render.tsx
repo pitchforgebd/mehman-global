@@ -1,4 +1,5 @@
 import { Heading } from "@/components/ui/Heading";
+import { PhotoCaption } from "@/components/site/PhotoCaption";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
@@ -9,12 +10,12 @@ import type { SectionProps } from "@/sections/render-props";
 /**
  * Where we deploy — docs/03 section 3.1 item 8, rebuilt in D-076.
  *
- * **A departures board, not a card grid.** This is the section the home page
- * is about after the services, and it was six bordered cards with a photograph
- * in each — the same object the card grid and the process steps were both
- * rendering, three times down one page. A corridor list is tabular data:
- * destination, cities, trades, year opened. So it is set as a board, with the
- * photograph as the strip at the head of each row.
+ * **Two shapes for two jobs** (D-076, restyled in D-078). `cards` is the
+ * owner's reference design: the photograph with a brand block across its
+ * lower-left corner carrying the route code and the country, and the cities,
+ * trades and year beneath it. `list` is the departures board — one row per
+ * corridor under real column headings — which is what an interior page wants
+ * when the data matters more than the picture.
  *
  * The drawn corridor map and the deployment ledger that used to sit above it
  * were removed at the owner's request (D-049) — with placeholder figures in
@@ -74,79 +75,38 @@ export function RouteNetworkSection({ section, headingId }: SectionProps<"route-
     );
   }
 
-  /**
-   * One grid shape for the whole board, so the columns line up down the page
-   * rather than each row deciding for itself. Below `lg` the row stacks and
-   * the photograph becomes a banner across the top of it.
-   */
-  const row =
-    "grid gap-x-6 gap-y-3 lg:grid-cols-[6rem_minmax(0,13rem)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center";
-
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Reveal>
         <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
-      <div className="mt-10">
-        {/* The board's own column headings. Hidden below lg, where each row
-            stacks and labels itself by position instead. */}
-        <div
-          aria-hidden="true"
-          className={cx(row, "hidden border-b pb-3 lg:grid", rule, "text-label", quiet)}
-        >
-          <span />
-          <span>Destination</span>
-          <span>Cities</span>
-          <span>Trades</span>
-          <span className="text-right">Since</span>
-        </div>
-
-        <ul className={cx("border-t lg:border-t-0", rule)}>
-          {data.corridors.map((corridor, index) => (
-            <Reveal
-              as="li"
-              key={corridor.code}
-              delay={revealDelay(index)}
-              distance={10}
-              className={cx("group/row border-b", rule)}
+      <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {data.corridors.map((corridor, index) => (
+          <Reveal as="li" key={corridor.code} delay={revealDelay(index)}>
+            <PhotoCaption
+              brief={`${corridor.country}: work on site`}
+              ratio="4/3"
+              {...(corridor.image ? { src: corridor.image, alt: "" } : {})}
+              eyebrow={
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <span>{data.origin.code}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                  <span className="sr-only">to</span>
+                  <span>{corridor.code}</span>
+                </span>
+              }
+              title={corridor.country}
             >
-              <div className={cx(row, "py-5")}>
-                {corridor.image ? (
-                  /* eslint-disable-next-line @next/next/no-img-element -- plain
-                     file until the media library lands in Phase 4. */
-                  <img
-                    src={corridor.image}
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    className="h-28 w-full rounded-sm object-cover opacity-85 transition-opacity duration-(--dur-fast) group-hover/row:opacity-100 lg:h-16"
-                  />
-                ) : (
-                  <span />
-                )}
-
-                <div className="flex flex-col gap-1">
-                  {route(corridor.code)}
-                  <h3 className={cx("text-lg font-medium", strong)}>{corridor.country}</h3>
-                </div>
-
-                <p className={cx("text-sm", quiet)}>{corridor.cities.join(", ")}</p>
-                <p className={cx("text-sm", body)}>{corridor.trades}</p>
-
-                {corridor.since ? (
-                  <span className={cx("tabular text-code lg:text-right", quiet)}>
-                    <span className="lg:sr-only">Since </span>
-                    {corridor.since}
-                  </span>
-                ) : (
-                  <span />
-                )}
-              </div>
-            </Reveal>
-          ))}
-        </ul>
-      </div>
+              <p className={cx("text-sm", quiet)}>{corridor.cities.join(", ")}</p>
+              <p className={cx("border-t pt-2 text-sm", rule, body)}>{corridor.trades}</p>
+              {corridor.since ? (
+                <span className={cx("tabular text-code", quiet)}>Since {corridor.since}</span>
+              ) : null}
+            </PhotoCaption>
+          </Reveal>
+        ))}
+      </ul>
     </Section>
   );
 }

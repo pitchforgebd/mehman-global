@@ -1,8 +1,12 @@
 import { cx } from "@/lib/cx";
-import { DataLabel } from "@/components/ui/DataLabel";
 
 /**
  * The shared section heading block — docs/04 section 2.
+ *
+ * The eyebrow is a pill (D-078): a rounded chip in the brand colour above the
+ * title, which is how every section in the owner's reference design announces
+ * itself. It replaced a plain mono label, which was quiet to the point of
+ * being missed.
  *
  * Every section can carry an eyebrow, title and subtitle with one consistent
  * typographic treatment. `level` keeps the document outline correct
@@ -46,7 +50,7 @@ export function Heading({
         className,
       )}
     >
-      {eyebrow ? <DataLabel>{eyebrow}</DataLabel> : null}
+      {eyebrow ? <PillEyebrow>{eyebrow}</PillEyebrow> : null}
       {title ? (
         <Tag id={id} className={cx(sizeClass, "text-balance")}>
           {title}
@@ -65,5 +69,34 @@ export function Heading({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The eyebrow chip. **Sentence case** (D-029): the reference design sets these
+ * in uppercase with wide tracking, which is a template tell and hurts
+ * readability at 13px. The shape is what carries it, not the capitals.
+ */
+export function PillEyebrow({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string | undefined;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-label",
+        // A tint is a new surface: brand-deep clears AA on it, plain brand does
+        // not by enough of a margin to keep (D-039).
+        "bg-brand/10 text-brand-deep",
+        "[[data-theme='inverse']_&]:bg-paper/12 [[data-theme='inverse']_&]:text-paper",
+        className,
+      )}
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {children}
+    </span>
   );
 }

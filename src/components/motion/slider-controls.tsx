@@ -14,7 +14,8 @@ import { cx } from "@/lib/cx";
  * bugs, so the part a visitor actually operates is one component (D-072).
  *
  * `tone` is the same idea as D-053: paper controls on the band, ink controls on
- * a light section.
+ * a light section. The buttons are circular (D-078), which is the shape the
+ * owner's reference design uses for every "go" control.
  */
 export type SliderTone = "inverse" | "default";
 
@@ -37,7 +38,7 @@ export function SliderButton({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "flex size-10 items-center justify-center rounded-sm border transition-colors duration-(--dur-fast)",
+        "flex size-11 items-center justify-center rounded-full border transition-colors duration-(--dur-fast)",
         "disabled:cursor-default disabled:opacity-40",
         tone === "inverse"
           ? "border-paper/25 text-paper/80 enabled:hover:border-paper/60 enabled:hover:bg-paper/10 enabled:hover:text-paper"

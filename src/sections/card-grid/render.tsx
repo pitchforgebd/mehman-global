@@ -2,7 +2,9 @@ import NextLink from "next/link";
 
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
+import { IconChip } from "@/components/ui/IconChip";
 import { MediaFrame } from "@/components/site/MediaFrame";
+import { PhotoCaption } from "@/components/site/PhotoCaption";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
@@ -22,19 +24,16 @@ import type { SectionProps } from "@/sections/render-props";
  * ordered reasons, `link-tile` for jump targets, `compact` for a dense set of
  * sectors.
  *
- * **They are five shapes, not one shape five times** (D-075). Every variant
- * used to render as the same grid of bordered cards, which is why three of
- * them appearing on one page made it look like a template:
+ * **They are five shapes, not one shape five times** (D-075, restyled to the
+ * owner's reference design in D-078):
  *
- *  - `icon` is an index — full-width rows on hairlines, like a schedule of
- *    services on a contract. No boxes and no icon-in-a-tile.
+ *  - `icon` is a card with an icon chip, a title, a line and where it goes.
  *  - `numbered` is open blocks led by a large figure, with no rules at all.
- *  - `image` is photographs with captions under them, not cards with pictures
- *    inside them.
+ *  - `image` is a photograph with a brand block across its lower-left corner.
  *  - `compact` and `link-tile` keep the tile, which is what they are for.
  *
- * The whole row or tile is the link where a card has one, rather than a card
- * with a "Read more" stub inside it.
+ * The whole card is the link where it has one, rather than a card with a
+ * "Read more" stub inside it.
  */
 type Card = CardGridData["cards"][number];
 
@@ -54,16 +53,10 @@ export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-
           <Heading id={headingId} {...headingProps(section.heading)} />
         </Reveal>
 
-        <ul className="mt-10 border-t border-rule [[data-theme='inverse']_&]:border-paper/15">
+        <ul className={cx("mt-12 grid gap-5", COLUMNS[data.columns])}>
           {data.cards.map((card, index) => (
-            <Reveal
-              as="li"
-              key={`${card.title}-${index}`}
-              delay={revealDelay(index)}
-              distance={10}
-              className="border-b border-rule [[data-theme='inverse']_&]:border-paper/15"
-            >
-              <IndexRow card={card} index_={ctx.linkIndex} />
+            <Reveal as="li" key={`${card.title}-${index}`} delay={revealDelay(index)}>
+              <ServiceCard card={card} index_={ctx.linkIndex} />
             </Reveal>
           ))}
         </ul>
@@ -99,7 +92,7 @@ export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-
         <ul className={cx("mt-12 grid gap-x-6 gap-y-10", COLUMNS[data.columns])}>
           {data.cards.map((card, index) => (
             <Reveal as="li" key={`${card.title}-${index}`} delay={revealDelay(index)}>
-              <PhotoCaption card={card} index_={ctx.linkIndex} />
+              <CategoryCard card={card} index_={ctx.linkIndex} />
             </Reveal>
           ))}
         </ul>
@@ -161,41 +154,41 @@ function iconFor(card: Card): IconName {
 }
 
 /**
- * A row on a schedule: icon, name, what it covers, and where it goes. The icon
- * sits in a fixed column so every title starts on the same line.
+ * The service card: an icon chip, what it is, one line, and where it goes.
+ * One shadow step on hover and a border that moves to brand — no lift, because
+ * a card that jumps under the cursor is the thing unslop bans, not the card.
  */
-function IndexRow({ card, index_ }: { card: Card; index_: LinkIndex }) {
+const CARD_SHELL = [
+  "group/card flex h-full flex-col gap-4 rounded-lg border border-rule bg-paper p-6 md:p-7",
+  "shadow-(--shadow-card) transition-[border-color,box-shadow] duration-(--dur-fast)",
+  "[[data-theme='inverse']_&]:border-paper/15 [[data-theme='inverse']_&]:bg-ink/15",
+].join(" ");
+
+function ServiceCard({ card, index_ }: { card: Card; index_: LinkIndex }) {
   return (
     <CardLink
       card={card}
       index_={index_}
-      className="group/row grid items-baseline gap-x-6 gap-y-2 py-6 md:grid-cols-[1.5rem_minmax(0,18rem)_minmax(0,1fr)_auto] md:py-7"
+      className={cx(CARD_SHELL, "hover:border-brand hover:shadow-(--shadow-card-hover)")}
     >
-      <Icon
-        name={iconFor(card)}
-        size="md"
-        decorative
-        className="hidden self-center text-ink-3 transition-colors duration-(--dur-fast) group-hover/row:text-brand-deep md:block [[data-theme='inverse']_&]:text-paper/70"
-      />
+      <IconChip name={iconFor(card)} />
 
-      <h3 className="text-h3 text-ink transition-colors duration-(--dur-fast) group-hover/row:text-brand-deep [[data-theme='inverse']_&]:text-paper">
+      <h3 className="text-h3 text-ink transition-colors duration-(--dur-fast) group-hover/card:text-brand-deep [[data-theme='inverse']_&]:text-paper">
         {card.title}
       </h3>
 
       {card.text ? (
         <p className="text-ink-2 [[data-theme='inverse']_&]:text-paper/80">{card.text}</p>
-      ) : (
-        <span />
-      )}
+      ) : null}
 
       {card.link ? (
-        <span className="flex items-center gap-1.5 text-sm font-medium text-brand-deep [[data-theme='inverse']_&]:text-brand-on-band">
+        <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-brand-deep [[data-theme='inverse']_&]:text-brand-on-band">
           {card.link.label}
           <Icon
             name="arrowRight"
             size="sm"
             decorative
-            className="transition-transform duration-(--dur-fast) group-hover/row:translate-x-0.5"
+            className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-0.5"
           />
         </span>
       ) : null}
@@ -238,46 +231,25 @@ function NumberedBlock({ card, index, index_ }: { card: Card; index: number; ind
   );
 }
 
-/** A photograph with its caption under it, the way a photograph is captioned. */
-function PhotoCaption({ card, index_ }: { card: Card; index_: LinkIndex }) {
-  return (
-    <CardLink card={card} index_={index_} className="group/card flex h-full flex-col gap-4">
-      <div className="relative overflow-hidden rounded-md">
-        {card.media ? (
-          <MediaFrame
-            brief={card.media.brief}
-            ratio={card.media.ratio}
-            {...(card.media.src ? { src: card.media.src, alt: card.media.alt ?? "" } : {})}
-            className="rounded-md border-0 transition-transform duration-(--dur-slow) ease-(--ease-out-soft) group-hover/card:scale-[1.03]"
-          />
-        ) : null}
-        {card.tag ? (
-          <span className="absolute top-3 left-3 rounded-xs bg-paper/95 px-2 py-1 text-label text-ink">
-            {card.tag}
-          </span>
-        ) : null}
-      </div>
+/** A photograph with a brand block across its corner — the shared device. */
+function CategoryCard({ card, index_ }: { card: Card; index_: LinkIndex }) {
+  const resolved = card.link ? resolveLink(card.link, index_) : null;
 
-      <div className="flex flex-1 flex-col gap-2">
-        <h3 className="text-h3 text-ink transition-colors duration-(--dur-fast) group-hover/card:text-brand-deep [[data-theme='inverse']_&]:text-paper">
-          {card.title}
-        </h3>
-        {card.text ? (
-          <p className="text-sm text-ink-2 [[data-theme='inverse']_&]:text-paper/80">{card.text}</p>
-        ) : null}
-        {card.link ? (
-          <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-brand-deep [[data-theme='inverse']_&]:text-brand-on-band">
-            {card.link.label}
-            <Icon
-              name="arrowRight"
-              size="sm"
-              decorative
-              className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-0.5"
-            />
-          </span>
-        ) : null}
-      </div>
-    </CardLink>
+  return (
+    <PhotoCaption
+      brief={card.media?.brief ?? card.title}
+      ratio={card.media?.ratio ?? "4/3"}
+      {...(card.media?.src ? { src: card.media.src, alt: card.media.alt ?? "" } : {})}
+      {...(card.tag ? { eyebrow: card.tag } : {})}
+      title={card.title}
+      href={resolved?.href ?? null}
+      {...(resolved?.popup ? { popup: resolved.popup } : {})}
+      {...(resolved ? { arrowLabel: `${resolved.label}: ${card.title}` } : {})}
+    >
+      {card.text ? (
+        <p className="text-sm text-ink-2 [[data-theme='inverse']_&]:text-paper/80">{card.text}</p>
+      ) : null}
+    </PhotoCaption>
   );
 }
 
