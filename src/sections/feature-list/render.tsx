@@ -40,7 +40,7 @@ export function FeatureListSection({ section, headingId }: SectionProps<"feature
                   "md:border-t md:border-rule md:[[data-theme='inverse']_&]:border-paper/15",
               )}
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-brand/10 text-brand-deep transition-colors duration-(--dur-fast) group-hover/row:bg-brand group-hover/row:text-brand-ink [[data-theme='inverse']_&]:bg-paper/10 [[data-theme='inverse']_&]:text-brand-on-band">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand-deep transition-colors duration-(--dur-fast) group-hover/row:bg-brand group-hover/row:text-brand-ink [[data-theme='inverse']_&]:bg-paper/10 [[data-theme='inverse']_&]:text-brand-on-band">
                 <Icon name={iconName} size="md" decorative />
               </span>
               <div className="flex flex-col gap-1">

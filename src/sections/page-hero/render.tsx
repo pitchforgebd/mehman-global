@@ -1,9 +1,9 @@
 import { ActionLink } from "@/components/site/ActionLink";
 import { DataBadge } from "@/components/ui/Badge";
 import { MediaFrame } from "@/components/site/MediaFrame";
+import { PillEyebrow } from "@/components/ui/Heading";
 import { RouteCode } from "@/components/ui/DataLabel";
 import { Section } from "@/components/ui/Section";
-import { DataLabel } from "@/components/ui/DataLabel";
 import { cx } from "@/lib/cx";
 import { envelopeProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
@@ -16,6 +16,10 @@ import type { SectionProps } from "@/sections/render-props";
  *
  * `compact` is for the form pages, where the form is the content and the hero
  * should get out of its way.
+ *
+ * The eyebrow is the same pill every section heading uses (D-078), except
+ * where the page has a route code — `DAC → RUH` is the signature detail and
+ * putting it in a chip would make it decoration.
  */
 export function PageHeroSection({ section, ctx, headingId }: SectionProps<"page-hero">) {
   const { data, variant } = section;
@@ -38,7 +42,7 @@ export function PageHeroSection({ section, ctx, headingId }: SectionProps<"page-
           {data.route ? (
             <RouteCode from={data.route.from} to={data.route.to} />
           ) : data.eyebrow ? (
-            <DataLabel>{data.eyebrow}</DataLabel>
+            <PillEyebrow>{data.eyebrow}</PillEyebrow>
           ) : null}
 
           <h1

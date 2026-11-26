@@ -29,6 +29,7 @@ export function PhotoCaption({
   href,
   popup,
   size = "md",
+  tone = "brand",
   children,
 }: {
   src?: string | undefined;
@@ -42,6 +43,13 @@ export function PhotoCaption({
   href?: string | null | undefined;
   popup?: string | undefined;
   size?: "sm" | "md";
+  /**
+   * `brand` is the solid green block the corridors and categories use.
+   * `paper` is the white card the blog uses, which is the same device in the
+   * reference design wherever the photograph is the subject rather than the
+   * label.
+   */
+  tone?: "brand" | "paper";
   /** Anything below the photograph: cities, trades, an excerpt. */
   children?: React.ReactNode;
 }) {
@@ -59,7 +67,10 @@ export function PhotoCaption({
           absolutely against a height this component does not control. */}
       <div
         className={cx(
-          "relative -mt-10 ml-4 flex flex-col gap-1 rounded-md bg-brand text-brand-ink",
+          "relative -mt-10 ml-4 flex flex-col gap-1 rounded-md",
+          tone === "brand"
+            ? "bg-brand text-brand-ink"
+            : "border border-rule bg-paper text-ink shadow-(--shadow-card)",
           // The right margin only exists to clear the round arrow. Without a
           // link there is no arrow, so the gap would be arbitrary.
           href ? "mr-14" : "mr-4",
@@ -69,7 +80,9 @@ export function PhotoCaption({
         {/* Full white, not white at 85%: that measured 4.24:1 on the brand
             green and axe failed it on three pages. Hierarchy inside the block
             comes from size and weight, which is the rule anyway (docs/09 §3). */}
-        {eyebrow ? <span className="text-code">{eyebrow}</span> : null}
+        {eyebrow ? (
+          <span className={cx("text-code", tone === "paper" && "text-brand-deep")}>{eyebrow}</span>
+        ) : null}
         <h3 className={cx("font-medium text-balance", size === "md" ? "text-h3" : "text-base")}>
           {title}
         </h3>

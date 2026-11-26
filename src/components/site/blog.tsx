@@ -4,6 +4,8 @@ import { Container } from "@/components/ui/Container";
 import { DataLabel } from "@/components/ui/DataLabel";
 import { Icon } from "@/icons/Icon";
 import { Reveal } from "@/components/motion/Reveal";
+import { PhotoCaption } from "@/components/site/PhotoCaption";
+import { PillEyebrow } from "@/components/ui/Heading";
 import { cx } from "@/lib/cx";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { Category, PostSummary } from "@/content/contract";
@@ -19,14 +21,34 @@ import type { TocEntry } from "@/lib/rich-text-toc";
 
 /** A post card. The whole tile is the link, not a "read more" stub inside it. */
 export function PostCard({ post, featured = false }: { post: PostSummary; featured?: boolean }) {
+  // The feature card keeps the split layout: it is the one post the index is
+  // leading with, and it needs the room. Everything else is the site's photo
+  // caption (D-078), so a post card, a corridor and a category are one shape.
+  if (!featured) {
+    return (
+      <PhotoCaption
+        brief={post.title}
+        ratio="16/9"
+        {...(post.cover ? { src: post.cover, alt: post.coverAlt ?? "" } : {})}
+        tone="paper"
+        eyebrow={post.categoryName}
+        title={post.title}
+        href={`/blog/${post.slug}`}
+      >
+        <p className="text-sm text-ink-2">{post.excerpt}</p>
+        <PostMeta post={post} className="mt-auto pt-2" />
+      </PhotoCaption>
+    );
+  }
+
   return (
     <NextLink
       href={`/blog/${post.slug}`}
       className={cx(
         "group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card)",
-        "transition-[border-color,box-shadow,transform] duration-(--dur-fast)",
-        "hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)",
-        featured && "md:grid md:grid-cols-2 md:items-stretch",
+        "transition-[border-color,box-shadow] duration-(--dur-fast)",
+        "hover:border-brand hover:shadow-(--shadow-card-hover)",
+        "md:grid md:grid-cols-2 md:items-stretch",
       )}
     >
       {post.cover ? (
@@ -36,18 +58,15 @@ export function PostCard({ post, featured = false }: { post: PostSummary; featur
           src={post.cover}
           alt={post.coverAlt ?? ""}
           aria-hidden={post.coverAlt ? undefined : "true"}
-          loading={featured ? "eager" : "lazy"}
-          className={cx("w-full object-cover", featured ? "h-full min-h-64" : "aspect-16/9")}
+          loading="eager"
+          className="h-full min-h-64 w-full object-cover"
         />
       ) : null}
 
-      <div className={cx("flex flex-1 flex-col gap-2", featured ? "p-7 md:p-8" : "p-5")}>
+      <div className="flex flex-1 flex-col gap-2 p-7 md:p-8">
         <DataLabel className="text-brand-deep">{post.categoryName}</DataLabel>
-        <h3 className={cx("text-balance text-ink", featured ? "text-h2" : "text-lg font-medium")}>
-          {post.title}
-        </h3>
-        <p className={cx("text-ink-2", featured ? "measure" : "text-sm")}>{post.excerpt}</p>
-
+        <h3 className="text-h2 text-balance text-ink">{post.title}</h3>
+        <p className="measure text-ink-2">{post.excerpt}</p>
         <PostMeta post={post} className="mt-auto pt-4" />
       </div>
     </NextLink>
@@ -224,7 +243,7 @@ export function BlogHeader({
   return (
     <Container className="flex flex-col gap-6 pt-10 pb-12">
       <div className="flex flex-col gap-3">
-        <DataLabel>{eyebrow}</DataLabel>
+        <PillEyebrow>{eyebrow}</PillEyebrow>
         <h1 className="max-w-[20ch] text-display-lg text-balance">{title}</h1>
         {intro ? <p className="measure text-body-lg text-ink-2">{intro}</p> : null}
       </div>
