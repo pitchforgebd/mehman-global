@@ -117,6 +117,51 @@ test.describe("public routes", () => {
     await expect(crumbs.getByRole("link", { name: "About Us" })).toBeVisible();
   });
 
+  test("Gallery is a top-level menu item, after Services", async ({ page }) => {
+    // The primary nav only exists from `lg`; below it the drawer renders the
+    // same list, so checking it here checks both.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Primary" });
+
+    const labels = await nav.locator("> *").allInnerTexts();
+    const flat = labels.join(" ").replace(/\s+/g, " ");
+    expect(flat).toContain("Gallery");
+    expect(flat.indexOf("Gallery")).toBeGreaterThan(flat.indexOf("Services"));
+
+    // And it left the About Us dropdown, so it is in the menu once.
+    await expect(nav.getByRole("link", { name: "Gallery", exact: true })).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: "Gallery", exact: true })).toHaveAttribute(
+      "href",
+      "/gallery",
+    );
+  });
+
+  test("the floating actions sit clear of the sticky bar", async ({ page }) => {
+    await page.goto("/");
+
+    const whatsapp = page.getByRole("link", { name: "Chat on WhatsApp" });
+    // Digits only: wa.me rejects spaces and a leading plus.
+    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
+    await expect(whatsapp).toHaveAttribute("rel", /noopener/);
+
+    const top = page.getByRole("link", { name: "Back to the top" });
+    const chat = await whatsapp.boundingBox();
+    const scroll = await top.boundingBox();
+    expect(chat && scroll, "no floating actions").toBeTruthy();
+    // Back to the top is the convenience, so it sits above the action.
+    expect(scroll!.y + scroll!.height).toBeLessThanOrEqual(chat!.y);
+
+    // On a phone they must not land on top of the sticky CTA bar.
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/");
+    const bar = await page.locator("[data-sticky-cta]").boundingBox();
+    const chatMobile = await whatsapp.boundingBox();
+    if (bar && chatMobile) {
+      expect(chatMobile.y + chatMobile.height).toBeLessThanOrEqual(bar.y);
+    }
+  });
+
   test("a page without a form ships neither zod nor react-hook-form", async ({ page }) => {
     // Both have leaked into every page's bundle once already: one static form
     // import, then one helper imported from a module that parses links.

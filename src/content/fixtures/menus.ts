@@ -25,7 +25,6 @@ const raw = {
       label: "About Us",
       link: page("about-us", "About Us"),
       children: [
-        { label: "Gallery", link: page("gallery", "Gallery") },
         { label: "Legal Documents", link: page("legal-documents", "Legal Documents") },
         { label: "Success Records", link: page("success-records", "Success Records") },
         {
@@ -46,6 +45,11 @@ const raw = {
         ...(service.image ? { thumb: service.image } : {}),
       })),
     },
+    // Top level rather than inside About Us, at the owner's request. It stays
+    // a child of About Us in `routes`, so the breadcrumb on /gallery still
+    // reads Home > About Us > Gallery — the menu and the page tree are
+    // different things and only the menu changed.
+    { label: "Gallery", link: page("gallery", "Gallery") },
     { label: "Blog", link: page("blog", "Blog") },
     { label: "Contact Us", link: page("contact-us", "Contact Us") },
   ],

@@ -788,3 +788,16 @@ Decision: the stats section becomes the **light** one and its cards are lifted i
 
 A negative margin rather than absolute positioning, because the cards must still size the section they are in. An absolutely positioned row would need the hero's height, which this component does not own and cannot be told.
 Consequences: three measurements now depend on each other across three files — the hero's foot padding, the slider rail's offset, and the cards' lift. Deepening the overlap put the rail on top of the licence badges the first time, so an e2e case asserts all of it at 360, 768, 1280 and 1536: the cards overlap at `lg` and do **not** below it, they never cover the slide copy or the rail, and the rail never covers the badges.
+
+## D-081 — Gallery moves into the menu, and a floating WhatsApp button
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted
+Context: the owner asked for Gallery to sit in the main menu after Services rather than inside the About Us dropdown, and for a floating WhatsApp button in the bottom-right corner.
+Decision: Gallery is a top-level header item between Services and Blog, and leaves the About Us dropdown so it appears in the menu once. **It stays a child of About Us in `routes`**, so the breadcrumb on `/gallery` still reads Home → About Us → Gallery: the menu and the page tree are different things and only the menu changed.
+
+The floating column holds WhatsApp at the bottom, nearest the thumb, with back-to-top above it — the action below the convenience. Both are plain anchors in a server component, so neither ships JavaScript and both work with scripts disabled.
+Consequences:
+
+- **Brand green, not WhatsApp green.** A second saturated green on a page that already has one reads as a mistake, and the glyph is what makes the button recognisable. White on brand is 4.9:1 and already asserted.
+- The label is "Chat on WhatsApp". "Message us on WhatsApp" matched the contact form's **Message** field in every accessible-name query — a real ambiguity for a screen-reader user, not only for the test that caught it.
+- `wa.me` takes digits only, so the number is stripped of spaces and the plus, and the number itself comes from settings rather than being written into the component.
+- Two e2e cases: Gallery is a top-level link after Services and appears once, and the floating column links to `wa.me` with digits only, keeps back-to-top above the chat button, and clears the mobile sticky CTA bar.

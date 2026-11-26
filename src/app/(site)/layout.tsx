@@ -2,7 +2,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { PopupHost } from "@/components/site/PopupHost";
-import { ScrollTop } from "@/components/site/ScrollTop";
+import { FloatingActions } from "@/components/site/FloatingActions";
 import { SkipLink } from "@/components/site/SkipLink";
 import { StickyCtaBar } from "@/components/site/StickyCtaBar";
 import { content, readOptions } from "@/content";
@@ -50,7 +50,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </main>
       <Footer nav={nav} settings={settings} />
       <StickyCtaBar ctas={nav.ctas} />
-      <ScrollTop />
+      <FloatingActions whatsapp={settings.contact.whatsapp ?? settings.contact.phone} />
       <PopupHost />
     </MotionProvider>
   );
