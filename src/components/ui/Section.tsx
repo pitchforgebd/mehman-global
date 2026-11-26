@@ -78,7 +78,20 @@ export function Section({
       {backgroundImage ? (
         <>
           <ParallaxLayer image={backgroundImage} />
-          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-brand-band/88" />
+          {/* The scrim follows the theme. It was always the dark band, so a
+              light section that set a background photograph rendered ink text
+              on a dark green picture — which is exactly what happened to the
+              process steps when they moved off the band (D-077). A light
+              scrim leaves the photograph as texture and nothing else. */}
+          <span
+            aria-hidden="true"
+            className={cx(
+              "absolute inset-0 -z-10",
+              theme === "inverse" && "bg-brand-band/88",
+              theme === "muted" && "bg-paper-2/94",
+              theme === "default" && "bg-paper/94",
+            )}
+          />
         </>
       ) : null}
 

@@ -728,3 +728,21 @@ Three fixes that are not cosmetic:
 - Text sits at `paper/75`. The `paper/70` floor measured in D-039 is a floor, not a target.
 
 Consequences: a new e2e spec measures **every string in the footer against the surface actually behind it**, which matters because the call-to-action buttons bring their own fill and the band is not their background. Two things were learned building it, both already costly once elsewhere: Chrome reports a Tailwind v4 translucent colour as `oklab(... / 0.75)`, and reading those channels as 0-255 made the whole footer look like it failed at 1.72:1. Painting the backdrop and the text onto a 1×1 canvas and reading the pixel back lets the browser do the colour maths instead of this repo keeping a second, worse colour engine.
+
+## D-075 — Five card-grid variants become five shapes
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: `card-grid`, `process-steps` and `route-network` all rendered the same object — a bordered card with a title and a line of text in a three-column grid. Three sections of the home page were therefore one section repeated, which is most of what the owner meant by "protita section eki rokom".
+Decision: each variant gets a shape of its own. `icon` is an index of full-width rows on hairlines; `numbered` is open blocks led by a large figure with no rules; `image` is photographs with captions under them; `compact` and `link-tile` keep the tile, which is what they are for. The video gallery runs its first clip full width instead of three equal players.
+Consequences: the `numbered` figure was set in the hairline colour and failed contrast on three pages — axe caught it. It is `ink-3` now: the figure is the order, so it is content, not decoration.
+
+## D-076 — Corridors are a departures board
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: a corridor list is tabular data — destination, cities, trades, year opened — and it was being rendered as six photo cards.
+Decision: a board. Column headings, one row per corridor, the photograph as a strip at the head of the row, the route code and country in the first column.
+Consequences: the columns line up down the page because the row grid is defined once rather than per row. Below `lg` the row stacks and the photograph becomes a banner.
+
+## D-077 — A section's background scrim follows its theme
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: `Section` painted `bg-brand-band/88` over a background photograph whatever the theme was. That was invisible while every section with a photograph was also `inverse`. Moving the process steps onto a light theme (D-068's rhythm) made it visible immediately: ink text on a dark green picture, barely readable.
+Decision: the scrim is the section's own surface — `brand-band/88` on inverse, `paper/94` and `paper-2/94` on the light themes, where the photograph is left as texture and nothing more.
+Consequences: a light section can carry a background photograph without a contrast risk, which is what makes the parallax the owner asked for usable outside the dark bands.
