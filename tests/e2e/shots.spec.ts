@@ -42,7 +42,11 @@ for (const shot of SHOTS) {
     await page.goto("/_styleguide");
     await loadEverything(page);
     await page.waitForTimeout(700);
-    await page.screenshot({ path: `docs/screenshots/${shot.name}.png`, fullPage: true });
+    await page.screenshot({
+      path: `docs/screenshots/${shot.name}.jpg`,
+      quality: 70,
+      fullPage: true,
+    });
   });
 }
 
@@ -58,7 +62,11 @@ for (const shot of HOME_SHOTS) {
     await loadEverything(page);
     // CountUp runs for 1.2s; wait it out so the capture shows the final figures.
     await page.waitForTimeout(2200);
-    await page.screenshot({ path: `docs/screenshots/${shot.name}.png`, fullPage: true });
+    await page.screenshot({
+      path: `docs/screenshots/${shot.name}.jpg`,
+      quality: 70,
+      fullPage: true,
+    });
   });
 }
 

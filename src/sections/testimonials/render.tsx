@@ -63,7 +63,7 @@ export function TestimonialsSection({ section, headingId }: SectionProps<"testim
  */
 function Quote({ item }: { item: TestimonialsData["items"][number] }) {
   return (
-    <figure className="flex h-full flex-col justify-between gap-6 rounded-md border border-rule bg-paper p-6 md:p-7">
+    <figure className="flex h-full flex-col justify-between gap-6 rounded-lg border border-rule bg-paper p-6 md:p-7">
       <blockquote
         {...(item.lang ? { lang: item.lang } : {})}
         className="text-body-lg text-pretty text-ink"

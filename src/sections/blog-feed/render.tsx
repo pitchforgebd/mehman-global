@@ -33,7 +33,7 @@ export function BlogFeedSection({ section, ctx, headingId }: SectionProps<"blog-
           <Reveal as="li" key={post.id} delay={revealDelay(index)}>
             <NextLink
               href={`/blog/${post.slug}`}
-              className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)"
+              className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-brand hover:shadow-(--shadow-card-hover)"
             >
               {post.cover ? (
                 /* eslint-disable-next-line @next/next/no-img-element -- plain

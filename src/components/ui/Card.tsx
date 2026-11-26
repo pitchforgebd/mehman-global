@@ -14,9 +14,11 @@ const card = variants({
       transparent: "bg-transparent",
     },
     interactive: {
-      // A 2px lift and a small neutral shadow. Transform and box-shadow only,
-      // nothing that triggers layout.
-      true: "shadow-(--shadow-card) hover:border-brand hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover) [[data-theme='inverse']_&]:hover:border-brand-bright",
+      // A shadow step and a border that moves to brand. No lift: a card that
+      // jumps under the cursor is what unslop bans, and with the reference
+      // design's cards on nearly every section it was happening five times a
+      // page (D-078).
+      true: "shadow-(--shadow-card) hover:border-brand hover:shadow-(--shadow-card-hover) [[data-theme='inverse']_&]:hover:border-brand-bright",
       false: "",
     },
     padding: {

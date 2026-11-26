@@ -2,6 +2,7 @@ import NextLink from "next/link";
 
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
+import { IconChip } from "@/components/ui/IconChip";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
@@ -49,9 +50,9 @@ export function RelatedServicesSection({
             <Reveal as="li" key={service.id} delay={revealDelay(index)}>
               <NextLink
                 href={href}
-                className="group/card flex h-full flex-col gap-3 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand hover:shadow-(--shadow-card-hover)"
+                className="group/card flex h-full flex-col gap-4 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-brand hover:shadow-(--shadow-card-hover) md:p-7"
               >
-                <Icon name={iconName} size="lg" decorative className="text-brand-deep" />
+                <IconChip name={iconName} />
                 <h3 className="text-h3 text-ink">{service.title}</h3>
                 <p className="text-sm text-ink-2">{service.summary}</p>
                 <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-brand-deep">

@@ -8,7 +8,8 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 1 — Design system & UI foundation | 🟦 In review | 2026-11-23 | 2026-11-24 | |
 | 2 — Section library & content contract | 🟦 In review | 2026-11-25 | 2026-11-25 | |
 | 3 — Public pages (frontend complete) | 🟦 In review | 2026-11-25 | 2026-11-26 | |
-| 3.5 — Design pass | 🟨 In progress | 2026-11-26 | | |
+| 3.5 — Design pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
+| 3.6 — Reference pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
 | 4 — Database, data layer & seed | ⬜ | | | |
 | 5 — Auth, RBAC & security core | ⬜ | | | |
 | 6 — Admin shell, dashboard, users & media | ⬜ | | | |
@@ -372,5 +373,73 @@ This is a photography and JS problem, not a structural one, and the fix is image
 **What this phase did not do:** make the site look good. The owner's review of the finished pages was that the design is ugly and reads as AI-made, which is what Phase 3.5 addresses.
 
 **Outstanding from the client:** unchanged — photographs for the 25 demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the real office addresses, and legal review of the privacy and terms pages.
+
+### Phase 3.5 / 3.6 — Design pass
+
+**Why:** the owner's review of the finished public site was that it is ugly and reads as AI-made — "modern design hobe, professional, but AI vibe jeno na thake". Part way through the work he supplied two captures of the VikingLab "Recrute" staffing template and asked for that look, top to bottom, with our sections and their order unchanged. Nothing is copied from them: no text, no image, no icon, no line of code, the same rule the project applies to amcoenterprise.com.
+
+**Phase 3.5 — the things he named, one at a time**
+
+| Complaint | What it actually was |
+|---|---|
+| Reads as AI-made | **Inter**, the default typeface of nearly every AI-generated site. Replaced by IBM Plex Sans beside the Plex Mono already carrying licence numbers (D-065) |
+| Everything is green | Every neutral was tinted toward the logo green (D-037), so with seven deep-green bands the band stopped reading as an event. Paper, ink and the hairline are near-neutral now and the band is the only green surface (D-066) |
+| Every section looks the same | Three sections were rendering the same bordered card in a three-column grid. Five variants became five shapes (D-075) |
+| The page never ends | 12,089 px desktop, **20,724 px mobile** — 53 phone screens. Sixteen sections became twelve, each cut with a reason (D-068), and section spacing gained four steps instead of one (D-067) |
+| The hero jumps | Literal: the active slide was the only one in flow, so a longer headline made the hero taller. Slides share one grid cell now (D-069) |
+| The hero is not responsive | Two heroes with a hard switch at 768px, where the text column was still 576px wide and the photograph had nothing left. One layout now, with the scrim adapting instead (D-071) |
+| The footer is ugly | Four equal columns of 13px links at 70% opacity with the address hand-written into it. Rebuilt around one identity block, address from settings, legal links added (D-074) |
+| Testimonials should slide | Three cards on a natively scrolling, snapping track (D-073) |
+
+**Phase 3.6 — the reference vocabulary**
+
+Six devices, built once and inherited by every section (D-078): the pill eyebrow, the icon chip, the photo caption (a photograph with a solid brand block across its corner), round controls, the step tag, and cards with a small shadow on a tinted band. Then the two pieces of real overlap: the **header floats on the hero photograph** and solidifies past it, decided in CSS by the document rather than by the component (D-079); and the **stat cards straddle the hero's foot** from `lg` up, lifted with a negative margin because the cards still have to size the section they are in (D-080).
+
+**Three things in the references deliberately not built**, each flagged rather than dropped quietly:
+
+- **No five-star ratings.** They sit on every quote in both captures. Ours are placeholder quotes nobody has rated, and `08 §A4` records that marking self-hosted testimonials as reviews breaks Google's guidelines.
+- **No second accent colour.** Their lift comes from one bold orange; brand green does the same job without adding a colour that is not on the licence badge.
+- **No closing accent band.** Theirs is a newsletter signup we do not have, and recolouring the footer's call to action to brand green would put a green primary button on a green band.
+
+**What this reversed, on the owner's instruction:** `09 §2` banned soft-shadowed cards and icon-in-a-pastel-circle grids, and `09 §8` banned parallax outright. All three are in the references. They go in with the edges the bans were about kept — radius 16 not 24, a small neutral shadow, no lift on hover, the chip on three kinds of card rather than all 27 sections, and parallax on photographs only, never on text.
+
+**Eight bugs this pass found, every one by a test or a measurement rather than by looking**
+
+- `Container` silently dropped the `data-header-inner` attribute the floating-bar CSS addresses, and **TypeScript does not flag a hyphenated attribute passed to a component** — so the bar did nothing at all until a screenshot showed it.
+- `Section` painted the dark band over a background photograph whatever the theme was. Invisible while every section with a photograph was also inverse; immediately visible once the process steps moved onto a light theme (D-077).
+- The `numbered` variant's large figure was set in the hairline colour and failed contrast on three pages.
+- The photo caption's route code was white at 85% and measured **4.24:1** on brand green.
+- The caption link carried an `aria-label` that did not contain its own visible text — the WCAG 2.5.3 failure the logo had once already.
+- A paper card inside an inverse section turned paper-on-paper, because the theme selector matches **any** ancestor. `IconChip` takes an explicit tone now.
+- `dt` and `dd` nested one level too deep failed `dlitem` and `definition-list` on five pages — the exact failure the comment three lines above it warns about.
+- Deepening the stat-card overlap put the slider rail straight on top of the licence badges.
+
+**Measured**
+
+- **First-load JS: 286.8 KB** gzipped on page routes, 277.2 KB on the blog index. The whole reference pass — the track carousel, the parallax frame and the shared slider controls — cost **1.1 KB**.
+- Home page height: **12,089 → 9,956 px** desktop and **20,724 → 17,288 px** on a phone.
+
+**Lighthouse mobile**, median of three clean runs against the standalone build in installed Chrome, default mobile config (simulated slow 4G, 4× CPU) — the same four pages Phase 3 measured:
+
+| Page | Perf before | Perf after | LCP before → after | TBT before → after |
+|---|---|---|---|---|
+| Home | 64 | **62** | 7.7 s → 7.4 s | 475 ms → 520 ms |
+| Overseas recruitment | 86 | **89** | 3.8 s → 3.7 s | 177 ms → 70 ms |
+| Blog post | 85 | **88** | 4.0 s → 3.8 s | 169 ms → 120 ms |
+| Contact | 97 | **96** | 1.9 s → 2.1 s | 118 ms → 110 ms |
+
+Accessibility **100** and best practices **100** on all four, before and after. SEO stays 69 / 66 because `is-crawlable` fails, which is correct: robots is staging-noindex until Phase 11.
+
+So the redesign cost nothing measurable: two points on home, three gained on each interior page, inside the run-to-run spread. **Home is still 33 points short of the ≥ 95 criterion**, for the same two reasons Phase 3 recorded — the photography is unprocessed, and the hero plus the sections under it put ~520 ms of work on the main thread. Neither is a design problem and neither is fixed here; image variants arrive with the media library in Phase 4.
+
+A warning about the method, because it nearly went in wrong: a first attempt reported home at **94** with accessibility 97. Those numbers came from runs where Chrome never reached the page — the server was not listening and Lighthouse scored an interstitial. A run that does not check the server responded first is a run that will happily invent an improvement.
+
+**Verification:** `pnpm verify` green, prettier clean. **254 unit tests, 256 e2e** across chromium and mobile-webkit (2 skipped for documented WebKit link-tab-order behaviour). Axe clean on all eighteen pages plus the three blog routes, no overflow at 360 / 768 / 1280 / 1536, nothing blank with JavaScript disabled, and the bundle guard still refuses zod or react-hook-form on a page without a form.
+
+Five new e2e cases, each written to fail against the code before it changed: the hero's height is identical on all three slides; the floating header never covers the hero copy, and is not transparent on a page without a hero; the stat cards overlap at `lg`, do **not** overlap below it, and never cover the slide copy, the slider rail or the licence badges; the testimonial track shows three cards at 1280, two at 768 and one at 360 with every quote reachable by the control; and every string in the footer clears AA against the surface actually behind it.
+
+That last one is worth keeping: Chrome reports a Tailwind v4 translucent colour as `oklab(0.99 -0.0003 0.0012 / 0.75)`, and reading those channels as 0-255 made the whole footer look like it failed at 1.72:1. The test paints the backdrop and the text onto a 1×1 canvas and reads the pixel back, so the browser does the colour maths instead of this repo keeping a second, worse colour engine.
+
+**Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and now also the company-profile PDF the footer's document card is waiting on.
 
 <!-- Copy the block above for each phase as it starts -->

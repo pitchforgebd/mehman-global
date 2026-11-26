@@ -50,7 +50,7 @@ export function LazyVideo({
       <button
         type="button"
         onClick={() => (available ? setPlaying(true) : setNotified(true))}
-        className="group/video relative block w-full overflow-hidden rounded-lg border border-rule text-left shadow-(--shadow-card) transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-(--shadow-card-hover) focus-visible:outline-brand"
+        className="group/video relative block w-full overflow-hidden rounded-lg border border-rule text-left shadow-(--shadow-card) transition-[box-shadow] duration-(--dur-fast) hover:shadow-(--shadow-card-hover) focus-visible:outline-brand"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- plain file
             until the media library lands in Phase 4. */}

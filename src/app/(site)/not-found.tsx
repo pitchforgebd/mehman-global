@@ -36,7 +36,7 @@ export default function NotFound() {
           <li key={link.href}>
             <NextLink
               href={link.href}
-              className="group/card flex items-center gap-3 rounded-lg border border-rule bg-paper p-4 shadow-(--shadow-card) transition-[border-color,transform] duration-(--dur-fast) hover:-translate-y-0.5 hover:border-brand"
+              className="group/card flex items-center gap-3 rounded-lg border border-rule bg-paper p-4 shadow-(--shadow-card) transition-[border-color] duration-(--dur-fast) hover:border-brand"
             >
               <Icon name={link.icon} size="md" decorative className="text-brand-deep" />
               <span className="font-medium text-ink">{link.label}</span>
