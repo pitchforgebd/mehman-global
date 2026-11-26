@@ -801,3 +801,30 @@ Consequences:
 - The label is "Chat on WhatsApp". "Message us on WhatsApp" matched the contact form's **Message** field in every accessible-name query — a real ambiguity for a screen-reader user, not only for the test that caught it.
 - `wa.me` takes digits only, so the number is stripped of spaces and the plus, and the number itself comes from settings rather than being written into the component.
 - Two e2e cases: Gallery is a top-level link after Services and appears once, and the floating column links to `wa.me` with digits only, keeps back-to-top above the chat button, and clears the mobile sticky CTA bar.
+
+## D-082 — A preview deploy profile, and Netlify as the frontend preview
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted
+Context: the owner wants the public site on Netlify so the client can be shown a URL. Production is still cPanel (docs/13) and D-019 deferred that to the first real deploy. The blocker was `src/env.ts`: it demands a database and four secrets at module load, so the app could not boot anywhere there was no backend — which is the whole point of a frontend preview.
+Decision: `DEPLOY_PROFILE`, defaulting to **`full`**.
+
+- `full` — production. Every variable required, the boot error still names each missing one. Nothing about cPanel changes.
+- `preview` — the public site on fixtures. The backend group is not required, and `CONTENT_SOURCE` must be `fixtures`, because a preview with no database cannot read from one.
+
+**The default is the strict one on purpose.** A profile that has to be asked for cannot be reached by forgetting to set something, which is the only reason this file exists.
+
+Consequences:
+
+- The backend variables are now optional in the type, and **`src/server/db.ts` is where they stop being optional**: it names the one it wants rather than passing `undefined` into the driver and getting a connection error that says nothing. It is the only consumer; the four secrets are not used by anything until Phase 5.
+- `/api/health` answers 200 with `db: "skipped"` on a preview. Reporting a frontend-only deploy as **down** would be false, and it would train whoever watches that endpoint to ignore it. The client is imported inside the check so a preview never constructs it.
+- `next.config.ts` drops `output: "standalone"` when `NETLIFY=true`. Netlify's adapter serves the ordinary `.next`; the standalone server would be a second copy of the app inside the artefact. Nothing but Netlify sets that variable.
+- `netlify.toml` declares the security headers **as well as** `proxy.ts`. Netlify maps Next middleware onto Edge Functions and its documentation does not mention Next 16's renamed `proxy.ts` at all, so a header that only might be applied is not a header. `APP_URL` is deliberately **not** in that file: it is what every canonical and OG URL is built from, so committing one value would stamp the production URL onto every branch preview.
+- The adapter is not pinned, on Netlify's own advice, so its security fixes arrive without a commit.
+- Five unit tests cover the profile, and the one that matters is that the same environment **without** `DEPLOY_PROFILE=preview` still fails and still names every missing variable.
+
+## D-083 — The hero contrast test measures a settled slide
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted
+Context: `hero-contrast.spec.ts` failed intermittently on mobile WebKit whenever every worker was busy, and passed alone every time. It looked like a timeout. It was not.
+Decision: the spec runs under `reducedMotion: "reduce"`.
+
+The test collects the text boxes, injects a stylesheet that hides the text, screenshots what is left, and measures. The carousel autoplays, so the slide could advance part-way through that sequence — leaving boxes from one slide and pixels from another. The symptom was a measured ratio of exactly **1:1**, which is not a contrast failure at all: it means the text was never hidden, so the lightest pixel inside its own box was the text itself.
+Consequences: reduced motion turns autoplay off and makes the crossfade instant, so the measurement reads one settled slide — which is the state that matters anyway. Verified with `--repeat-each=3` across both projects. A flaky gate is worse than no gate, because it teaches you to re-run it.

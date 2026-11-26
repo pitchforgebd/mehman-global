@@ -21,6 +21,24 @@ import { expect, test, type Page } from "@playwright/test";
  * bold), which is what the headline is.
  */
 
+/**
+ * **Reduced motion, for the measurement's sake.**
+ *
+ * The carousel autoplays every few seconds and crossfades between slides. This
+ * test collects the text boxes, injects a stylesheet that hides the text, and
+ * screenshots what is left — and if the slide advances anywhere in that
+ * sequence, the boxes belong to one slide and the pixels to another. The
+ * symptom is a measured ratio of exactly **1:1**: the text was never hidden, so
+ * the lightest pixel inside its own box is the text itself.
+ *
+ * It only ever appeared on WebKit with every worker busy, which made it look
+ * like a timeout. Reduced motion turns autoplay off entirely and makes the
+ * crossfade instant, so the measurement reads one settled slide. Contrast does
+ * not depend on motion, so nothing is weakened: the settled state is the state
+ * that matters.
+ */
+test.use({ reducedMotion: "reduce" });
+
 type Measured = {
   text: string;
   ratio: number;
@@ -226,7 +244,9 @@ for (const [label, width, height] of [
           .getByRole("region", { name: "Highlights" })
           .getByRole("button", { name: "Next slide" })
           .click();
-        await page.waitForTimeout(700);
+        // No crossfade to wait out under reduced motion; this is a settle, not
+        // an animation duration.
+        await page.waitForTimeout(250);
       }
 
       for (const result of await measureSlide(page)) {

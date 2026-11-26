@@ -134,8 +134,61 @@ Also enable cPanel's own backups if offered, and periodically download backups o
 - **Local**: `CONTENT_SOURCE=fixtures` in Phases 1–3, then `database` with a local MySQL (Docker or native).
 - **Staging**: subdomain (e.g. `staging.domain`) as a second Node app + separate DB; "discourage search engines" ON; HTTP basic auth via `.htaccess` optional.
 - **Production**: main domain.
+- **Netlify preview**: the public site only, on fixtures — see section 10.
 
-## 10. Troubleshooting
+## 10. Netlify — the frontend preview
+
+**This is not the production target.** Production is cPanel, as the rest of this
+document describes, and nothing in section 1–8 changes. Netlify exists so the
+public site can be shown to the client from a URL before the host is set up.
+
+What it runs is the same application with **`DEPLOY_PROFILE=preview`** (D-082):
+fixtures, no database, no secrets. `src/env.ts` does not ask for the backend
+group on that profile, and `src/server/db.ts` names the variable it wants if
+anything ever tries to reach a database.
+
+### Setting it up
+
+1. Connect the repository in Netlify. The build command, publish directory,
+   Node version and the preview environment all come from `netlify.toml` — no
+   settings need to be typed into the UI except one.
+2. **Set `APP_URL`** in *Site configuration → Environment variables*, with no
+   trailing slash, e.g. `https://mehman-global.netlify.app`. It is deliberately
+   not in `netlify.toml`: every canonical and Open Graph URL is built from it,
+   so a value committed to the repo would stamp the production URL onto every
+   branch and pull-request preview.
+3. Deploy. The Next.js adapter installs itself; it is **not pinned**, on
+   Netlify's own advice, so adapter security fixes arrive without a commit.
+
+### What differs from cPanel
+
+| | cPanel (production) | Netlify (preview) |
+|---|---|---|
+| Output | `output: "standalone"`, Passenger runs `server.js` | the ordinary `.next`, served by the adapter |
+| Profile | `full` — every variable required | `preview` — public site only |
+| Content | `database` from Phase 4 | `fixtures`, always |
+| `/api/health` | 200/503 on a real `SELECT 1` | 200 with `db: "skipped"` — reporting a preview as *down* would be false |
+| Security headers | `proxy.ts`, per request | `proxy.ts` **and** `netlify.toml` |
+
+`next.config.ts` drops `output: "standalone"` when `NETLIFY=true`, which is set
+by Netlify's build image and by nothing else.
+
+### Two things to check on the first deploy
+
+- **Headers.** Netlify maps Next middleware onto Edge Functions, and its
+  documentation does not mention Next 16's renamed `proxy.ts` at all. The
+  headers are therefore declared in `netlify.toml` as well. Confirm with
+  `curl -I` that `x-content-type-options`, `referrer-policy`,
+  `permissions-policy` and `x-robots-tag` are present.
+- **The soft 404.** `proxy.ts` rewrites unknown paths so they answer a real 404
+  (D-059), and the first render in a fresh process answers 200 before the route
+  is warm. On a long-lived Passenger worker that happens once per deploy; on
+  serverless it can happen once per cold instance. Check
+  `curl -o /dev/null -w "%{http_code}" <site>/this-does-not-exist` twice. The
+  site is `noindex` until Phase 11 either way, so nothing is at stake for search
+  yet — but it must be fixed before the robots flag flips.
+
+## 11. Troubleshooting
 
 | Symptom | Check |
 |---|---|

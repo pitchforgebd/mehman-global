@@ -1,0 +1,57 @@
+# Netlify — the public site only, on fixtures.
+#
+# This is a preview target, not the production one. Production is cPanel with
+# Passenger running the standalone server (docs/13); that path is untouched by
+# this file. What Netlify gets is the same application with DEPLOY_PROFILE set
+# to "preview": fixtures, no database, no secrets (D-082).
+#
+# The Next.js adapter installs itself on Netlify and is deliberately not pinned
+# here — Netlify's own guidance is not to pin it, so that security fixes to the
+# adapter arrive without a commit.
+
+[build]
+  command = "pnpm build"
+  publish = ".next"
+
+[build.environment]
+  # Next 16 and this repo's engines field both want 22.x.
+  NODE_VERSION = "22.12.0"
+  # corepack reads packageManager from package.json, so the pinned pnpm is used.
+  NETLIFY_USE_PNPM = "true"
+
+  # The public site, on fixtures. Every backend variable is unset on purpose:
+  # with this profile `src/env.ts` does not ask for them, and `src/server/db.ts`
+  # names the one it wants if anything ever tries to reach a database.
+  DEPLOY_PROFILE = "preview"
+  CONTENT_SOURCE = "fixtures"
+  NODE_ENV = "production"
+
+  # APP_URL is NOT set here. It differs per deploy (production vs a branch or
+  # pull-request preview) and it is what every canonical and OG URL is built
+  # from, so a hard-coded value here would put the production URL on a preview.
+  # Set it in Netlify: Site configuration -> Environment variables.
+
+# `proxy.ts` sets these per request on the Node runtime. The adapter maps Next
+# middleware onto Edge Functions and Netlify's docs do not mention Next 16's
+# renamed proxy.ts at all, so these are declared here as well: a security
+# header that only might be applied is not a security header. Netlify merges
+# both, and a duplicate header is harmless.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    # Netlify terminates TLS, so HTTPS is a given here in a way it is not on the
+    # shared host. `preload` is still withheld until every subdomain is on HTTPS
+    # (docs/07 section 8).
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    # A preview is not for search engines. robots.txt says the same thing until
+    # Phase 11 flips it; this says it in a way a crawler cannot miss.
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Frame-Options = "DENY"

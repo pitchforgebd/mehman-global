@@ -12,13 +12,29 @@ import { env } from "@/env";
  * host, which is what makes docs/02 section 6 ("zero native runtime deps")
  * achievable on cPanel. The adapter also owns the connection pool, so
  * DB_CONNECTION_LIMIT is enforced per Passenger worker process.
+ *
+ * The connection settings are optional in `env` so that a frontend-only
+ * preview can boot without a database (D-082). **This file is where they stop
+ * being optional**: anything that imports it is about to talk to MySQL, so a
+ * missing variable is named here rather than becoming `undefined` inside the
+ * driver and surfacing as a connection error that says nothing useful.
  */
+function required<T>(name: string, value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error(
+      `${name} is required to reach the database. ` +
+        "It is unset because DEPLOY_PROFILE=preview, which serves fixtures and has no database.",
+    );
+  }
+  return value;
+}
+
 const adapter = new PrismaMariaDb({
-  host: env.DB_HOST,
+  host: required("DB_HOST", env.DB_HOST),
   port: env.DB_PORT,
-  user: env.DB_USER,
-  password: env.DB_PASSWORD,
-  database: env.DB_NAME,
+  user: required("DB_USER", env.DB_USER),
+  password: required("DB_PASSWORD", env.DB_PASSWORD),
+  database: required("DB_NAME", env.DB_NAME),
   connectionLimit: env.DB_CONNECTION_LIMIT,
 });
 

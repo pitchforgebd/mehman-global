@@ -1,8 +1,16 @@
 import type { NextConfig } from "next";
 
+/**
+ * Netlify sets NETLIFY=true in its build image. Its adapter builds and serves
+ * the ordinary `.next` output, so the standalone server cPanel needs is not
+ * just unnecessary there, it is a second copy of the whole app inside the
+ * artefact (D-082). cPanel is unaffected: nothing else sets this.
+ */
+const onNetlify = process.env.NETLIFY === "true";
+
 const nextConfig: NextConfig = {
   /* docs/13 — Passenger runs the standalone server (`server.js`) on cPanel. */
-  output: "standalone",
+  ...(onNetlify ? {} : { output: "standalone" as const }),
 
   /* docs/07 section 8 — do not advertise the framework. */
   poweredByHeader: false,
