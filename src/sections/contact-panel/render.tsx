@@ -1,6 +1,7 @@
 import { PanelFormLoader } from "@/forms/PanelFormLoader";
 import { Heading } from "@/components/ui/Heading";
 import { Icon } from "@/icons/Icon";
+import { IconChip } from "@/components/ui/IconChip";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
@@ -11,6 +12,10 @@ import type { SectionProps } from "@/sections/render-props";
  *
  * Contact routes sit beside the form rather than under it, so someone who
  * would rather phone does not have to scroll past a form to find the number.
+ *
+ * Each route is a card with an icon chip (D-078), which is how the reference
+ * design puts a phone number next to a form: the thing a visitor is looking
+ * for should look like something to press, not like a row in a table.
  *
  * The details come from settings, not from this section's data: one phone
  * number, written down once (D-057). The form arrives in Phase 3 and submits
@@ -25,16 +30,16 @@ export function ContactPanelSection({ section, ctx, headingId }: SectionProps<"c
     <div className="flex flex-col gap-6">
       <Heading id={headingId} {...headingProps(section.heading)} />
 
-      <dl className="flex flex-col divide-y divide-rule border-t border-rule [[data-theme='inverse']_&]:divide-paper/15 [[data-theme='inverse']_&]:border-paper/15">
+      <dl className="grid gap-3 sm:grid-cols-2">
         <ContactRow
           icon="phone"
-          label="Phone"
+          label="Give us a call"
           value={contact.phone}
           href={`tel:${contact.phone.replace(/\s+/g, "")}`}
         />
         <ContactRow
           icon="email"
-          label="Email"
+          label="Send us mail"
           value={contact.email}
           href={`mailto:${contact.email}`}
         />
@@ -94,17 +99,19 @@ function ContactRow({
   // dt and dd sit directly inside this div, which is the only wrapper a <dl>
   // allows. Nesting them deeper fails axe dlitem/definition-list.
   return (
-    <div className="py-4">
-      <dt className="flex items-center gap-2 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
-        <Icon name={icon} size="sm" decorative />
-        {label}
-      </dt>
-      <dd className="mt-1 pl-6 text-ink [[data-theme='inverse']_&]:text-paper">
+    // Paper, whatever the section around it is — which is why nothing in here
+    // uses a theme-dependent colour. A card is its own surface.
+    //
+    // A grid rather than a flex row with a text column inside it: `dt` and
+    // `dd` have to be direct children of this one wrapper, and nesting them a
+    // second level deep fails axe's dlitem and definition-list rules. The
+    // chip spans both rows instead of owning a column of its own.
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-lg border border-rule bg-paper p-4">
+      <IconChip name={icon} size="sm" tone="onPaper" className="row-span-2" />
+      <dt className="text-label text-ink-3">{label}</dt>
+      <dd className="truncate font-medium text-ink">
         {href ? (
-          <a
-            href={href}
-            className="transition-colors duration-(--dur-fast) hover:text-brand-deep [[data-theme='inverse']_&]:hover:text-brand-on-band"
-          >
+          <a href={href} className="transition-colors duration-(--dur-fast) hover:text-brand-deep">
             {value}
           </a>
         ) : (
