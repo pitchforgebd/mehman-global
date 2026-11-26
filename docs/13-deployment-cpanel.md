@@ -188,6 +188,48 @@ by Netlify's build image and by nothing else.
   site is `noindex` until Phase 11 either way, so nothing is at stake for search
   yet — but it must be fixed before the robots flag flips.
 
+### The drag-and-drop zip
+
+`pnpm build:static` produces `deploy/mehman-static.zip`, which you drop on
+Netlify under *Sites to Add new site to Deploy manually*. No Git, no build on
+their side.
+
+```
+APP_URL=https://your-site.netlify.app pnpm build:static
+```
+
+**`APP_URL` is required and is baked in.** A static site cannot read an
+environment variable afterwards, so every canonical, Open Graph and share URL
+is fixed at build time. The script refuses to run without it.
+
+#### What a dropped zip costs
+
+Netlify runs no build for a manual upload, so no adapter runs and nothing can
+execute per request. `output: "export"` is the only option, and three things
+do not survive it:
+
+| Dropped | Why, and what happens instead |
+|---|---|
+| `/api/health` | A health check cannot be a static file. The route is named `route.server.ts` and `pageExtensions` leaves it out of this build entirely |
+| `robots.ts`, `sitemap.ts` | Next matches metadata routes **by filename**, so `pageExtensions` cannot exclude them, and the export demands `export const dynamic` which `cacheComponents` forbids. The build script moves both aside for the duration of the build and writes a preview `robots.txt` that disallows everything -- which is what a copy of the site should say anyway |
+| `?page=2` on the blog | A query string is runtime data. The exported blog and category pages render the first page. With four posts and nine to a page there is no second page to lose |
+
+Cache Components is off in this build. It is a server-runtime feature and an
+export has no server; every page is baked at build time, which is what the
+caching was for.
+
+Two things are **better** than the server builds. An unknown path returns a
+real 404 immediately, because Netlify serves `404.html` with a 404 status --
+there is no cold-start request that answers 200 first (D-059). And the
+`_styleguide` route does not ship at all, rather than relying on an environment
+variable to 404 it.
+
+#### Checking the zip before you upload it
+
+Build it, serve `out/` with any static file server, then confirm: the home page
+renders, `/this-does-not-exist` is a 404, `robots.txt` says `Disallow: /`, and
+the canonical tag in `about-us.html` names the host you passed as `APP_URL`.
+
 ## 11. Troubleshooting
 
 | Symptom | Check |

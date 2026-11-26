@@ -33,6 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 const PER_PAGE = 9;
 
+/** See the blog index: an export has no query string to page through (D-084). */
+const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
+
 export default async function CategoryPage({
   params,
   searchParams,
@@ -80,14 +83,22 @@ export default async function CategoryPage({
 
       {/* Same reason as the blog index: the page number is runtime data, so
           the list streams into a static shell. */}
-      <Suspense fallback={<ListSkeleton />}>
-        <CategoryPosts categoryId={category.id} slug={category.slug} searchParams={searchParams} />
-      </Suspense>
+      {STATIC_EXPORT ? (
+        <CategoryPosts categoryId={category.id} slug={category.slug} page={1} />
+      ) : (
+        <Suspense fallback={<ListSkeleton />}>
+          <CategoryPostsFromQuery
+            categoryId={category.id}
+            slug={category.slug}
+            searchParams={searchParams}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
 
-async function CategoryPosts({
+async function CategoryPostsFromQuery({
   categoryId,
   slug,
   searchParams,
@@ -97,8 +108,24 @@ async function CategoryPosts({
   searchParams: Promise<{ page?: string }>;
 }) {
   const { page: rawPage } = await searchParams;
-  const page = Math.max(1, Number(rawPage ?? 1) || 1);
+  return (
+    <CategoryPosts
+      categoryId={categoryId}
+      slug={slug}
+      page={Math.max(1, Number(rawPage ?? 1) || 1)}
+    />
+  );
+}
 
+async function CategoryPosts({
+  categoryId,
+  slug,
+  page,
+}: {
+  categoryId: string;
+  slug: string;
+  page: number;
+}) {
   const opts = await readOptions();
   const paginated = await content.listPosts({ page, perPage: PER_PAGE, categoryId }, opts);
 

@@ -20,6 +20,15 @@ export const metadata: Metadata = {
   description:
     "Licensed Bangladeshi recruitment agency (RL-2337) placing skilled and general workers with employers across the Gulf and Malaysia.",
   robots: { index: false, follow: false }, // staging default — flipped in Phase 11
+  /**
+   * A static file in `public/`, not an `app/manifest.ts` route (D-084). A
+   * metadata route has to be statically renderable for `output: "export"`, and
+   * the only way Next offers to say so — `export const dynamic` — is rejected
+   * by `cacheComponents`. The manifest is eight constants, so it is a file.
+   * `tests/unit/manifest.test.ts` asserts it still matches settings and the
+   * palette, which is what the route was really buying.
+   */
+  manifest: "/manifest.webmanifest",
 };
 
 export const viewport: Viewport = {

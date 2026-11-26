@@ -8,9 +8,49 @@ import type { NextConfig } from "next";
  */
 const onNetlify = process.env.NETLIFY === "true";
 
+/**
+ * The drag-and-drop build (D-084). A dropped zip is served as static files —
+ * Netlify runs no build, so no adapter runs — which means `output: "export"`
+ * and no route that has to execute per request.
+ *
+ * Those routes are not deleted, they are named `*.server.ts`. `pageExtensions`
+ * below includes that suffix in every other build and omits it here, so one
+ * tree produces both artefacts and a server-only route cannot be forgotten
+ * about: it is either a route or it is not compiled at all.
+ */
+const staticExport = process.env.STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
   /* docs/13 — Passenger runs the standalone server (`server.js`) on cPanel. */
-  ...(onNetlify ? {} : { output: "standalone" as const }),
+  ...(staticExport
+    ? { output: "export" as const }
+    : onNetlify
+      ? {}
+      : { output: "standalone" as const }),
+
+  /* Which files count as routes. `*.server.ts` is a route in every build but
+     the export; `*.static.ts` only in the export. That is what lets one tree
+     produce both artefacts: `/api/health` cannot be exported at all, and the
+     metadata routes need opposite configuration in the two modes.
+
+     Order matters. Next matches in sequence, so a bare "ts" first would claim
+     `robots.server.ts` as a route called `robots.server`. */
+  pageExtensions: staticExport
+    ? ["static.tsx", "static.ts", "tsx", "ts"]
+    : ["server.tsx", "server.ts", "tsx", "ts"],
+
+  /* One import, two implementations (D-084). The cached one needs Cache
+     Components, which the export turns off; the static one is a plain read.
+     An alias rather than a runtime branch, because `"use cache"` is a compiler
+     directive — a file containing it fails to build wherever the feature is
+     off, whether or not anything calls it. */
+  ...(staticExport
+    ? {
+        turbopack: {
+          resolveAlias: { "@/lib/copyright-year": "./src/lib/copyright-year.static.ts" },
+        },
+      }
+    : {}),
 
   /* docs/07 section 8 — do not advertise the framework. */
   poweredByHeader: false,
@@ -22,8 +62,14 @@ const nextConfig: NextConfig = {
      Stabilised in Next 16 and moved out of `experimental`. Requires the Node.js
      runtime, so no route may export `runtime`. `partialPrefetching` must be set
      explicitly alongside it or Next logs a warning. */
-  cacheComponents: true,
-  partialPrefetching: true,
+  /* Off for the static export (D-084). Cache Components is a server-runtime
+     feature and an export has no server; worse, with it on Next asks the
+     metadata routes for `export const dynamic` and Cache Components itself
+     forbids that word, so the two cannot both be satisfied. Nothing is lost:
+     every page in an export is baked at build time, which is what the caching
+     was for. */
+  cacheComponents: !staticExport,
+  partialPrefetching: !staticExport,
 
   /* docs/11 section 4 — media is served from STORAGE_DIR as pre-generated WebP
      variants, so next/image uses a custom loader instead of the built-in
@@ -53,9 +99,13 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: false },
 
   /* docs/11 section 3 — public media URLs stay clean; the route handler lands in Phase 4. */
-  rewrites() {
-    return Promise.resolve([{ source: "/media/:path*", destination: "/api/media/:path*" }]);
-  },
+  ...(staticExport
+    ? {}
+    : {
+        rewrites() {
+          return Promise.resolve([{ source: "/media/:path*", destination: "/api/media/:path*" }]);
+        },
+      }),
 };
 
 export default nextConfig;

@@ -129,7 +129,7 @@ export default tseslint.config(
 
   /* Config files and scripts run in Node and legitimately log. */
   {
-    files: ["*.config.{ts,mts,mjs,js}", "prisma/seed.ts", "tests/**"],
+    files: ["*.config.{ts,mts,mjs,js}", "prisma/seed.ts", "scripts/**", "tests/**"],
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",

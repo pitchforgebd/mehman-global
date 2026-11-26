@@ -30,8 +30,11 @@ export function generateStaticParams(): Params[] {
   return routes
     .filter((route) => route.isPage)
     .map((route) => ({
-      // The home page is the empty catch-all, so its slug is omitted entirely.
-      ...(route.path === "/" ? {} : { slug: route.path.slice(1).split("/") }),
+      // The home page is the empty catch-all. An omitted key is enough for a
+      // server build, but `output: "export"` rejects a params object that does
+      // not name every dynamic segment (D-084), so it is an empty array —
+      // which is what an optional catch-all matches `/` with anyway.
+      slug: route.path === "/" ? [] : route.path.slice(1).split("/"),
     }));
 }
 

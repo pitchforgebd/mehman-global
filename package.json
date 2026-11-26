@@ -29,7 +29,8 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "bundle": "bash deploy/build-cpanel.sh",
     "prepare": "lefthook install",
-    "start:next": "next start"
+    "start:next": "next start",
+    "build:static": "node scripts/build-static.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",

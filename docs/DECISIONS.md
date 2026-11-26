@@ -828,3 +828,20 @@ Decision: the spec runs under `reducedMotion: "reduce"`.
 
 The test collects the text boxes, injects a stylesheet that hides the text, screenshots what is left, and measures. The carousel autoplays, so the slide could advance part-way through that sequence — leaving boxes from one slide and pixels from another. The symptom was a measured ratio of exactly **1:1**, which is not a contrast failure at all: it means the text was never hidden, so the lightest pixel inside its own box was the text itself.
 Consequences: reduced motion turns autoplay off and makes the crossfade instant, so the measurement reads one settled slide — which is the state that matters anyway. Verified with `--repeat-each=3` across both projects. A flaky gate is worse than no gate, because it teaches you to re-run it.
+
+## D-084 -- The drag-and-drop build
+Date: 2026-11-26 - Phase: 3.6 - Status: accepted - Extends D-082
+Context: the owner wants to upload a zip rather than connect a repository. A zip dropped on Netlify is served as static files -- Netlify runs no build for a manual upload, so no adapter runs -- which means `output: "export"` and nothing that executes per request.
+Decision: `pnpm build:static` (`scripts/build-static.mjs`) produces `deploy/mehman-static.zip`. It runs the export with `STATIC_EXPORT=1`, which turns Cache Components off: that is a server-runtime feature and an export has no server, and with it on Next demands `export const dynamic` from the metadata routes while Cache Components itself forbids that word.
+
+Three things cannot survive an export, and each is handled where it belongs:
+
+- **`/api/health`** is named `route.server.ts`. `pageExtensions` lists `*.server.ts` as a route everywhere except this build, so the file is simply not compiled here. One tree, two artefacts, and a server-only route cannot be forgotten: it is either a route or it does not exist.
+- **`robots.ts` and `sitemap.ts`** could not use that trick. **Next matches metadata routes by filename**, not through `pageExtensions` -- renaming `robots.ts` to `robots.server.ts` silently removed robots.txt and the sitemap from the *production* build, and only a check of the route table caught it. The build script moves both aside for the duration of the build and restores them in a `finally`, with a repair step for a run that was killed in between. The export gets a preview `robots.txt` that disallows everything, which is what a copy of the live site should say regardless.
+- **`?page=2`** on the blog and category pages. A query string is runtime data and the export refuses a page that awaits it, so those two routes render the first page when `STATIC_EXPORT` is set.
+
+Also: the copyright year moved to `@/lib/copyright-year`, aliased by Turbopack to a plain read in the export. `"use cache"` is a compiler directive, so a file containing it fails to build wherever Cache Components is off -- whether or not anything calls it. And the web app manifest became `public/manifest.webmanifest` with `tests/unit/manifest.test.ts` asserting it still matches settings and the palette; that test caught a wrong description on its first run.
+
+Consequences: the zip is a **different artefact** from production and the differences are listed in docs/13 section 10. Two of them are improvements -- an unknown path returns a real 404 immediately rather than answering 200 once per cold start (D-059), and `_styleguide` does not ship at all rather than relying on an environment variable to hide it.
+
+Worth keeping from building it: `tar -a` on Windows is bsdtar and makes the zip, but it reads an absolute `C:\...` path as a remote host spec and fails with status 128 and no message, so the archive path is relative. PowerShell's `Compress-Archive` is not an option at all -- Next names its navigation payloads things like `__next.!KHNpdGUp/blog/$d$slug/__PAGE__.txt` and it throws trying to open them.

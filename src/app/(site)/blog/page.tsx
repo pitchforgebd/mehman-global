@@ -27,6 +27,16 @@ export const metadata: Metadata = {
 
 const PER_PAGE = 9;
 
+/**
+ * A static export has no query string to read (D-084). `?page=2` is runtime
+ * data and `output: "export"` refuses a page that awaits it, so the exported
+ * build renders the first page directly and the pager links still work as
+ * ordinary URLs — they just resolve to the same page. With four posts and nine
+ * to a page there is no second page to reach either way; when there is, the
+ * static zip is the build that loses it, and the server builds do not.
+ */
+const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
+
 export default async function BlogIndexPage({
   searchParams,
 }: {
@@ -62,18 +72,25 @@ export default async function BlogIndexPage({
       {/* The page number comes from the query string, which is runtime data:
           Cache Components will not prerender a component that reads it, so the
           list streams into a static shell rather than making the whole route
-          dynamic. */}
-      <Suspense fallback={<PostListSkeleton />}>
-        <PostList searchParams={searchParams} />
-      </Suspense>
+          dynamic. The export has no query string at all, so it skips straight
+          to the first page and never touches `searchParams`. */}
+      {STATIC_EXPORT ? (
+        <PostList page={1} />
+      ) : (
+        <Suspense fallback={<PostListSkeleton />}>
+          <PostListFromQuery searchParams={searchParams} />
+        </Suspense>
+      )}
     </>
   );
 }
 
-async function PostList({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+async function PostListFromQuery({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: rawPage } = await searchParams;
-  const page = Math.max(1, Number(rawPage ?? 1) || 1);
+  return <PostList page={Math.max(1, Number(rawPage ?? 1) || 1)} />;
+}
 
+async function PostList({ page }: { page: number }) {
   const opts = await readOptions();
   const paginated = await content.listPosts({ page, perPage: PER_PAGE }, opts);
 

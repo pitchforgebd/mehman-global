@@ -1,9 +1,8 @@
 import NextLink from "next/link";
 
 import { ButtonLink } from "@/components/ui/Button";
-import { cacheLife } from "next/cache";
-
 import { Container } from "@/components/ui/Container";
+import { getCopyrightYear } from "@/lib/copyright-year";
 import { Icon } from "@/icons/Icon";
 import { Logo } from "@/components/site/Logo";
 import type { PublicSettings } from "@/content/contract";
@@ -37,22 +36,6 @@ const socials = [
   { name: "Facebook", icon: "facebook", href: "https://www.facebook.com/" },
   { name: "YouTube", icon: "youtube", href: "https://www.youtube.com/" },
 ] as const;
-
-/**
- * The copyright year is a dynamic read, and under Cache Components an
- * uncached `new Date()` would make every page that renders the footer dynamic.
- * Caching it for a day keeps the whole site prerenderable and the year is never
- * more than a day stale.
- */
-// "use cache" requires an async function. This one has nothing to await, which
-// is the point: the value is computed once and cached rather than read per
-// request. The directive must sit immediately above the function to apply.
-// eslint-disable-next-line @typescript-eslint/require-await
-async function getCopyrightYear(): Promise<number> {
-  "use cache";
-  cacheLife("days");
-  return new Date().getFullYear();
-}
 
 export async function Footer({ nav, settings }: { nav: SiteNav; settings: PublicSettings }) {
   const year = await getCopyrightYear();

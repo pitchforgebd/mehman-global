@@ -45,3 +45,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# The drag-and-drop build (scripts/build-static.mjs)
+/deploy/mehman-static.zip
+/.static-build-backup/

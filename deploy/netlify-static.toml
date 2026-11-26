@@ -1,0 +1,21 @@
+# Headers for the drag-and-drop build (D-084).
+#
+# Copied to the root of the exported site by scripts/build-static.mjs, where
+# Netlify reads it. There is no `[build]` section on purpose: a dropped zip is
+# never built, and a build block in it would only mislead whoever reads this.
+#
+# `proxy.ts` sets these per request on the server builds. A static deploy has
+# no proxy, so this file is the only thing standing between the site and no
+# security headers at all.
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    # A preview is a copy of the site. It is never indexed, whatever the page
+    # metadata says, and robots.txt in this build disallows everything too.
+    X-Robots-Tag = "noindex, nofollow"
