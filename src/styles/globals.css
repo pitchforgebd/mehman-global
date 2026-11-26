@@ -256,6 +256,48 @@
   }
 }
 
+/* ── The floating header (D-079) ───────────────────────────────────────────
+   On a page whose `main` carries a hero, the header comes out of flow and sits
+   **on** the photograph: the green utility strip stays opaque at the very top,
+   and the nav becomes a rounded paper bar floating on the picture. Once the
+   page is scrolled past the hero the component sets `data-scrolled` and the
+   bar goes solid and full width.
+
+   This lives in CSS because the header is in the layout and cannot be told
+   which page it is under. `:has()` lets the document answer instead. Where it
+   is unsupported the header stays sticky and solid and the hero starts below
+   it — exactly what it did before, which is why this needs no fallback.
+   ──────────────────────────────────────────────────────────────────────── */
+/* What the floating header occupies: the bar, plus the gap above it, plus the
+   utility strip once that appears at `lg`. The hero adds it to its own top
+   padding so the copy clears the bar instead of starting underneath it. */
+:root {
+  --header-float-h: 5.25rem;
+}
+
+@media (width >= 64rem) {
+  :root {
+    --header-float-h: 7.5rem;
+  }
+}
+
+body:has(main [data-hero]) header[data-site-header] {
+  position: fixed;
+  inset-inline: 0;
+}
+
+body:has(main [data-hero]) header[data-site-header]:not([data-scrolled]) [data-header-bar] {
+  background-color: transparent;
+  backdrop-filter: none;
+}
+
+body:has(main [data-hero]) header[data-site-header]:not([data-scrolled]) [data-header-inner] {
+  margin-top: 12px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
 /* The footer opens with a call to action. When the page's last section is one
    already, the footer's stands down. CSS because the footer lives in the layout
    and cannot know which page it is under; where :has() is missing both show. */

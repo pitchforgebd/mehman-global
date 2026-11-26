@@ -15,8 +15,20 @@ import { popupProps } from "@/lib/popup-props";
 import { cx } from "@/lib/cx";
 
 /**
- * docs/09 section 5 — paper background, hairline bottom border once scrolled,
- * logo left, menu centre-left, CTAs right.
+ * docs/09 section 5 — logo left, menu centre-left, CTAs right.
+ *
+ * **On a page with a hero it floats over the photograph** (D-079): the green
+ * utility strip stays at the very top, opaque, and the nav itself becomes a
+ * rounded paper bar sitting on the picture, going solid and full width once
+ * the page is scrolled past the hero. This is the pass D-045's correction said
+ * a transparent header would need.
+ *
+ * Which pages those are is decided in CSS, not here, by asking the document
+ * whether `main` contains a hero (`globals.css`, `body:has(main [data-hero])`).
+ * The header is in the layout and cannot be told what page it is under, and a
+ * component that guesses from the pathname breaks the first time a hero is put
+ * on a second page. Where `:has()` is unsupported the header simply stays
+ * solid and the hero starts below it, which is what it did before.
  *
  * Dropdown parents that have no page are <button>, never href="#" — that is
  * both docs/08 section A1 and one of the reference-site defects docs/00
@@ -78,11 +90,9 @@ export function Header({ nav }: { nav: SiteNav }) {
 
   return (
     <header
-      className={cx(
-        "sticky top-0 z-40 bg-paper/95 backdrop-blur-[2px]",
-        "transition-shadow duration-(--dur-fast)",
-        scrolled && "border-b border-rule",
-      )}
+      data-site-header
+      {...(scrolled ? { "data-scrolled": "" } : {})}
+      className="sticky top-0 z-40"
     >
       {/* Utility strip: licence and direct contact, above the nav. It is where
           an employer looks first and it keeps the nav itself uncluttered. */}
@@ -111,59 +121,74 @@ export function Header({ nav }: { nav: SiteNav }) {
         </Container>
       </div>
 
-      <Container className="flex h-18 items-center justify-between gap-6">
-        <Logo showWordmark={false} />
-
-        <nav
-          ref={navRef}
-          aria-label="Primary"
-          className="hidden items-center gap-1 lg:flex"
-          onMouseLeave={scheduleClose}
-          onMouseEnter={cancelClose}
+      <div
+        data-header-bar
+        className={cx(
+          "bg-paper/95 backdrop-blur-[2px] transition-[background-color,border-color] duration-(--dur-base)",
+          scrolled && "border-b border-rule",
+        )}
+      >
+        {/* The container's own element rather than <Container>, because the
+            floating bar in globals.css is addressed by `data-header-inner` and
+            a component drops an attribute it does not declare — TypeScript
+            does not catch a hyphenated one, so this failed silently once. */}
+        <div
+          data-header-inner
+          className="mx-auto flex h-18 w-full max-w-(--container-site) items-center justify-between gap-6 px-4 transition-[background-color,border-radius,box-shadow] duration-(--dur-base) md:px-6"
         >
-          {nav.header.map((item) => (
-            <NavEntry
-              key={item.label}
-              item={item}
-              pathname={pathname}
-              isOpen={openMenu === item.label}
-              onOpen={() => {
-                cancelClose();
-                setOpenMenu(item.label);
-              }}
-              onClose={() => setOpenMenu(null)}
-            />
-          ))}
-        </nav>
+          <Logo showWordmark={false} />
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <ButtonLink
-            href={nav.ctas.secondary.href}
-            variant="secondary"
-            size="sm"
-            {...popupProps(nav.ctas.secondary)}
+          <nav
+            ref={navRef}
+            aria-label="Primary"
+            className="hidden items-center gap-1 lg:flex"
+            onMouseLeave={scheduleClose}
+            onMouseEnter={cancelClose}
           >
-            {nav.ctas.secondary.label}
-          </ButtonLink>
-          <ButtonLink
-            href={nav.ctas.primary.href}
-            size="sm"
-            icon="arrowRight"
-            {...popupProps(nav.ctas.primary)}
+            {nav.header.map((item) => (
+              <NavEntry
+                key={item.label}
+                item={item}
+                pathname={pathname}
+                isOpen={openMenu === item.label}
+                onOpen={() => {
+                  cancelClose();
+                  setOpenMenu(item.label);
+                }}
+                onClose={() => setOpenMenu(null)}
+              />
+            ))}
+          </nav>
+
+          <div className="hidden items-center gap-2 lg:flex">
+            <ButtonLink
+              href={nav.ctas.secondary.href}
+              variant="secondary"
+              size="sm"
+              {...popupProps(nav.ctas.secondary)}
+            >
+              {nav.ctas.secondary.label}
+            </ButtonLink>
+            <ButtonLink
+              href={nav.ctas.primary.href}
+              size="sm"
+              icon="arrowRight"
+              {...popupProps(nav.ctas.primary)}
+            >
+              {nav.ctas.primary.label}
+            </ButtonLink>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-expanded={mobileOpen}
+            className="-mr-2 rounded-sm p-2 text-ink lg:hidden"
           >
-            {nav.ctas.primary.label}
-          </ButtonLink>
+            <Icon name="menu" size="lg" label="Open menu" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-expanded={mobileOpen}
-          className="-mr-2 rounded-sm p-2 text-ink lg:hidden"
-        >
-          <Icon name="menu" size="lg" label="Open menu" />
-        </button>
-      </Container>
+      </div>
 
       <MobileNav nav={nav} open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </header>

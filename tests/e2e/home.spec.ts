@@ -115,6 +115,44 @@ test.describe("home", () => {
     ).toBe(true);
   });
 
+  test("the floating header never covers the hero copy", async ({ page }) => {
+    // The header comes out of flow and sits on the photograph (D-079), which
+    // means nothing is reserving space for it. The hero adds its height to its
+    // own top padding instead, and that is an arithmetic relationship between
+    // two files — exactly the kind that drifts silently.
+    for (const width of [360, 768, 1280, 1536]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+
+      const header = page.locator("header[data-site-header]");
+      const copy = page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])');
+
+      const bar = await header.boundingBox();
+      expect(bar, `no header at ${width}`).not.toBeNull();
+
+      for (const selector of ["h1", "p"]) {
+        const box = await copy.locator(selector).first().boundingBox();
+        expect(box, `no ${selector} at ${width}`).not.toBeNull();
+        expect(
+          box!.y,
+          `the hero ${selector} starts at ${box?.y} and the header ends at ${
+            (bar?.y ?? 0) + (bar?.height ?? 0)
+          } at ${width}px`,
+        ).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+      }
+    }
+  });
+
+  test("the header is solid on a page without a hero", async ({ page }) => {
+    // Transparency is decided by the document, not by the pathname: a page
+    // with no hero must not get a see-through bar over its own content.
+    await page.goto("/about-us");
+    const bar = page.locator("[data-header-bar]");
+    const colour = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(colour).not.toBe("rgba(0, 0, 0, 0)");
+    expect(colour).not.toBe("transparent");
+  });
+
   test("has no axe violations", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(400);

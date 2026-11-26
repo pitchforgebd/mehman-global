@@ -769,3 +769,14 @@ Three things the references do that are **not** adopted, each for a reason that 
 - **No uppercase tracked labels**, as above.
 
 Consequences: `PhotoCaption`'s block is a solid fill rather than a tint over the photograph. A tint would make the label's contrast depend on whatever is underneath it — the problem the hero scrim has to be measured for — while a solid block is a known surface, and `white on brand` is already asserted in `tests/unit/contrast.test.ts`.
+
+## D-079 — The header floats over the hero
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted · Completes the D-045 correction
+Context: the owner's reference design puts the navigation on a rounded white bar sitting **on** the hero photograph. D-045 claimed this behaviour and its own correction recorded that it had never been built, because taking the header out of flow affects every page and needed a pass of its own. This is that pass.
+Decision: the green utility strip stays opaque at the very top; the nav becomes a rounded paper bar floating on the picture, going solid and full width once the page is scrolled past the hero.
+
+**Which pages those are is decided in CSS, by the document** — `body:has(main [data-hero])` in `globals.css` — not by the header. The header lives in the layout and cannot be told what page it is under, and a component that guesses from the pathname breaks the first time a hero appears on a second page. Where `:has()` is unsupported the header stays sticky and solid and the hero starts below it, which is what it did before, so there is nothing to fall back to.
+Consequences:
+
+- A fixed header reserves no space, so the hero adds the bar's height to its own top padding through `--header-float-h`. That is an arithmetic relationship between two files, which is the kind that drifts silently — an e2e case asserts the hero's `h1` and intro both start below the header's lower edge at 360, 768, 1280 and 1536, and a second asserts the bar is **not** transparent on a page without a hero.
+- `Container` silently dropped the `data-header-inner` attribute the CSS addresses, and TypeScript does not flag a hyphenated attribute passed to a component, so the floating bar did nothing at all until a screenshot showed it. The bar is a plain element with the container's own classes now.

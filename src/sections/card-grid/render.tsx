@@ -244,7 +244,6 @@ function CategoryCard({ card, index_ }: { card: Card; index_: LinkIndex }) {
       title={card.title}
       href={resolved?.href ?? null}
       {...(resolved?.popup ? { popup: resolved.popup } : {})}
-      {...(resolved ? { arrowLabel: `${resolved.label}: ${card.title}` } : {})}
     >
       {card.text ? (
         <p className="text-sm text-ink-2 [[data-theme='inverse']_&]:text-paper/80">{card.text}</p>

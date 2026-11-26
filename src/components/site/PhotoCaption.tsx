@@ -28,7 +28,6 @@ export function PhotoCaption({
   title,
   href,
   popup,
-  arrowLabel,
   size = "md",
   children,
 }: {
@@ -42,8 +41,6 @@ export function PhotoCaption({
   title: string;
   href?: string | null | undefined;
   popup?: string | undefined;
-  /** Accessible name for the round arrow. Required when there is a link. */
-  arrowLabel?: string;
   size?: "sm" | "md";
   /** Anything below the photograph: cities, trades, an excerpt. */
   children?: React.ReactNode;
@@ -69,7 +66,10 @@ export function PhotoCaption({
           size === "md" ? "p-4" : "p-3",
         )}
       >
-        {eyebrow ? <span className="text-code text-brand-ink/85">{eyebrow}</span> : null}
+        {/* Full white, not white at 85%: that measured 4.24:1 on the brand
+            green and axe failed it on three pages. Hierarchy inside the block
+            comes from size and weight, which is the rule anyway (docs/09 §3). */}
+        {eyebrow ? <span className="text-code">{eyebrow}</span> : null}
         <h3 className={cx("font-medium text-balance", size === "md" ? "text-h3" : "text-base")}>
           {title}
         </h3>
@@ -96,9 +96,12 @@ export function PhotoCaption({
   if (!href) return <div className="flex h-full flex-col">{body}</div>;
 
   return (
+    // No `aria-label`. The card's own text is its accessible name, which is
+    // what WCAG 2.5.3 wants: a label that does not contain the visible text
+    // breaks speech input, and axe failed exactly that here. The round arrow
+    // is decoration inside the link, so it needs no name of its own.
     <NextLink
       href={href}
-      aria-label={arrowLabel}
       className="group/photo flex h-full flex-col rounded-lg focus-visible:outline-offset-4"
       {...(popup ? { "data-popup": popup } : {})}
     >
