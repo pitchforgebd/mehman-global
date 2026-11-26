@@ -44,6 +44,77 @@ test.describe("home", () => {
     }
   });
 
+  test("the testimonial slider shows three cards, two, then one", async ({ page }) => {
+    // The owner asked for "testimonial 3ta card show korbe slide hobe". Which
+    // cards are *visible* is the thing to assert: all six are always in the
+    // DOM, because the track is a scroller rather than a swap.
+    for (const [width, expected] of [
+      [1280, 3],
+      [768, 2],
+      [360, 1],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+
+      const track = page.getByRole("list", { name: "Client feedback" });
+      await expect(track).toBeVisible();
+      const cards = track.locator("> li");
+      await expect(cards).toHaveCount(6);
+
+      const box = await track.boundingBox();
+      let whole = 0;
+      for (const card of await cards.all()) {
+        const c = await card.boundingBox();
+        if (!c || !box) continue;
+        // Fully inside the track's own width, allowing a pixel of rounding.
+        if (c.x >= box.x - 1 && c.x + c.width <= box.x + box.width + 1) whole += 1;
+      }
+      expect(whole, `${whole} whole cards at ${width}px, expected ${expected}`).toBe(expected);
+    }
+  });
+
+  test("every quote is reachable, and nothing moves under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+
+    const track = page.getByRole("list", { name: "Client feedback" });
+    const last = track.locator("> li").last();
+
+    // Nothing may auto-advance when the visitor has asked for less motion.
+    const before = await track.evaluate((el) => el.scrollLeft);
+    await page.waitForTimeout(1500);
+    expect(await track.evaluate((el) => el.scrollLeft)).toBe(before);
+
+    // And the far end is still reachable, by the control rather than by luck.
+    const nextButton = page
+      .locator("section")
+      .filter({ hasText: "What employers say" })
+      .getByRole("button", { name: "Next" });
+
+    for (let i = 0; i < 6; i += 1) {
+      // The control disables itself once the track is at its end, and WebKit
+      // can report that a tick after the scroll that caused it. So a click
+      // refused because the button has just become disabled means the same
+      // thing as finding it disabled before clicking: we have arrived.
+      if (await nextButton.isDisabled()) break;
+      try {
+        await nextButton.click({ timeout: 3000 });
+      } catch {
+        break;
+      }
+      await page.waitForTimeout(250);
+    }
+
+    const box = await track.boundingBox();
+    const lastBox = await last.boundingBox();
+    expect(box && lastBox, "no boxes").toBeTruthy();
+    expect(
+      (lastBox?.x ?? 0) + (lastBox?.width ?? 0) <= (box?.x ?? 0) + (box?.width ?? 0) + 1,
+      "the last quote never came fully into the track",
+    ).toBe(true);
+  });
+
   test("has no axe violations", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(400);

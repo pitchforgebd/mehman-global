@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as m from "motion/react-m";
 
-import { Icon } from "@/icons/Icon";
+import { SliderRail } from "@/components/motion/slider-controls";
 import { cx } from "@/lib/cx";
 
 /**
@@ -113,84 +113,22 @@ export function Carousel({
 
       {slides.length > 1 ? (
         <div className={tone === "inverse" ? "absolute inset-x-0 bottom-0 z-10" : "relative mt-10"}>
-          <div
+          <SliderRail
+            position={index + 1}
+            count={slides.length}
+            progress={(index + 1) / slides.length}
+            tone={tone}
+            onPrev={() => go(-1)}
+            onNext={() => go(1)}
+            prevLabel="Previous slide"
+            nextLabel="Next slide"
+            {...(reduced ? {} : { pause: { paused, toggle: () => setPaused((p) => !p) } })}
             className={cx(
-              "flex items-center gap-4",
               tone === "inverse" && "mx-auto max-w-(--container-site) px-4 pb-10 md:px-6 lg:pb-6",
             )}
-          >
-            <span
-              className={cx("tabular text-label", tone === "inverse" ? "text-paper" : "text-ink-3")}
-            >
-              {String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
-            </span>
-
-            <div
-              data-carousel-track
-              className={cx("relative h-px flex-1", tone === "inverse" ? "bg-paper/35" : "bg-rule")}
-            >
-              <m.span
-                className={cx(
-                  "absolute inset-y-0 left-0 block origin-left",
-                  tone === "inverse" ? "bg-paper" : "bg-brand",
-                )}
-                animate={{ width: `${((index + 1) / slides.length) * 100}%` }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
-
-            <div className="flex items-center gap-1">
-              <SliderButton
-                onClick={() => go(-1)}
-                icon="caretLeft"
-                label="Previous slide"
-                tone={tone}
-              />
-              {!reduced ? (
-                <SliderButton
-                  onClick={() => setPaused((p) => !p)}
-                  icon={paused ? "play" : "minus"}
-                  label={paused ? "Resume slideshow" : "Pause slideshow"}
-                  tone={tone}
-                />
-              ) : null}
-              <SliderButton
-                onClick={() => go(1)}
-                icon="caretRight"
-                label="Next slide"
-                tone={tone}
-              />
-            </div>
-          </div>
+          />
         </div>
       ) : null}
     </div>
-  );
-}
-
-function SliderButton({
-  onClick,
-  icon,
-  label,
-  tone,
-}: {
-  onClick: () => void;
-  icon: "caretLeft" | "caretRight" | "play" | "minus";
-  label: string;
-  tone: "inverse" | "default";
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cx(
-        "rounded-sm p-2 transition-colors duration-(--dur-fast)",
-        tone === "inverse"
-          ? "text-paper/80 hover:bg-paper/10 hover:text-paper"
-          : "text-ink-3 hover:bg-paper-2 hover:text-ink",
-      )}
-    >
-      <Icon name={icon} size="sm" label={label} />
-    </button>
   );
 }

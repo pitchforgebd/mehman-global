@@ -701,3 +701,30 @@ Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes part of D-048
 Context: the owner's report was "hero section slider ta responsive na". D-048 built two heroes: below `md` a photo band above a solid green text block, above `md` a full-bleed photograph with a scrim over the text column. The switch happened in one step at 768px, where the text column was still 576px wide and the photograph had almost nothing left — so the width the owner was looking at got the worst of both.
 Decision: one layout. The photograph is full bleed from 360px up, and the scrim adapts instead of the layout: vertical on a phone, so the picture holds the top of the screen and the words sit on the darkened foot; from `lg` a column on the left with the photograph open to the right. The CTAs are in the hero at every width — hiding them below `md` and relying on the sticky bar took the page's primary action off its own first screen.
 Consequences: `hero-contrast.spec.ts` now measures at **768 as well as 360 and 1280**, because a width either side of a breakpoint is exactly where a scrim stops covering what it was drawn to cover. The phone hero is taller than the old photo-band version, which is the point: it shows the photograph instead of a 34vh strip of it.
+
+## D-072 — One control row for both sliders
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Extends D-053
+Context: the site now has two sliders that work differently — the hero crossfades one slide at a time, the testimonials track scrolls three cards at a time. D-053 merged them into one component when they were the same thing; they are not any more.
+Decision: the components are separate, but the part a visitor operates — index, progress line, previous, pause, next — is one `SliderRail`. Two implementations of a carousel mean two sets of pause, keyboard and focus bugs; two implementations of a scroll container do not.
+Consequences: the rail takes `progress` as a number rather than owning an index, because the hero's progress is a slide count and the track's is a scroll position.
+
+## D-073 — Testimonials are three cards that slide
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted · Supersedes part of D-053
+Context: the owner asked for "testimonial 3ta card show korbe slide hobe". D-053 had made it one large rotating quote, reasoning that three statements side by side get compared rather than read.
+Decision: three cards at `lg`, two at `sm`, one below, on a **natively scrolling track with scroll snapping** rather than a transformed one.
+
+That reasoning was right about three paragraphs and wrong about three short cards with a name under each. The native scroller is the part worth recording: it works with no JavaScript at all, a touch screen gets real momentum scrolling, and the browser keeps a focused card in view by itself — none of which a transform gives you. Script is left with the arrows, the progress line and autoplay, which are all enhancements.
+Consequences: the home fixture carries six placeholder quotes instead of three, so there is something to slide to on a desktop. The arrows do **not** wrap at the ends — only autoplay does — because an arrow that silently jumps back to the first card is lying about where it goes. Three e2e cases hold it: three cards at 1280, two at 768, one at 360; every quote reachable by the control; and nothing auto-advancing under reduced motion.
+
+## D-074 — The footer is rebuilt around one identity block
+Date: 2026-11-26 · Phase: 3.5 · Status: accepted
+Context: the owner's review named the footer specifically. It was four equal columns of 13px links at 70% opacity, with the Dhaka address hand-written into it — nothing to read first, and a second copy of data that lives in settings.
+Decision: an identity block twice the width of a link column (logo, what the company does, social links), the four link columns beside it, then the head office and contact details in their own row, then copyright and legal.
+
+Three fixes that are not cosmetic:
+
+- **The address comes from settings** (D-057). The footer appears on every page; a phone number written down twice gets changed once.
+- **Privacy and terms are in the footer.** They were reachable only from a consent line inside a form, which is not where anyone looks for them and not where a reviewer expects them.
+- Text sits at `paper/75`. The `paper/70` floor measured in D-039 is a floor, not a target.
+
+Consequences: a new e2e spec measures **every string in the footer against the surface actually behind it**, which matters because the call-to-action buttons bring their own fill and the band is not their background. Two things were learned building it, both already costly once elsewhere: Chrome reports a Tailwind v4 translucent colour as `oklab(... / 0.75)`, and reading those channels as 0-255 made the whole footer look like it failed at 1.72:1. Painting the backdrop and the text onto a 1×1 canvas and reading the pixel back lets the browser do the colour maths instead of this repo keeping a second, worse colour engine.

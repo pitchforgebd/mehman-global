@@ -534,6 +534,27 @@ const raw: SectionInput[] = [
           role: "Placeholder quote",
           company: "Construction group",
         },
+        {
+          quote:
+            "We witnessed the trade tests ourselves and signed off the shortlist before anyone booked a flight.",
+          name: "Technical manager",
+          role: "Placeholder quote",
+          company: "Oil and gas contractor",
+        },
+        {
+          quote:
+            "The medical and attestation steps ran in parallel, so the first batch left six weeks after the demand letter.",
+          name: "Mobilisation manager",
+          role: "Placeholder quote",
+          company: "Facility management company",
+        },
+        {
+          quote:
+            "Every worker had been briefed on the contract terms before arrival, and none of them disputed anything on site.",
+          name: "Site manager",
+          role: "Placeholder quote",
+          company: "Building contractor",
+        },
       ],
     },
   },

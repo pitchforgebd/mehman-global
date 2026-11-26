@@ -31,9 +31,12 @@ import { resolveNav } from "@/components/site/nav-data";
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const opts = await readOptions();
-  const [menus, linkIndex] = await Promise.all([
+  const [menus, linkIndex, settings] = await Promise.all([
     content.getMenus(opts),
     content.getLinkIndex(opts),
+    // The footer's address and phone number come from settings rather than
+    // being written down a second time (D-057).
+    content.getSettings(opts),
   ]);
   const nav = resolveNav(menus, headerCtaLinks, linkIndex);
 
@@ -44,7 +47,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main id="main" className="pb-20 lg:pb-0">
         {children}
       </main>
-      <Footer nav={nav} />
+      <Footer nav={nav} settings={settings} />
       <StickyCtaBar ctas={nav.ctas} />
       <PopupHost />
     </MotionProvider>
