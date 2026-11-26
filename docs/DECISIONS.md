@@ -780,3 +780,11 @@ Consequences:
 
 - A fixed header reserves no space, so the hero adds the bar's height to its own top padding through `--header-float-h`. That is an arithmetic relationship between two files, which is the kind that drifts silently — an e2e case asserts the hero's `h1` and intro both start below the header's lower edge at 360, 768, 1280 and 1536, and a second asserts the bar is **not** transparent on a page without a hero.
 - `Container` silently dropped the `data-header-inner` attribute the CSS addresses, and TypeScript does not flag a hyphenated attribute passed to a component, so the floating bar did nothing at all until a screenshot showed it. The bar is a plain element with the container's own classes now.
+
+## D-080 — The stat cards straddle the hero
+Date: 2026-11-26 · Phase: 3.6 · Status: accepted · Supersedes part of D-051
+Context: the strongest device in the owner's reference design is a row of white cards sitting half on the hero photograph and half on the section below it. The stats band was a flat green strip under the hero, which is the same surface twice in a row.
+Decision: the stats section becomes the **light** one and its cards are lifted into the hero with a negative margin from `lg` up. Below `lg` they sit under it: two cards half-overlapping a phone-height hero would cover the slide copy, and the carousel's controls live along that edge.
+
+A negative margin rather than absolute positioning, because the cards must still size the section they are in. An absolutely positioned row would need the hero's height, which this component does not own and cannot be told.
+Consequences: three measurements now depend on each other across three files — the hero's foot padding, the slider rail's offset, and the cards' lift. Deepening the overlap put the rail on top of the licence badges the first time, so an e2e case asserts all of it at 360, 768, 1280 and 1536: the cards overlap at `lg` and do **not** below it, they never cover the slide copy or the rail, and the rail never covers the badges.

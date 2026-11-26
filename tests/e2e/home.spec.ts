@@ -153,6 +153,65 @@ test.describe("home", () => {
     expect(colour).not.toBe("transparent");
   });
 
+  test("the stat cards straddle the hero without colliding with it", async ({ page }) => {
+    // The cards are lifted into the hero with a negative margin (D-080), so
+    // three things have to hold at once and none of them is visible from the
+    // code: the cards overlap at lg, they never cover the slide copy or the
+    // slider rail, and they do not overlap at all on a phone, where there is
+    // no room for it.
+    for (const width of [360, 768, 1280, 1536]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+
+      const hero = page.getByRole("region", { name: "Highlights" });
+      const heroBox = await hero.boundingBox();
+      const firstCard = await page.locator("[data-stats-band] dl > div").first().boundingBox();
+      expect(heroBox && firstCard, `no boxes at ${width}`).toBeTruthy();
+
+      const heroBottom = (heroBox?.y ?? 0) + (heroBox?.height ?? 0);
+      const overlap = heroBottom - (firstCard?.y ?? 0);
+
+      if (width >= 1024) {
+        expect(overlap, `cards overlap the hero by ${overlap}px at ${width}`).toBeGreaterThan(24);
+      } else {
+        expect(
+          overlap,
+          `cards overlap by ${overlap}px at ${width}, where they must not`,
+        ).toBeLessThanOrEqual(0);
+      }
+
+      // Nothing the visitor needs may end up underneath them.
+      for (const selector of [
+        '[aria-roledescription="slide"]:not([aria-hidden="true"]) p',
+        "a[data-popup]",
+      ]) {
+        const box = await hero.locator(selector).first().boundingBox();
+        if (!box) continue;
+        expect(
+          box.y + box.height,
+          `${selector} runs to ${box.y + box.height} and the cards start at ${firstCard?.y} at ${width}px`,
+        ).toBeLessThanOrEqual(firstCard?.y ?? 0);
+      }
+
+      // The rail moved up to clear the cards, which is how it landed on top of
+      // the licence badges the first time. It has to clear both.
+      const rail = await hero.getByRole("button", { name: "Next slide" }).boundingBox();
+      expect(rail, `no slider rail at ${width}`).not.toBeNull();
+      expect(
+        (rail?.y ?? 0) + (rail?.height ?? 0),
+        `the slider rail runs under the stat cards at ${width}px`,
+      ).toBeLessThanOrEqual(firstCard?.y ?? 0);
+
+      const badges = await hero.getByText("RL-2337").first().boundingBox();
+      if (badges) {
+        expect(
+          badges.y + badges.height,
+          `the licence badges run to ${badges.y + badges.height} and the slider rail starts at ${rail?.y} at ${width}px`,
+        ).toBeLessThanOrEqual(rail?.y ?? 0);
+      }
+    }
+  });
+
   test("has no axe violations", async ({ page }) => {
     await page.goto("/");
     await page.waitForTimeout(400);

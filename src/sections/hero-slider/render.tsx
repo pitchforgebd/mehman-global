@@ -62,7 +62,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
           the copy is centred in the space below the bar rather than behind
           it. The foot padding clears the slider's index and controls, which
           the carousel pins to the bottom edge of this same box. */}
-      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-[calc(6rem+var(--header-float-h))] lg:pb-24">
+      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-[calc(6rem+var(--header-float-h))] lg:pb-48">
         <div className="max-w-[34rem] lg:max-w-xl">
           <RouteCode from={slide.routeFrom} to={slide.routeTo} className="text-paper" />
 

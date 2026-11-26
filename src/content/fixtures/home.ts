@@ -96,7 +96,8 @@ const raw: SectionInput[] = [
     id: "manifest",
     type: "stats",
     variant: "band",
-    theme: "inverse",
+    // Light, because the cards are what sit on the hero's green now (D-080).
+    theme: "default",
     spacing: "none",
     data: {
       items: [
@@ -118,7 +119,7 @@ const raw: SectionInput[] = [
     type: "card-grid",
     variant: "icon",
     theme: "default",
-    spacing: "spacious",
+    spacing: "default",
     anchor: "services",
     heading: {
       eyebrow: "What we do",

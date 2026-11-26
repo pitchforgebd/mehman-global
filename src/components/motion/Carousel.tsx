@@ -124,7 +124,9 @@ export function Carousel({
             nextLabel="Next slide"
             {...(reduced ? {} : { pause: { paused, toggle: () => setPaused((p) => !p) } })}
             className={cx(
-              tone === "inverse" && "mx-auto max-w-(--container-site) px-4 pb-10 md:px-6 lg:pb-6",
+              // `lg:pb-20` lifts the rail clear of the stat cards that
+              // straddle the hero's foot from `lg` up (D-080).
+              tone === "inverse" && "mx-auto max-w-(--container-site) px-4 pb-10 md:px-6 lg:pb-28",
             )}
           />
         </div>
