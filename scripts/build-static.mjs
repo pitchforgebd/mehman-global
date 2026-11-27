@@ -36,6 +36,8 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 
+import { verifyZip, zipDirectory } from "./lib/zip.mjs";
+
 const root = process.cwd();
 const out = join(root, "out");
 const backup = join(root, ".static-build-backup");
@@ -158,26 +160,19 @@ cpSync(join(root, "deploy", "netlify-static.toml"), join(out, "netlify.toml"));
 mkdirSync(join(root, "deploy"), { recursive: true });
 rmSync(zip, { force: true });
 
-// `tar -a` on Windows is bsdtar, which infers zip from the extension. Not
-// PowerShell's Compress-Archive: Next names its navigation payloads things
-// like `__next.!KHNpdGUp/blog/$d$slug/__PAGE__.txt`, and Compress-Archive
-// throws trying to open them.
-// The archive path is relative on purpose. tar reads `C:\...` as a remote
-// host spec — the colon — and fails with status 128 and no message.
-const zipFromOut = join("..", "deploy", "mehman-static.zip");
-
-if (process.platform === "win32") {
-  execFileSync("tar", ["-a", "-cf", zipFromOut, "."], { cwd: out, stdio: "inherit" });
-} else {
-  execFileSync("zip", ["-rq", zipFromOut, "."], { cwd: out, stdio: "inherit" });
-}
+// Written by hand rather than shelled out to a tool — see scripts/lib/zip.mjs
+// for why none of the obvious ones worked here. `verifyZip` reads the archive
+// back: the first version of this script shipped a tar named `.zip` and only
+// Netlify noticed.
+const entries = zipDirectory(out, zip);
+verifyZip(zip, entries);
 
 const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 console.log(
   [
     "",
-    `  ${readdirSync(out).length} entries, ${mb(directorySize(out))} unpacked`,
-    `  ${relative(root, zip)}  ${mb(statSync(zip).size)}`,
+    `  ${entries} files, ${mb(directorySize(out))} unpacked`,
+    `  ${relative(root, zip)}  ${mb(statSync(zip).size)}  (verified zip)`,
     "",
     "  Drop it on Netlify: Sites -> Add new site -> Deploy manually.",
     "",

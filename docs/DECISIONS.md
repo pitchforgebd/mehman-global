@@ -845,3 +845,18 @@ Also: the copyright year moved to `@/lib/copyright-year`, aliased by Turbopack t
 Consequences: the zip is a **different artefact** from production and the differences are listed in docs/13 section 10. Two of them are improvements -- an unknown path returns a real 404 immediately rather than answering 200 once per cold start (D-059), and `_styleguide` does not ship at all rather than relying on an environment variable to hide it.
 
 Worth keeping from building it: `tar -a` on Windows is bsdtar and makes the zip, but it reads an absolute `C:\...` path as a remote host spec and fails with status 128 and no message, so the archive path is relative. PowerShell's `Compress-Archive` is not an option at all -- Next names its navigation payloads things like `__next.!KHNpdGUp/blog/$d$slug/__PAGE__.txt` and it throws trying to open them.
+
+## D-085 -- The zip is written by hand, and read back before it ships
+Date: 2026-11-28 - Phase: 3.6 - Status: accepted - Fixes D-084
+Context: the first drag-and-drop build used `tar -a -cf out.zip .`, which looked like it worked. It is not a zip. The `tar` bundled with Git for Windows here is GNU tar, `-a` did nothing it could honour, and the file was a POSIX tar with a `.zip` name. Netlify rejected the upload with "this doesn't appear to be a valid zip archive" -- the owner found it, not a test.
+Decision: `scripts/lib/zip.mjs` writes the archive with `node:zlib` and the format laid out by hand, and `verifyZip` reads the result back before the script reports success.
+
+The alternatives were each tried and each fails here:
+
+- PowerShell `Compress-Archive` throws opening Next's navigation payloads, which are named things like `__next.!KHNpdGUp/blog/$d$slug/__PAGE__.txt`.
+- GNU tar cannot write zip at all: `--format=zip` is "Invalid archive format".
+- `tar -a` silently writes a tar, which is how this happened.
+
+Consequences: no external tool and no platform branch, so the same code makes the archive on Windows, macOS and Linux. The check is the point, though -- the bug was not that the wrong tool was used, it was that **nothing looked at the artefact before handing it over**. `verifyZip` asserts the local file header, the end-of-central-directory record and the entry count. Deliberately not implemented: zip64 (needed past 4 GB), encryption, and directory entries, which readers infer from the paths.
+
+One more thing it caught on the way: `0o100644 << 16` overflows into a negative number, because `<<` is a signed 32-bit operation in JavaScript, and `writeUInt32LE` rejected it.
