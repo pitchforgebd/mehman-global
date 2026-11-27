@@ -195,10 +195,14 @@ Netlify under *Sites to Add new site to Deploy manually*. No Git, no build on
 their side.
 
 ```
-APP_URL=https://your-site.netlify.app pnpm build:static
+pnpm build:static https://your-site.netlify.app
 ```
 
-**`APP_URL` is required and is baked in.** A static site cannot read an
+The URL can also come from `APP_URL`, but only in a shell where
+`VAR=value command` means something -- PowerShell rejects that outright, so the
+argument is the form to document.
+
+**The URL is required and is baked in.** A static site cannot read an
 environment variable afterwards, so every canonical, Open Graph and share URL
 is fixed at build time. The script refuses to run without it.
 

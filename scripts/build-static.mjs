@@ -18,6 +18,10 @@
  * `finally`, and a crashed run is detected and repaired the next time this
  * script starts.
  *
+ * Takes the site URL as an argument or as `APP_URL`:
+ *
+ *     pnpm build:static https://your-site.netlify.app
+ *
  * The preview gets its own `robots.txt` instead, and it is not the production
  * one. A preview should be refused by every crawler — the real rules allow
  * crawling and rely on a `noindex` tag, which is right for the live site and
@@ -97,15 +101,22 @@ function directorySize(dir) {
 // Every canonical, Open Graph and sitemap URL is baked into these files at
 // build time. A static export cannot read an environment variable later, so a
 // wrong value here ships a site that points at the wrong host.
-const appUrl = process.env.APP_URL;
+// An argument or the environment. The argument exists because
+// `APP_URL=... pnpm build:static` is Bash syntax that PowerShell rejects
+// outright, and PowerShell is where this is most likely to be run.
+const appUrl = process.argv[2] ?? process.env.APP_URL;
 if (!appUrl) {
   fail(
-    "APP_URL is required, with no trailing slash.\n" +
-      "  It is baked into every canonical and share URL and cannot be changed after the build.\n\n" +
+    "The site URL is required, with no trailing slash.\n" +
+      "  It is baked into every canonical and share URL and cannot be changed afterwards.\n\n" +
+      "  Any shell:\n" +
+      "    pnpm build:static https://your-site.netlify.app\n\n" +
+      "  Or from the environment (Bash):\n" +
       "    APP_URL=https://your-site.netlify.app pnpm build:static",
   );
 }
-if (appUrl.endsWith("/")) fail("APP_URL must not end with a trailing slash.");
+if (!/^https?:\/\//.test(appUrl)) fail(`The site URL must start with https://  — got: ${appUrl}`);
+if (appUrl.endsWith("/")) fail(`The site URL must not end with a trailing slash: ${appUrl}`);
 
 console.log(`\n  Building the static site for ${appUrl}\n`);
 
