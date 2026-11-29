@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -5,6 +7,14 @@ export default defineConfig({
     // Vite resolves the `@/*` alias from tsconfig.json natively; the
     // vite-tsconfig-paths plugin is no longer needed.
     tsconfigPaths: true,
+    alias: {
+      // `server-only` throws unless it was resolved through React's
+      // `react-server` condition, which only a Next build does. A server
+      // module cannot be unit-tested with it in place, and removing the import
+      // from the source would remove the guard that keeps that module out of
+      // a client bundle — so the runner gets an empty stand-in instead.
+      "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
+    },
   },
   test: {
     environment: "node",
