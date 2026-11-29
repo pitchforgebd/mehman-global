@@ -92,6 +92,23 @@ test.describe("home", () => {
       .filter({ hasText: "What employers say" })
       .getByRole("button", { name: "Next" });
 
+    /**
+     * Wait for the track to stop moving rather than for a fixed delay. The
+     * component reads its position from a scroll event, and on WebKit with
+     * every worker busy that event can arrive late — which made this fail
+     * intermittently and pass alone every time.
+     */
+    const settle = async () => {
+      let previous = -1;
+      for (let i = 0; i < 20; i += 1) {
+        const now = await track.evaluate((el) => Math.round(el.scrollLeft));
+        if (now === previous) return now;
+        previous = now;
+        await page.waitForTimeout(100);
+      }
+      return previous;
+    };
+
     for (let i = 0; i < 6; i += 1) {
       // The control disables itself once the track is at its end, and WebKit
       // can report that a tick after the scroll that caused it. So a click
@@ -103,7 +120,7 @@ test.describe("home", () => {
       } catch {
         break;
       }
-      await page.waitForTimeout(250);
+      await settle();
     }
 
     const box = await track.boundingBox();

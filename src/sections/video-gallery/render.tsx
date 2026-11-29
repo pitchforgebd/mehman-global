@@ -2,22 +2,38 @@ import { Heading } from "@/components/ui/Heading";
 import { LazyVideo } from "@/sections/video-gallery/LazyVideo";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
-import { cx } from "@/lib/cx";
+import { TrackCarousel } from "@/components/motion/TrackCarousel";
 import { envelopeProps, headingProps } from "@/sections/render-props";
-import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
  * Videos that cost nothing until played — docs/12 section 3.
  *
- * The grid variant runs the first clip full width and the rest beneath it
- * (D-075). Three identically sized players in a row is the shape this page
- * already used for services, corridors and categories; a feature with the
- * others under it says which clip to watch first, and makes the section read
- * as a different thing.
+ * `grid` is a **track that scrolls** (D-089), two posters at a time, on the
+ * same component the testimonials use: native scrolling with snap points, so
+ * it works with no JavaScript, a phone gets real momentum scrolling, and the
+ * browser keeps a focused card in view by itself. Script only adds the arrows
+ * and the progress line.
+ *
+ * Two at a time rather than three. A video poster at a third of the container
+ * is a thumbnail, and the point of the section is to show the work.
+ *
+ * `single` stays a single player for a page with one clip to make.
  */
 export function VideoGallerySection({ section, headingId }: SectionProps<"video-gallery">) {
   const { data, variant } = section;
+
+  const player = (video: (typeof data.videos)[number], index: number) => (
+    <LazyVideo
+      key={video.title}
+      index={index}
+      youtubeId={video.youtubeId}
+      title={video.title}
+      poster={video.poster}
+      available={video.available}
+      {...(video.duration ? { duration: video.duration } : {})}
+    />
+  );
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -25,24 +41,16 @@ export function VideoGallerySection({ section, headingId }: SectionProps<"video-
         <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
-      <ul className={cx("mt-12 grid gap-6", variant === "single" ? "max-w-3xl" : "md:grid-cols-2")}>
-        {(variant === "single" ? data.videos.slice(0, 1) : data.videos).map((video, index) => (
-          <Reveal
-            as="li"
-            key={video.title}
-            delay={revealDelay(index)}
-            className={cx(variant !== "single" && index === 0 && "md:col-span-2")}
-          >
-            <LazyVideo
-              youtubeId={video.youtubeId}
-              title={video.title}
-              poster={video.poster}
-              available={video.available}
-              {...(video.duration ? { duration: video.duration } : {})}
-            />
-          </Reveal>
-        ))}
-      </ul>
+      {variant === "single" ? (
+        <div className="mt-12 max-w-3xl">{data.videos.slice(0, 1).map(player)}</div>
+      ) : (
+        <TrackCarousel
+          className="mt-12"
+          label={section.heading?.title ?? "Videos"}
+          perView={2}
+          items={data.videos.map(player)}
+        />
+      )}
     </Section>
   );
 }

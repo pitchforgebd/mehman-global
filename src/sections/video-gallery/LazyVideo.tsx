@@ -21,12 +21,15 @@ export function LazyVideo({
   poster,
   duration,
   available,
+  index,
 }: {
   youtubeId: string;
   title: string;
   poster: string;
   duration?: string | undefined;
   available: boolean;
+  /** Numbered like the rest of the site's data (D-089). Omitted on a single. */
+  index?: number;
 }) {
   const [playing, setPlaying] = useState(false);
   const [notified, setNotified] = useState(false);
@@ -46,11 +49,11 @@ export function LazyVideo({
   }
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <button
         type="button"
         onClick={() => (available ? setPlaying(true) : setNotified(true))}
-        className="group/video relative block w-full overflow-hidden rounded-lg border border-rule text-left shadow-(--shadow-card) transition-[box-shadow] duration-(--dur-fast) hover:shadow-(--shadow-card-hover) focus-visible:outline-brand"
+        className="group/video relative block w-full overflow-hidden rounded-lg text-left focus-visible:outline-offset-4 focus-visible:outline-brand"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- plain file
             until the media library lands in Phase 4. */}
@@ -59,32 +62,47 @@ export function LazyVideo({
           alt=""
           aria-hidden="true"
           loading="lazy"
-          className="aspect-video w-full object-cover"
+          className="aspect-video w-full object-cover transition-transform duration-(--dur-slow) ease-(--ease-out-soft) group-hover/video:scale-[1.03]"
         />
 
-        <span className="absolute inset-0 flex items-center justify-center bg-ink/25 transition-colors duration-(--dur-fast) group-hover/video:bg-ink/35">
-          <span className="flex size-14 items-center justify-center rounded-full bg-paper text-ink transition-colors duration-(--dur-fast) group-hover/video:bg-brand group-hover/video:text-brand-ink">
+        {/* A wash that is darkest at the foot, where the label sits, rather
+            than a flat tint over the whole photograph (docs/09 section 7). */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-ink/5"
+        />
+
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-brand text-brand-ink shadow-(--shadow-card-hover) transition-[background-color,transform] duration-(--dur-fast) group-hover/video:scale-105 group-hover/video:bg-brand-deep">
             <Icon name="play" size="lg" decorative />
           </span>
         </span>
 
-        {duration ? (
-          <span className="absolute right-3 bottom-3 rounded-xs bg-ink/80 px-2 py-1 text-code text-paper">
-            {duration}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4"
+        >
+          <span className="flex flex-col gap-1">
+            {index === undefined ? null : (
+              <span className="text-code text-paper/80">{String(index + 1).padStart(2, "0")}</span>
+            )}
+            <span className="text-h3 text-balance text-paper">{title}</span>
           </span>
-        ) : null}
+
+          {duration ? (
+            <span className="shrink-0 rounded-sm border border-paper/30 bg-ink/40 px-2 py-1 text-code text-paper">
+              {duration}
+            </span>
+          ) : null}
+        </span>
 
         <span className="sr-only">
           {available ? `Play video: ${title}` : `${title} — video not available yet`}
         </span>
       </button>
 
-      <p aria-hidden="true" className="mt-3 text-sm font-medium text-ink">
-        {title}
-      </p>
-
       {/* Announced politely rather than as an alert: nothing has gone wrong. */}
-      <p aria-live="polite" className="mt-1 min-h-5 text-sm text-ink-3">
+      <p aria-live="polite" className="mt-2 min-h-5 text-sm text-ink-3">
         {notified ? "Video coming soon — the client's footage is not in yet" : ""}
       </p>
     </div>

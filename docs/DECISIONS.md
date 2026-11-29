@@ -901,3 +901,15 @@ Consequences: bounding boxes are not what the eye sees, and the test that passed
 Two things learned writing that assertion: `scrollIntoView` obeys `scroll-behavior: smooth` from globals.css, so a rect read straight after it comes from the position the page has not moved to yet (`behavior: "instant"` fixes it); and hit testing is viewport-relative, so the scroll, the measurement and the test all have to happen inside one `evaluate`.
 
 Separately, the floating action buttons had to join the list of things `hero-contrast.spec.ts` hides. They are `fixed`, so a stitched screenshot of a hero taller than the viewport repeats them down the image, and the back-to-top button is near-white: one landing inside a text box reported paper on paper at 1.1:1.
+
+## D-089 -- The video section scrolls
+Date: 2026-11-30 - Phase: 3.6 - Status: accepted - Supersedes part of D-075
+Context: the owner asked for the video section to scroll and to look better. It was a feature clip across the full width with the rest in a grid underneath -- static, and the feature made the others look like afterthoughts.
+Decision: the same `TrackCarousel` the testimonials use -- native scrolling with snap points, so it works with no JavaScript, a phone gets real momentum scrolling, and the browser keeps a focused card in view by itself. Script adds only the arrows and the progress line.
+
+**Two posters at a time, not three.** The component gained a `perView` option for this: a video poster at a third of the container is a thumbnail, and the point of the section is to show the work.
+
+The card was also rebuilt. The title moved onto the poster over a wash that is darkest at its foot -- rather than a flat tint across the photograph (docs/09 section 7) -- with the index in mono beside it and the duration in a bordered chip, so a video card reads like the rest of the site's data. The play button is brand green at 64px instead of a white circle.
+Consequences: `hero-contrast.spec.ts` had to hide the floating action buttons, which are fixed and therefore repeat down a stitched screenshot of a hero taller than the viewport; the near-white back-to-top button landing inside a text box reported paper on paper at 1.1:1.
+
+Also fixed here, because it had cost several runs: the testimonial reachability test waited a fixed 250ms after each click. The component reads its position from a scroll event, which on WebKit under load arrives late, so the test failed intermittently and passed alone every time. It now waits for the track to stop moving.

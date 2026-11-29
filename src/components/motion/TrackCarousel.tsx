@@ -34,11 +34,14 @@ export function TrackCarousel({
   label,
   tone = "default",
   autoplaySeconds = 0,
+  perView = 3,
   className,
 }: {
   items: React.ReactNode[];
   label: string;
   tone?: SliderTone;
+  /** Cards visible at `lg`. Below that it steps down the same way either way. */
+  perView?: 2 | 3;
   /** 0 disables autoplay entirely. Reduced motion disables it regardless. */
   autoplaySeconds?: number;
   className?: string | undefined;
@@ -132,7 +135,11 @@ export function TrackCarousel({
         {items.map((item, i) => (
           <li
             key={i}
-            className="w-[min(85%,22rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]"
+            className={
+              perView === 2
+                ? "w-[min(88%,30rem)] shrink-0 snap-start lg:w-[calc((100%-1.25rem)/2)]"
+                : "w-[min(85%,22rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]"
+            }
           >
             {item}
           </li>
