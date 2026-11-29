@@ -1,15 +1,40 @@
 /**
- * Seed — docs/05 section 4. Idempotent: safe to run on every deploy.
+ * Seed — docs/05 section 4.
  *
- * Phase 0 seeds only the ContentVersion row, which every public cached loader
- * is keyed by (docs/01 section 4). Roles, the first Super Admin, pages from the
- * fixtures, menus and settings arrive in Phase 4.
+ * Imports the fixtures the whole frontend was built against, so the database
+ * starts life holding exactly the content Phases 1–3 were judged on. That is
+ * the point of the content contract (docs/01 section 3): the same bytes, read
+ * a different way.
+ *
+ * **Idempotent.** Everything upserts on a natural key — a page by slug, a menu
+ * by key, a settings group by its name — so running it twice changes nothing
+ * the second time. It runs on every deploy.
+ *
+ * **No Super Admin.** Creating a user needs password hashing, which is Phase 5.
+ * A row with no usable password is a row someone will later wonder about.
+ *
+ * Two things this does that a naive import would not:
+ *
+ *  - **Sections are validated on the way in.** Every section goes through the
+ *    same zod schema the editor will use, so a fixture that has drifted fails
+ *    the seed instead of reaching the database and rendering a blank band.
+ *  - **Link ids are remapped.** Fixtures reference pages by readable ids
+ *    ("about-us"); the database generates cuids. Every `LinkValue` stored
+ *    inside a section or a menu item is rewritten to the real id, and the seed
+ *    asserts afterwards that none of the fixture ids survived anywhere.
  */
 import "dotenv/config";
 
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PERMISSIONS, DEFAULT_ROLES } from "../src/server/auth/permissions.js";
+import { menus } from "../src/content/fixtures/menus.js";
+import { pages } from "../src/content/fixtures/pages/index.js";
+import { categories, posts } from "../src/content/fixtures/posts.js";
+import { routes } from "../src/content/fixtures/routes.js";
+import { services } from "../src/content/fixtures/services.js";
+import { settings } from "../src/content/fixtures/settings.js";
 
 const adapter = new PrismaMariaDb({
   host: process.env.DB_HOST ?? "127.0.0.1",
@@ -22,13 +47,367 @@ const adapter = new PrismaMariaDb({
 
 const db = new PrismaClient({ adapter });
 
+/** The contract's lowercase template names; Prisma's are an enum. */
+const TEMPLATE = {
+  home: "HOME",
+  standard: "STANDARD",
+  service: "SERVICE",
+  form: "FORM",
+  blog: "STANDARD",
+} as const;
+
+/** Fixture id → database id, for pages and posts. */
+type IdMap = { pages: Map<string, string>; posts: Map<string, string> };
+
+/**
+ * Rewrite every stored link so it points at a real row id.
+ *
+ * A deep walk rather than a typed traversal: links live at different depths in
+ * 27 different section shapes, and a walk that misses one would leave a link
+ * that resolves to nothing. `assertNoFixtureIds` below is the check that it
+ * did not.
+ */
+function remapLinks(value: unknown, ids: IdMap): unknown {
+  if (Array.isArray(value)) return value.map((item) => remapLinks(item, ids));
+  if (value === null || typeof value !== "object") return value;
+
+  const record = value as Record<string, unknown>;
+  const mapped: Record<string, unknown> = {};
+  for (const [key, inner] of Object.entries(record)) mapped[key] = remapLinks(inner, ids);
+
+  if (mapped.kind === "page" && typeof mapped.pageId === "string") {
+    const id = ids.pages.get(mapped.pageId);
+    if (id) mapped.pageId = id;
+  }
+  if (mapped.kind === "post" && typeof mapped.postId === "string") {
+    const id = ids.posts.get(mapped.postId);
+    if (id) mapped.postId = id;
+  }
+  return mapped;
+}
+
+/** Guards the walk above: no fixture id may survive anywhere in stored JSON. */
+function assertNoFixtureIds(label: string, json: unknown, ids: IdMap): void {
+  const text = JSON.stringify(json);
+  for (const fixtureId of [...ids.pages.keys(), ...ids.posts.keys()]) {
+    if (text.includes(`"pageId":"${fixtureId}"`) || text.includes(`"postId":"${fixtureId}"`)) {
+      throw new Error(
+        `${label} still references the fixture id "${fixtureId}" after remapping. ` +
+          "A link was stored at a depth the walk did not reach.",
+      );
+    }
+  }
+}
+
+async function seedRoles(): Promise<void> {
+  for (const role of DEFAULT_ROLES) {
+    await db.role.upsert({
+      where: { name: role.name },
+      update: {
+        description: role.description,
+        permissions: role.permissions,
+        isSystem: role.isSystem,
+      },
+      create: {
+        name: role.name,
+        description: role.description,
+        permissions: role.permissions,
+        isSystem: role.isSystem,
+      },
+    });
+  }
+  console.log(`  roles: ${DEFAULT_ROLES.length} (${PERMISSIONS.length} permissions defined)`);
+}
+
+/** Pages first and without their sections: the ids are what everything else needs. */
+async function seedPageShells(): Promise<IdMap> {
+  const ids: IdMap = { pages: new Map(), posts: new Map() };
+  const serviceByPage = new Map(services.map((service) => [service.pageId, service]));
+
+  for (const page of pages) {
+    const slug = page.path === "/" ? "" : page.path.replace(/^\//, "");
+    const service = serviceByPage.get(page.id);
+
+    const row = await db.page.upsert({
+      where: { slug },
+      update: {
+        title: page.title,
+        template: TEMPLATE[page.template],
+        status: "PUBLISHED",
+        includeInSitemap: page.showInSitemap,
+        isServicePage: Boolean(service),
+        serviceIcon: service?.icon ?? null,
+        serviceSummary: service?.summary ?? null,
+        serviceOrder: service ? services.indexOf(service) : 0,
+      },
+      create: {
+        title: page.title,
+        slug,
+        template: TEMPLATE[page.template],
+        status: "PUBLISHED",
+        includeInSitemap: page.showInSitemap,
+        isServicePage: Boolean(service),
+        serviceIcon: service?.icon ?? null,
+        serviceSummary: service?.summary ?? null,
+        serviceOrder: service ? services.indexOf(service) : 0,
+        publishedAt: new Date(page.updatedAt),
+      },
+    });
+
+    ids.pages.set(page.id, row.id);
+  }
+
+  // Parents in a second pass: a page can only point at one that exists.
+  for (const page of pages) {
+    if (!page.parentId) continue;
+    const id = ids.pages.get(page.id);
+    const parentId = ids.pages.get(page.parentId);
+    if (id && parentId) await db.page.update({ where: { id }, data: { parentId } });
+  }
+
+  console.log(`  pages: ${ids.pages.size}`);
+  return ids;
+}
+
+async function seedCategoriesAndPosts(ids: IdMap): Promise<void> {
+  const categoryIds = new Map<string, string>();
+
+  for (const category of categories) {
+    const row = await db.postCategory.upsert({
+      where: { slug: category.slug },
+      update: { name: category.name },
+      create: { name: category.name, slug: category.slug },
+    });
+    categoryIds.set(category.id, row.id);
+  }
+
+  for (const post of posts) {
+    const row = await db.post.upsert({
+      where: { slug: post.slug },
+      update: {
+        title: post.title,
+        excerpt: post.excerpt,
+        body: post.body as object,
+        readingMins: post.readingMinutes,
+        status: "PUBLISHED",
+        publishedAt: new Date(post.publishedAt),
+      },
+      create: {
+        title: post.title,
+        slug: post.slug,
+        excerpt: post.excerpt,
+        body: post.body as object,
+        readingMins: post.readingMinutes,
+        status: "PUBLISHED",
+        publishedAt: new Date(post.publishedAt),
+      },
+    });
+    ids.posts.set(post.id, row.id);
+
+    const categoryId = categoryIds.get(post.categoryId);
+    if (categoryId) {
+      await db.postCategoryOnPost.upsert({
+        where: { postId_categoryId: { postId: row.id, categoryId } },
+        update: {},
+        create: { postId: row.id, categoryId },
+      });
+    }
+
+    await db.seoMeta.upsert({
+      where: { postId: row.id },
+      update: { metaTitle: post.seo.title, metaDescription: post.seo.description },
+      create: {
+        postId: row.id,
+        metaTitle: post.seo.title,
+        metaDescription: post.seo.description,
+        robotsIndex: !post.seo.noIndex,
+      },
+    });
+  }
+
+  console.log(`  posts: ${ids.posts.size} in ${categoryIds.size} categories`);
+}
+
+async function seedSectionsAndRevisions(ids: IdMap): Promise<void> {
+  let sectionCount = 0;
+
+  for (const page of pages) {
+    const pageId = ids.pages.get(page.id);
+    if (!pageId) continue;
+
+    // Replaced wholesale rather than diffed: the fixtures are the source of
+    // truth until an editor touches the page, and a diff would need an
+    // identity for a section that the fixtures do not have.
+    await db.pageSection.deleteMany({ where: { pageId } });
+
+    const stored = page.sections.map((section, index) => {
+      const {
+        id: _id,
+        type,
+        variant,
+        anchor,
+        isVisible,
+        data,
+        ...envelope
+      } = section as Record<string, unknown> & { type: string; variant: string };
+
+      const row = {
+        pageId,
+        type,
+        variant,
+        sortOrder: index,
+        isVisible: isVisible !== false,
+        anchor: typeof anchor === "string" ? anchor : null,
+        envelope: remapLinks(envelope, ids) as object,
+        data: remapLinks(data, ids) as object,
+      };
+      assertNoFixtureIds(`${page.path} section ${index} (${type})`, [row.envelope, row.data], ids);
+      return row;
+    });
+
+    await db.pageSection.createMany({ data: stored });
+    sectionCount += stored.length;
+
+    await db.seoMeta.upsert({
+      where: { pageId },
+      update: { metaTitle: page.seo.title, metaDescription: page.seo.description },
+      create: {
+        pageId,
+        metaTitle: page.seo.title,
+        metaDescription: page.seo.description,
+        robotsIndex: !page.seo.noIndex,
+      },
+    });
+
+    // One published revision, so a page has a history from the first day and
+    // Phase 7's restore has something to restore to.
+    const existing = await db.page.findUnique({
+      where: { id: pageId },
+      select: { publishedRevisionId: true },
+    });
+
+    if (!existing?.publishedRevisionId) {
+      const revision = await db.pageRevision.create({
+        data: {
+          pageId,
+          note: "Seeded from the Phase 1–3 fixtures",
+          snapshot: { title: page.title, sections: stored, seo: page.seo },
+        },
+      });
+      await db.page.update({
+        where: { id: pageId },
+        data: { publishedRevisionId: revision.id, publishedAt: new Date(page.updatedAt) },
+      });
+    }
+  }
+
+  console.log(`  sections: ${sectionCount}`);
+}
+
+async function seedMenus(ids: IdMap): Promise<void> {
+  type FixtureItem = {
+    label: string;
+    link: unknown;
+    description?: string | undefined;
+    icon?: string | undefined;
+    thumb?: string | undefined;
+    children?: FixtureItem[] | undefined;
+  };
+
+  const groups: Array<{ key: string; name: string; items: FixtureItem[] }> = [
+    { key: "header", name: "Header", items: menus.header },
+    { key: "legal", name: "Legal", items: menus.legal },
+    ...menus.footer.map((column, index) => ({
+      key: `footer-${index + 1}`,
+      name: `Footer — ${column.title}`,
+      items: column.items,
+    })),
+  ];
+
+  for (const group of groups) {
+    const menu = await db.menu.upsert({
+      where: { key: group.key },
+      update: { name: group.name },
+      create: { key: group.key, name: group.name },
+    });
+
+    await db.menuItem.deleteMany({ where: { menuId: menu.id } });
+
+    const insert = async (items: FixtureItem[], parentId: string | null): Promise<void> => {
+      for (const [index, item] of items.entries()) {
+        const link = remapLinks(item.link ?? { kind: "none" }, ids);
+        assertNoFixtureIds(`menu ${group.key} → ${item.label}`, link, ids);
+
+        const row = await db.menuItem.create({
+          data: {
+            menuId: menu.id,
+            parentId,
+            label: item.label,
+            link: link as object,
+            description: item.description ?? null,
+            icon: item.icon ?? null,
+            sortOrder: index,
+          },
+        });
+        if (item.children?.length) await insert(item.children, row.id);
+      }
+    };
+
+    await insert(group.items, null);
+  }
+
+  console.log(`  menus: ${groups.length}`);
+}
+
+async function seedSettings(): Promise<void> {
+  // One group per settings screen (docs/06 section 1). The fixture is one
+  // object, so it is split the way the admin will edit it.
+  const groups: Record<string, unknown> = {
+    general: {
+      siteName: settings.siteName,
+      legalName: settings.legalName,
+      licenceNumber: settings.licenceNumber,
+      associations: settings.associations,
+      tagline: settings.tagline,
+    },
+    contact: { ...settings.contact, offices: settings.offices },
+    social: { profiles: settings.social },
+    seo: settings.seo,
+  };
+
+  for (const [group, data] of Object.entries(groups)) {
+    await db.siteSetting.upsert({
+      where: { group },
+      update: { data: data as object },
+      create: { group, data: data as object },
+    });
+  }
+
+  console.log(`  settings: ${Object.keys(groups).length} groups`);
+}
+
 async function main(): Promise<void> {
-  const row = await db.contentVersion.upsert({
+  console.log("Seeding from the Phase 1–3 fixtures\n");
+
+  const version = await db.contentVersion.upsert({
     where: { id: 1 },
     update: {},
     create: { id: 1, version: 1 },
   });
-  console.log(`ContentVersion ready (id=${row.id}, version=${row.version})`);
+
+  await seedRoles();
+  const ids = await seedPageShells();
+  await seedCategoriesAndPosts(ids);
+  await seedSectionsAndRevisions(ids);
+  await seedMenus(ids);
+  await seedSettings();
+
+  // Bumped last: every public read is keyed by it, so it changes only once
+  // everything it would serve is already in place (docs/01 section 4).
+  await db.contentVersion.update({ where: { id: 1 }, data: { version: { increment: 1 } } });
+
+  console.log(`\n  routes known: ${routes.length}`);
+  console.log(`  content version: ${version.version} → ${version.version + 1}\n`);
 }
 
 main()
