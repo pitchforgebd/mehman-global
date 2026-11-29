@@ -288,13 +288,13 @@ body:has(main [data-hero]) header[data-site-header] {
 
 body:has(main [data-hero]) header[data-site-header]:not([data-scrolled]) [data-header-bar] {
   background-color: transparent;
-  backdrop-filter: none;
 }
 
+/* The bar is paper in both states (see Header.tsx); floating only lifts it off
+   the top edge, rounds it and gives it a shadow. */
 body:has(main [data-hero]) header[data-site-header]:not([data-scrolled]) [data-header-inner] {
   margin-top: 12px;
   border-radius: var(--radius-lg);
-  background-color: var(--color-paper);
   box-shadow: var(--shadow-card);
 }
 

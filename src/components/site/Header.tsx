@@ -124,7 +124,12 @@ export function Header({ nav }: { nav: SiteNav }) {
       <div
         data-header-bar
         className={cx(
-          "bg-paper/95 backdrop-blur-[2px] transition-[background-color,border-color] duration-(--dur-base)",
+          // Opaque, not `paper/95`. At 95% the hero's display-size headline
+          // showed through the bar as it scrolled under it — a grey smear of
+          // letters that reads as a rendering fault, which is the "glitch" the
+          // owner reported on the slider. Five percent of translucency was
+          // buying nothing.
+          "bg-paper transition-[background-color,border-color] duration-(--dur-base) ease-(--ease-out-soft)",
           scrolled && "border-b border-rule",
         )}
       >
@@ -134,7 +139,15 @@ export function Header({ nav }: { nav: SiteNav }) {
             does not catch a hyphenated one, so this failed silently once. */}
         <div
           data-header-inner
-          className="mx-auto flex h-18 w-full max-w-(--container-site) items-center justify-between gap-6 px-4 transition-[background-color,border-radius,box-shadow] duration-(--dur-base) md:px-6"
+          // `margin` is in the transition list because the floating bar sits
+          // 12px down and the solid one does not: without it the bar jumps the
+          // moment the scroll threshold is crossed.
+          // Always `bg-paper`, floating or not. Only the outer bar changes
+          // colour, so the two are never both part-way through a fade at once
+          // — which showed the photograph through the middle of the header for
+          // a frame. `margin` is in the transition list because the floating
+          // bar sits 12px down and the solid one does not.
+          className="mx-auto flex h-18 w-full max-w-(--container-site) items-center justify-between gap-6 bg-paper px-4 transition-[margin,border-radius,box-shadow] duration-(--dur-slow) ease-(--ease-out-soft) md:px-6"
         >
           <Logo showWordmark={false} />
 

@@ -874,3 +874,15 @@ Context: the owner uploaded the preview and reported four things.
 **The logo was too small**, in the header and worse in the footer. The mark goes from 40px to 48px in the header, and `Logo` takes a `size` so the footer -- where the block leads and has the room -- gets 64px and a larger wordmark.
 
 Consequences: the collage reserves its own space with padding rather than being positioned against a height the component does not own, which is the same rule the stat cards follow (D-080). The media caption moved inside the photograph's own frame: with a collage the outer box is taller than the picture, and a caption anchored to that would have sat underneath it.
+
+## D-087 -- The header is opaque, and its two states transition
+Date: 2026-11-29 - Phase: 3.6 - Status: accepted - Amends D-079
+Context: the owner reported that the slider still glitched and that the header changed size abruptly on scroll. The first was not the slider at all.
+Decision:
+
+**The bar is opaque.** It was `bg-paper/95` with a 2px backdrop blur. Five percent of translucency is not a design feature, it is enough to let a display-size headline show through the bar as the page scrolls under it -- a grey smear of letters moving behind the navigation, which reads as a rendering fault. That is what looked like a slider glitch: the hero's own text, seen through the header. The blur went with it; it was there to soften what no longer shows.
+
+**Only one layer changes colour.** The inner bar is paper in both states and the outer strip is what fades, so the two are never part-way through a fade at the same moment -- which previously showed the photograph through the middle of the header for a frame.
+
+**`margin` is in the transition list.** The floating bar sits 12px below the top edge and the solid one does not, and that property was not being transitioned, so the bar jumped the instant the scroll threshold was crossed. The change now runs over `--dur-slow` on the project's easing curve.
+Consequences: none to the tests -- the existing case asserts the bar is not transparent on a page without a hero, which is still true and now true in both states.
