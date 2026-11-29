@@ -193,13 +193,33 @@ test.describe("public routes", () => {
     }
   });
 
-  test("an unknown path answers 404", async ({ page }) => {
-    // Warmed first: the very first render of the 404 route in a process still
-    // streams, so it answers 200 once per deploy (see src/proxy.ts).
-    await page.goto("/warm-the-404-route");
-
+  test("an unknown path answers 404 on the first request", async ({ page }) => {
+    // No warm-up. `/_404` is a static route whose only job is `notFound()`
+    // (D-092), so the status does not depend on anything having been rendered
+    // before — which it did while the rewrite landed on the catch-all.
     const response = await page.goto("/this-page-does-not-exist");
+
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "That page is not here" })).toBeVisible();
+  });
+
+  test("a guessed filename answers 404, not 200", async ({ page }) => {
+    // The proxy used to treat any path with a dot in it as a file in
+    // `public/` and let it through to the catch-all, which cannot set a 404
+    // status — so every name a scanner guessed came back 200 with an error
+    // page, and so did every URL a crawler had wrong (docs/08 section A1).
+    for (const path of ["/.env", "/db-backup.sql", "/wp-config.bak", "/.git/config"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+    }
+  });
+
+  test("the files that are real still answer 200", async ({ page }) => {
+    // The other half of the rule above: narrowing it must not take out the
+    // assets `public/` actually serves, or the manifest and the icons 404.
+    for (const path of ["/manifest.webmanifest", "/robots.txt", "/sitemap.xml"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+    }
   });
 });

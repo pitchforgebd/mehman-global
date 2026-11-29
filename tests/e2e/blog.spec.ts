@@ -85,10 +85,8 @@ test.describe("blog", () => {
   });
 
   test("an unknown post or category answers 404", async ({ page }) => {
-    // Warmed first: the first render of the 404 route in a process still
-    // answers 200 (see src/proxy.ts).
-    await page.goto("/warm-the-404-route");
-
+    // No warm-up: the 404 comes from a static route now, not from the first
+    // render of a streaming one (D-092).
     expect((await page.goto("/blog/no-such-post"))?.status()).toBe(404);
     expect((await page.goto("/blog/category/no-such-category"))?.status()).toBe(404);
   });

@@ -68,23 +68,24 @@ export function proxy(request: NextRequest): NextResponse {
     return applySecurityHeaders(NextResponse.redirect(url, 301), request);
   }
 
-  // A path nobody has published is answered here, with the status, rather
-  // than by the page. `notFound()` cannot set one under Cache Components: the
-  // prerendered shell has already started streaming by the time the page
-  // resolves, so the first request to an unknown URL answers 200 and only
-  // later ones answer 404 (vercel/next.js#98518). That is a soft 404, which
-  // docs/08 section A1 is specifically about avoiding.
+  // A path nobody has published is rewritten to `/_404`, which is a static
+  // route whose only job is to call `notFound()` (D-092). The visitor keeps
+  // the address they typed and gets a real 404.
+  //
+  // The page below cannot produce the status itself. `notFound()` from inside
+  // `(site)` arrives after the response has begun — the site layout reads the
+  // menus, so it is async, so the shell is already streaming
+  // (vercel/next.js#98518) — and that is a soft 404, which docs/08 section A1
+  // is specifically about avoiding. The status is not set here either: Next
+  // discards a rewrite's status and takes the destination's, so `/_404` has to
+  // be the thing that says 404.
   //
   // Phase 7 replaces this list with one read from the published routes, since
   // the CMS can create a page at any slug.
-  //
-  // Known residue: the very first unknown URL a process serves still answers
-  // 200, because `/_404` itself has to render once before it is cached and
-  // that first render streams. One per deploy rather than one per URL.
   if (!isKnownPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/_404";
-    return applySecurityHeaders(NextResponse.rewrite(url, { status: 404 }), request);
+    return applySecurityHeaders(NextResponse.rewrite(url), request);
   }
 
   return applySecurityHeaders(NextResponse.next(), request);
@@ -106,12 +107,24 @@ const PASSTHROUGH = [
   /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico)$/,
 ];
 
+/**
+ * Extensions that `public/` actually serves.
+ *
+ * A whitelist, not "any path with a dot in it". That rule let every dotted
+ * path through to the app — `/.env`, `/db-backup.sql`, `/wp-config.bak` — and
+ * because a path that reaches the catch-all cannot answer 404 under Cache
+ * Components, each one answered **200** with an error page. Nothing leaked,
+ * but a scanner reading status codes was told every file it guessed exists,
+ * and so was every crawler (docs/08 section A1).
+ */
+const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|woff2?|mp4|webm)$/i;
+
 function isKnownPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
   if (PASSTHROUGH.some((pattern) => pattern.test(pathname))) return true;
-  // Files served from public/ keep their extension; the matcher already
-  // excludes _next and media, so this covers images, logos and documents.
-  return /\.[a-z0-9]{2,5}$/i.test(pathname);
+  // A dotfile is never a public asset, whatever it ends in.
+  if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;
+  return STATIC_FILE.test(pathname);
 }
 
 export const config = {
