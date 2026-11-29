@@ -239,7 +239,13 @@ model Post {
   readingMins Int        @default(1)
   status      PostStatus @default(DRAFT)
   publishedAt DateTime?
+  /// Who wrote it in the CMS. Nullable: a post outlives an account.
   authorId    String?    @db.VarChar(30)
+  /// The byline, which is content and not an account (D-094). It differs per
+  /// post — "Assessment centre", "Documentation desk" — so it cannot be read
+  /// from the author's user row.
+  bylineName  String?    @db.VarChar(80)
+  bylineRole  String?    @db.VarChar(80)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -276,6 +282,8 @@ model PostCategory {
   name        String  @db.VarChar(80)
   slug        String  @unique @db.VarChar(100)
   description String? @db.VarChar(300)
+  /// Editorial order of the filter chips. Alphabetical is not it (D-094).
+  sortOrder   Int     @default(0)
 
   posts PostCategoryOnPost[]
   seo   SeoMeta?

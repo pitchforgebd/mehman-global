@@ -47,7 +47,14 @@ const nextConfig: NextConfig = {
   ...(staticExport
     ? {
         turbopack: {
-          resolveAlias: { "@/lib/copyright-year": "./src/lib/copyright-year.static.ts" },
+          resolveAlias: {
+            "@/lib/copyright-year": "./src/lib/copyright-year.static.ts",
+            /* The database source is cached loaders, so every one of them is a
+               `"use cache"` function. `src/content/index.ts` imports it in both
+               builds — that file is the switch — so the export compiles it even
+               though it runs on fixtures. The stub throws (D-093). */
+            "@/content/sources/database": "./src/content/sources/database.static.ts",
+          },
         },
       }
     : {}),

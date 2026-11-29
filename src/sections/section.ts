@@ -76,8 +76,16 @@ export type Section = z.infer<typeof sectionSchema>;
 export type SectionInput = z.input<typeof sectionSchema>;
 export type SectionType = Section["type"];
 
-/** Parses a list of sections, failing the build rather than the page. */
-export function parseSections(raw: SectionInput[]): Section[] {
+/**
+ * Parses a list of sections, failing the build rather than the page.
+ *
+ * Takes `unknown[]`, not `SectionInput[]`. Validating is the whole job, and
+ * the two callers that matter hand it genuinely unknown data: the fixtures
+ * annotate their own arrays as `SectionInput[]` at the literal, which is where
+ * that check is useful, and the database source hands it JSON columns whose
+ * shape nothing has checked yet (D-090).
+ */
+export function parseSections(raw: readonly unknown[]): Section[] {
   return raw.map((section, index) => {
     const result = sectionSchema.safeParse(section);
     if (!result.success) {

@@ -1,0 +1,486 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+
+import { parseSections } from "@/sections/section";
+import { settingsSchema, menusSchema } from "@/content/contract";
+import type {
+  Category,
+  ContentSource,
+  Crumb,
+  Paginated,
+  PostQuery,
+  PostSummary,
+  PublicMenus,
+  PublicPage,
+  PublicPost,
+  PublicSettings,
+  ReadOptions,
+  Seo,
+  ServiceLink,
+  SitemapEntry,
+} from "@/content/contract";
+import type { LinkIndex } from "@/sections/link";
+import type { MenuItem } from "@/content/contract";
+
+/**
+ * The Prisma-backed content source — docs/01 section 3.
+ *
+ * The same ten methods the fixtures implement, reading rows instead of module
+ * state. No page component changes when the source does; that was the whole
+ * reason for building Phases 1–3 against the contract.
+ *
+ * **Every read is cached and keyed by `version`.** Passenger may run several
+ * Node processes, and an in-memory cache invalidated in one of them would stay
+ * stale in the others, so the cache key carries the content version and a
+ * publish changes it everywhere at once (docs/01 section 4, D-005).
+ *
+ * **Everything read back is parsed.** Section `data` is JSON in the database;
+ * it goes through the same zod schema the editor writes with, so a row that
+ * has drifted throws here instead of rendering a blank band in front of a
+ * client. Settings and menus are parsed for the same reason.
+ *
+ * The Prisma client is imported lazily inside each loader. Importing this
+ * module must stay free of side effects: `src/content/index.ts` can reach it
+ * even when `CONTENT_SOURCE=fixtures`, which is the state of the Netlify
+ * preview and the static export, where there is no database to connect to
+ * (D-082, D-084).
+ */
+
+const DEFAULT_PER_PAGE = 9;
+
+/** Prisma's enum back to the lowercase names the contract uses. */
+const TEMPLATE = {
+  HOME: "home",
+  STANDARD: "standard",
+  SERVICE: "service",
+  FORM: "form",
+  LEGAL: "standard",
+} as const;
+
+function pathOf(slug: string): string {
+  return slug === "" ? "/" : `/${slug}`;
+}
+
+function seoOf(
+  row: { metaTitle: string | null; metaDescription: string | null; robotsIndex: boolean } | null,
+  fallbackTitle: string,
+): Seo {
+  return {
+    title: row?.metaTitle ?? fallbackTitle,
+    description: row?.metaDescription ?? "",
+    noIndex: row ? !row.robotsIndex : false,
+  };
+}
+
+/** `YYYY-MM-DD`, the shape the fixtures use and the sitemap expects. */
+function day(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
+async function client() {
+  const { db } = await import("@/server/db");
+  return db;
+}
+
+/* ── settings ───────────────────────────────────────────────────────────── */
+
+async function loadSettings(version: number): Promise<PublicSettings> {
+  "use cache";
+  cacheTag("settings", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const rows = await db.siteSetting.findMany();
+  const group = (key: string): Record<string, unknown> =>
+    (rows.find((row) => row.group === key)?.data as Record<string, unknown> | undefined) ?? {};
+
+  const contact = group("contact");
+  const { offices, ...rest } = contact;
+
+  // Parsed, not cast: the admin writes these groups in Phase 9, and a setting
+  // that has drifted should name itself here rather than reach a template.
+  return settingsSchema.parse({
+    ...group("general"),
+    contact: rest,
+    offices,
+    social: group("social").profiles ?? [],
+    seo: group("seo"),
+  });
+}
+
+/* ── menus ──────────────────────────────────────────────────────────────── */
+
+type MenuRow = {
+  id: string;
+  parentId: string | null;
+  label: string;
+  link: unknown;
+  description: string | null;
+  icon: string | null;
+};
+
+/** Rebuilds the tree from flat rows; `{ kind: "none" }` is stored for a null link. */
+function toItems(rows: MenuRow[], parentId: string | null): MenuItem[] {
+  return rows
+    .filter((row) => row.parentId === parentId)
+    .map((row) => {
+      const link = row.link as { kind?: string } | null;
+      const children = toItems(rows, row.id);
+      return {
+        label: row.label,
+        link: !link || link.kind === "none" ? null : (link as MenuItem["link"]),
+        ...(row.description ? { description: row.description } : {}),
+        ...(row.icon ? { icon: row.icon } : {}),
+        ...(children.length ? { children } : {}),
+      };
+    });
+}
+
+async function loadMenus(version: number): Promise<PublicMenus> {
+  "use cache";
+  cacheTag("menus", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const menus = await db.menu.findMany({
+    include: { items: { orderBy: { sortOrder: "asc" } } },
+    orderBy: { key: "asc" },
+  });
+
+  const byKey = (key: string): MenuItem[] => {
+    const menu = menus.find((row) => row.key === key);
+    return menu ? toItems(menu.items, null) : [];
+  };
+
+  return menusSchema.parse({
+    header: byKey("header"),
+    legal: byKey("legal"),
+    // The footer is several menus, one per column, and each column's heading
+    // is the menu's own name.
+    footer: menus
+      .filter((menu) => menu.key.startsWith("footer-"))
+      .map((menu) => ({ title: menu.name, items: toItems(menu.items, null) })),
+  });
+}
+
+/* ── pages ──────────────────────────────────────────────────────────────── */
+
+async function loadPageByPath(path: string, version: number): Promise<PublicPage | null> {
+  "use cache";
+  cacheTag("pages", `page:${path}`, `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const slug = path === "/" ? "" : path.replace(/^\//, "");
+
+  const page = await db.page.findUnique({
+    where: { slug },
+    include: { sections: { orderBy: { sortOrder: "asc" } }, seo: true },
+  });
+
+  // A missing page is null, never an empty page: an unfinished route should
+  // 404 rather than render a blank frame.
+  if (!page || page.status !== "PUBLISHED") return null;
+
+  return {
+    id: page.id,
+    path: pathOf(page.slug),
+    title: page.title,
+    template: TEMPLATE[page.template],
+    ...(page.parentId ? { parentId: page.parentId } : {}),
+    sections: parseSections(
+      page.sections.map((section) => ({
+        id: section.id,
+        type: section.type,
+        variant: section.variant,
+        isVisible: section.isVisible,
+        ...(section.anchor ? { anchor: section.anchor } : {}),
+        ...(section.envelope as Record<string, unknown>),
+        data: section.data,
+      })),
+    ),
+    seo: seoOf(page.seo, page.title),
+    updatedAt: day(page.updatedAt),
+    showInSitemap: page.includeInSitemap,
+  };
+}
+
+/* ── posts ──────────────────────────────────────────────────────────────── */
+
+type PostRow = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  publishedAt: Date | null;
+  readingMins: number;
+  cover: { fileName: string; alt: string | null } | null;
+  categories: { category: { id: string; name: string } }[];
+};
+
+function toSummary(post: PostRow): PostSummary {
+  const category = post.categories[0]?.category;
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt ?? "",
+    categoryId: category?.id ?? "",
+    categoryName: category?.name ?? "",
+    ...(post.cover ? { cover: `/media/${post.cover.fileName}` } : {}),
+    ...(post.cover?.alt ? { coverAlt: post.cover.alt } : {}),
+    publishedAt: post.publishedAt ? day(post.publishedAt) : "",
+    readingMinutes: post.readingMins,
+  };
+}
+
+const POST_INCLUDE = {
+  cover: { select: { fileName: true, alt: true } },
+  categories: { include: { category: { select: { id: true, name: true } } } },
+} as const;
+
+async function loadPosts(
+  page: number,
+  perPage: number,
+  categoryId: string | undefined,
+  version: number,
+): Promise<Paginated<PostSummary>> {
+  "use cache";
+  cacheTag("posts", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const where = {
+    status: "PUBLISHED" as const,
+    ...(categoryId ? { categories: { some: { categoryId } } } : {}),
+  };
+
+  const [rows, total] = await Promise.all([
+    db.post.findMany({
+      where,
+      include: POST_INCLUDE,
+      orderBy: { publishedAt: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.post.count({ where }),
+  ]);
+
+  return {
+    items: rows.map(toSummary),
+    page,
+    perPage,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / perPage)),
+  };
+}
+
+async function loadPostBySlug(slug: string, version: number): Promise<PublicPost | null> {
+  "use cache";
+  cacheTag("posts", `post:${slug}`, `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const post = await db.post.findUnique({
+    where: { slug },
+    include: { ...POST_INCLUDE, seo: true },
+  });
+
+  if (!post || post.status !== "PUBLISHED") return null;
+
+  return {
+    ...toSummary(post),
+    body: post.body,
+    seo: seoOf(post.seo, post.title),
+    // The byline is two columns on the post, not the author's user row
+    // (D-094): it differs per post, and a post keeps its byline after the
+    // account that wrote it is gone.
+    ...(post.bylineName
+      ? {
+          author: {
+            name: post.bylineName,
+            ...(post.bylineRole ? { role: post.bylineRole } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/* ── services, categories, sitemap ──────────────────────────────────────── */
+
+async function loadServices(version: number): Promise<ServiceLink[]> {
+  "use cache";
+  cacheTag("pages", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const rows = await db.page.findMany({
+    where: { isServicePage: true, status: "PUBLISHED" },
+    orderBy: { serviceOrder: "asc" },
+    select: { id: true, title: true, serviceSummary: true, serviceIcon: true },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    // The service *is* the page; one id, so a link to either resolves the same.
+    pageId: row.id,
+    title: row.title,
+    summary: row.serviceSummary ?? "",
+    icon: row.serviceIcon ?? "suitcase",
+  }));
+}
+
+async function loadCategories(version: number): Promise<Category[]> {
+  "use cache";
+  cacheTag("posts", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const rows = await db.postCategory.findMany({
+    include: {
+      _count: { select: { posts: { where: { post: { status: "PUBLISHED" } } } } },
+    },
+    // Editorial order, not alphabetical (D-094): the fixtures put Corridors
+    // first because that is the one a visitor is most likely to want, and the
+    // database has to agree with them. `name` breaks the tie so the order is
+    // total — two categories at the same position would otherwise come back in
+    // whatever order InnoDB felt like, and the chips would move between
+    // renders.
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  // Only categories that actually have posts: an empty filter chip is a
+  // promise of content that is not there.
+  return rows
+    .map((row) => ({ id: row.id, slug: row.slug, name: row.name, count: row._count.posts }))
+    .filter((category) => category.count > 0);
+}
+
+async function loadSitemap(version: number): Promise<SitemapEntry[]> {
+  "use cache";
+  cacheTag("pages", "posts", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const [pages, posts, categories] = await Promise.all([
+    db.page.findMany({
+      where: { status: "PUBLISHED", includeInSitemap: true },
+      select: { slug: true, updatedAt: true },
+    }),
+    db.post.findMany({
+      where: { status: "PUBLISHED" },
+      select: { slug: true, publishedAt: true },
+      orderBy: { publishedAt: "desc" },
+    }),
+    db.postCategory.findMany({
+      where: { posts: { some: { post: { status: "PUBLISHED" } } } },
+      select: { slug: true },
+    }),
+  ]);
+
+  const newest = posts[0]?.publishedAt ? day(posts[0].publishedAt) : "2026-01-01";
+
+  return [
+    ...pages.map((page) => ({
+      path: pathOf(page.slug),
+      updatedAt: day(page.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: page.slug === "" ? 1 : 0.7,
+    })),
+    { path: "/blog", updatedAt: newest, changeFrequency: "weekly" as const, priority: 0.6 },
+    ...categories.map((category) => ({
+      path: `/blog/category/${category.slug}`,
+      updatedAt: newest,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
+    })),
+    ...posts.map((post) => ({
+      path: `/blog/${post.slug}`,
+      updatedAt: post.publishedAt ? day(post.publishedAt) : newest,
+      changeFrequency: "yearly" as const,
+      priority: 0.5,
+    })),
+  ];
+}
+
+/* ── breadcrumbs and the link index ─────────────────────────────────────── */
+
+async function loadBreadcrumbs(pageId: string, version: number): Promise<Crumb[]> {
+  "use cache";
+  cacheTag("pages", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const rows = await db.page.findMany({
+    where: { status: "PUBLISHED" },
+    select: { id: true, title: true, slug: true, parentId: true },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+
+  const trail: Crumb[] = [];
+  // Walk up to the root, with a depth cap: a parent cycle introduced in the
+  // CMS would otherwise hang the render rather than show a short trail.
+  for (let id: string | null | undefined = pageId, depth = 0; id && depth < 6; depth += 1) {
+    const row = byId.get(id);
+    if (!row) break;
+    trail.unshift({ label: row.title, href: pathOf(row.slug) });
+    id = row.parentId;
+  }
+
+  const home = rows.find((row) => row.slug === "");
+  if (home && trail[0]?.href !== "/") trail.unshift({ label: home.title, href: "/" });
+
+  // The page itself is not a link: it is where the visitor already is.
+  const last = trail[trail.length - 1];
+  if (last) delete last.href;
+
+  return trail.length > 1 ? trail : [];
+}
+
+async function loadLinkIndex(version: number): Promise<LinkIndex> {
+  "use cache";
+  cacheTag("pages", "posts", "media", `v:${version}`);
+  cacheLife("max");
+
+  const db = await client();
+  const [pages, posts, media] = await Promise.all([
+    db.page.findMany({ select: { id: true, slug: true } }),
+    db.post.findMany({ select: { id: true, slug: true } }),
+    db.media.findMany({ select: { id: true, fileName: true } }),
+  ]);
+
+  return {
+    pages: {
+      ...Object.fromEntries(pages.map((page) => [page.id, pathOf(page.slug)])),
+      // The blog index is a template, not a Page record (docs/03 section 1),
+      // so nothing in the pages table resolves it — but menus link to it.
+      blog: "/blog",
+    },
+    posts: Object.fromEntries(posts.map((post) => [post.id, `/blog/${post.slug}`])),
+    files: Object.fromEntries(media.map((file) => [file.id, `/media/${file.fileName}`])),
+  };
+}
+
+/* ── the source ─────────────────────────────────────────────────────────── */
+
+export const databaseSource: ContentSource = {
+  getSettings: (opts: ReadOptions) => loadSettings(opts.version),
+  getMenus: (opts: ReadOptions) => loadMenus(opts.version),
+  getPageByPath: (path: string, opts: ReadOptions) => loadPageByPath(path, opts.version),
+
+  getPostBySlug: (slug: string, opts: ReadOptions) => loadPostBySlug(slug, opts.version),
+  listPosts: (query: PostQuery, opts: ReadOptions) =>
+    loadPosts(
+      Math.max(1, query.page ?? 1),
+      query.perPage ?? DEFAULT_PER_PAGE,
+      query.categoryId,
+      opts.version,
+    ),
+
+  listServices: (opts: ReadOptions) => loadServices(opts.version),
+  listCategories: (opts: ReadOptions) => loadCategories(opts.version),
+  listSitemapEntries: (opts: ReadOptions) => loadSitemap(opts.version),
+  getBreadcrumbs: (pageId: string, opts: ReadOptions) => loadBreadcrumbs(pageId, opts.version),
+  getLinkIndex: (opts: ReadOptions) => loadLinkIndex(opts.version),
+};

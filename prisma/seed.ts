@@ -25,6 +25,10 @@
  */
 import "dotenv/config";
 
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join } from "node:path";
+
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { PrismaClient } from "../src/generated/prisma/client.js";
@@ -169,38 +173,92 @@ async function seedPageShells(): Promise<IdMap> {
   return ids;
 }
 
+/**
+ * A post cover, as a real Media row with a real file under STORAGE_DIR.
+ *
+ * The fixtures carry covers as paths into `public/img`, which is right for a
+ * build with no database: they are shipped assets. A `Post` stores a
+ * `coverId`, so the database needs rows — and a row that points at a file
+ * nobody put in storage renders the "Photo required" placeholder, which is
+ * what the first database build of the blog did (D-094).
+ *
+ * So the file is copied into `media/seed/` and the row describes it. This is
+ * also the only thing in the project that exercises the serving route
+ * end to end before Phase 6 adds uploads.
+ *
+ * Idempotent on the checksum, like an upload: running the seed again finds the
+ * same sha256 and reuses the row rather than making a second copy.
+ */
+async function seedCoverMedia(publicPath: string, alt: string | undefined): Promise<string> {
+  const source = join(process.cwd(), "public", publicPath);
+  const bytes = await readFile(source);
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+
+  const existing = await db.media.findFirst({ where: { checksum } });
+  if (existing) return existing.id;
+
+  const fileName = `seed/${basename(publicPath)}`;
+  const target = join(storageMediaDir(), fileName);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, bytes);
+
+  const extension = publicPath.split(".").pop()?.toLowerCase() ?? "";
+  const row = await db.media.create({
+    data: {
+      kind: extension === "svg" ? "SVG" : "IMAGE",
+      fileName,
+      originalName: basename(publicPath),
+      mime:
+        extension === "png" ? "image/png" : extension === "svg" ? "image/svg+xml" : "image/jpeg",
+      sizeBytes: bytes.byteLength,
+      checksum,
+      folder: "seed",
+      alt: alt ?? null,
+    },
+  });
+  return row.id;
+}
+
+/** `STORAGE_DIR/media`, with the same relative-path rule the app uses. */
+function storageMediaDir(): string {
+  const dir = process.env.STORAGE_DIR ?? "./storage";
+  return join(isAbsolute(dir) ? dir : join(process.cwd(), dir), "media");
+}
+
 async function seedCategoriesAndPosts(ids: IdMap): Promise<void> {
   const categoryIds = new Map<string, string>();
 
-  for (const category of categories) {
+  // The array position is the editorial order of the filter chips (D-094).
+  // Stored, because the database cannot infer it and alphabetical is not it.
+  for (const [index, category] of categories.entries()) {
     const row = await db.postCategory.upsert({
       where: { slug: category.slug },
-      update: { name: category.name },
-      create: { name: category.name, slug: category.slug },
+      update: { name: category.name, sortOrder: index },
+      create: { name: category.name, slug: category.slug, sortOrder: index },
     });
     categoryIds.set(category.id, row.id);
   }
 
   for (const post of posts) {
+    const coverId = post.cover ? await seedCoverMedia(post.cover, post.coverAlt) : null;
+
+    const fields = {
+      title: post.title,
+      excerpt: post.excerpt,
+      body: post.body as object,
+      readingMins: post.readingMinutes,
+      status: "PUBLISHED" as const,
+      publishedAt: new Date(post.publishedAt),
+      // The byline is content, not the author's account (D-094).
+      bylineName: post.author?.name ?? null,
+      bylineRole: post.author?.role ?? null,
+      coverId,
+    };
+
     const row = await db.post.upsert({
       where: { slug: post.slug },
-      update: {
-        title: post.title,
-        excerpt: post.excerpt,
-        body: post.body as object,
-        readingMins: post.readingMinutes,
-        status: "PUBLISHED",
-        publishedAt: new Date(post.publishedAt),
-      },
-      create: {
-        title: post.title,
-        slug: post.slug,
-        excerpt: post.excerpt,
-        body: post.body as object,
-        readingMins: post.readingMinutes,
-        status: "PUBLISHED",
-        publishedAt: new Date(post.publishedAt),
-      },
+      update: fields,
+      create: { ...fields, slug: post.slug },
     });
     ids.posts.set(post.id, row.id);
 
@@ -317,9 +375,11 @@ async function seedMenus(ids: IdMap): Promise<void> {
   const groups: Array<{ key: string; name: string; items: FixtureItem[] }> = [
     { key: "header", name: "Header", items: menus.header },
     { key: "legal", name: "Legal", items: menus.legal },
+    // `name` is the column's own heading, not a label for an admin list: the
+    // footer is rebuilt from these rows and the heading is part of the content.
     ...menus.footer.map((column, index) => ({
       key: `footer-${index + 1}`,
-      name: `Footer — ${column.title}`,
+      name: column.title,
       items: column.items,
     })),
   ];
