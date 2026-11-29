@@ -48,6 +48,24 @@ describe("safeNextPath", () => {
     expect(safeNextPath("https://evil.example")).toBeNull();
     expect(safeNextPath(null)).toBeNull();
   });
+
+  it("keeps a query string and a fragment", () => {
+    expect(safeNextPath("/admin/pages?status=draft#list")).toBe("/admin/pages?status=draft#list");
+  });
+
+  it.each([
+    ["a backslash the URL parser reads as a separator", "/\\evil.example"],
+    ["a backslash followed by a slash", "/\\/evil.example"],
+    ["a path that normalises to protocol-relative", "/..//evil.example"],
+    ["a newline before a host", "/\nhttps://evil.example"],
+    ["a scheme after a slash", "/https://evil.example"],
+  ])("refuses %s", (_label, attempt) => {
+    // Each of these begins with a single "/" and so passed the first version of
+    // this check, and every one of them lands on another origin once a browser
+    // or the URL parser normalises it. Verified: `new URL("/\\evil.example",
+    // "https://x.invalid").origin` is `https://evil.example`.
+    expect(safeNextPath(attempt)).toBeNull();
+  });
 });
 
 describe("isExternal", () => {
