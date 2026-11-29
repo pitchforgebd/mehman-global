@@ -860,3 +860,17 @@ The alternatives were each tried and each fails here:
 Consequences: no external tool and no platform branch, so the same code makes the archive on Windows, macOS and Linux. The check is the point, though -- the bug was not that the wrong tool was used, it was that **nothing looked at the artefact before handing it over**. `verifyZip` asserts the local file header, the end-of-central-directory record and the entry count. Deliberately not implemented: zip64 (needed past 4 GB), encryption, and directory entries, which readers infer from the paths.
 
 One more thing it caught on the way: `0o100644 << 16` overflows into a negative number, because `<<` is a signed 32-bit operation in JavaScript, and `writeUInt32LE` rejected it.
+
+## D-086 -- Four fixes from the owner's first look at the deployed site
+Date: 2026-11-29 - Phase: 3.6 - Status: accepted
+Context: the owner uploaded the preview and reported four things.
+
+**The slider glitch.** Slides share one grid cell so the hero is as tall as the longest of them (D-069), and the copy was centred in that cell. A shorter slide therefore floated in the middle with a void above and below it, and on slide two the headline sat under the floating header. Fixed by anchoring every slide's copy to the foot at every width: the copy now sits on the same line on all three, and a shorter slide simply shows more photograph. Centring is what caused this; there is nothing to centre when the cell is sized by a different slide.
+
+**The services section read as blank.** White cards with a hairline border on near-white paper, which is almost no contrast at all. The section moved to the muted step, so the cards are cards.
+
+**One photograph for "who we are".** It showed an office, and the section is about what the company does. `rich-split` takes an optional `collage` of up to two more images, laid over the corner of the main one -- the same overlap device the rest of the design uses. Two at most: a third frame turns a composition into a grid. The home page uses a trade test and a pre-departure briefing, which are the work the paragraph describes.
+
+**The logo was too small**, in the header and worse in the footer. The mark goes from 40px to 48px in the header, and `Logo` takes a `size` so the footer -- where the block leads and has the room -- gets 64px and a larger wordmark.
+
+Consequences: the collage reserves its own space with padding rather than being positioned against a height the component does not own, which is the same rule the stat cards follow (D-080). The media caption moved inside the photograph's own frame: with a collage the outer box is taller than the picture, and a caption anchored to that would have sat underneath it.

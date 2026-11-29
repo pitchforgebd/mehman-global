@@ -12,6 +12,12 @@ import { mediaSchema } from "@/sections/media";
  */
 export const richSplitSchema = z.object({
   media: mediaSchema,
+  /**
+   * Extra photographs, laid over the corners of the main one (D-086). Two at
+   * most: a collage is a composition, and a third frame turns it into a grid.
+   * Omitted everywhere it would just be more pictures of the same thing.
+   */
+  collage: z.array(mediaSchema).max(2).default([]),
   body: z.array(z.string().min(1).max(600)).min(1).max(4),
   bullets: z.array(z.string().min(1).max(120)).max(6).default([]),
   badges: z

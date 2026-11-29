@@ -118,7 +118,7 @@ const raw: SectionInput[] = [
     id: "services",
     type: "card-grid",
     variant: "icon",
-    theme: "default",
+    theme: "muted",
     spacing: "default",
     anchor: "services",
     heading: {
@@ -209,6 +209,23 @@ const raw: SectionInput[] = [
         src: "/img/intro-office.jpg",
         alt: "The Banani head office team in a meeting",
       },
+      // A collage rather than one photograph: the section is about what the
+      // company does, and the office alone shows none of it (D-086). The two
+      // smaller frames are the work — a trade test and a departure.
+      collage: [
+        {
+          brief: "Welding trade test at the assessment centre",
+          ratio: "1/1",
+          src: "/img/card-welding.jpg",
+          alt: "A welding trade test under way at the assessment centre",
+        },
+        {
+          brief: "Pre-departure briefing before a batch flies",
+          ratio: "1/1",
+          src: "/img/video-briefing.jpg",
+          alt: "A pre-departure briefing with a batch of workers",
+        },
+      ],
       body: [
         "Mehman Global Services holds recruiting licence RL-2337 from the Government of Bangladesh and is a member of BAIRA. Every worker we place is sourced, tested and documented by our own staff.",
         "We work directly with employers rather than through intermediaries, which is what lets us hold one file from the demand letter through to the arrival report.",

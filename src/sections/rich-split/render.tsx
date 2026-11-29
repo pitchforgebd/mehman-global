@@ -77,22 +77,64 @@ export function RichSplitSection({ section, ctx, headingId }: SectionProps<"rich
 
         {textOnly ? null : (
           <div className={cx("relative", mediaLeft && "lg:order-1")}>
-            <MediaFrame
-              brief={data.media.brief}
-              ratio={data.media.ratio}
-              {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
-              className="rounded-lg"
-            />
+            {/* A collage leaves room at the foot for the frame that overlaps
+                it, so the overlap costs no absolute positioning against a
+                height this component does not own (D-086). */}
+            <div className={cx("relative", data.collage.length > 0 && "pb-16 sm:pb-20")}>
+              <MediaFrame
+                brief={data.media.brief}
+                ratio={data.media.ratio}
+                {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
+                className="rounded-lg"
+              />
 
-            {data.media.caption ? (
-              <p
-                data-theme="inverse"
-                className="absolute inset-x-0 bottom-0 flex items-center gap-2 rounded-b-lg bg-brand-band/92 px-4 py-3 text-label text-paper"
-              >
-                <Icon name="check" size="sm" decorative className="text-brand-on-band" />
-                {data.media.caption}
-              </p>
-            ) : null}
+              {/* Inside the frame, not the outer box: with a collage the outer
+                  box is taller than the photograph, and a caption anchored to
+                  that would sit under the picture rather than on it. */}
+              {data.media.caption ? (
+                <p
+                  data-theme="inverse"
+                  className={cx(
+                    "absolute inset-x-0 flex items-center gap-2 bg-brand-band/92 px-4 py-3 text-label text-paper",
+                    data.collage.length > 0
+                      ? "bottom-16 rounded-none sm:bottom-20"
+                      : "bottom-0 rounded-b-lg",
+                  )}
+                >
+                  <Icon name="check" size="sm" decorative className="text-brand-on-band" />
+                  {data.media.caption}
+                </p>
+              ) : null}
+
+              {data.collage.length > 0 ? (
+                <div
+                  className={cx(
+                    "absolute bottom-0 flex items-end gap-3 sm:gap-4",
+                    mediaLeft ? "right-0 sm:right-4" : "left-0 sm:left-4",
+                  )}
+                >
+                  {data.collage.map((image, index) => (
+                    <div
+                      key={image.src ?? image.brief}
+                      className={cx(
+                        "overflow-hidden rounded-md border-4 border-paper shadow-(--shadow-card-hover)",
+                        "[[data-theme='inverse']_&]:border-brand-band",
+                        // The second frame is smaller and sits lower, so the
+                        // pair reads as a composition rather than a row.
+                        index === 0 ? "w-36 sm:w-44" : "mb-5 hidden w-28 sm:block sm:w-32",
+                      )}
+                    >
+                      <MediaFrame
+                        brief={image.brief}
+                        ratio={image.ratio}
+                        {...(image.src ? { src: image.src, alt: image.alt ?? "" } : {})}
+                        className="rounded-none border-0"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
       </Reveal>

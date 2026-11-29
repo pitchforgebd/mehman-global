@@ -39,7 +39,13 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
   const slides = section.data.slides.map((slide, index) => (
     <div
       key={slide.title}
-      className="relative isolate flex min-h-[32rem] flex-col justify-end overflow-hidden sm:min-h-[36rem] lg:min-h-[clamp(34rem,80vh,46rem)] lg:justify-center"
+      // `justify-end` at every width, never centred. The slides share one grid
+      // cell so the hero is as tall as the longest of them (D-069); centring a
+      // shorter slide inside that cell left a void above and below it, which
+      // is the "glitch" the owner saw on slide two. Anchored to the foot, every
+      // slide's copy sits on the same line and a shorter one simply shows more
+      // of the photograph.
+      className="relative isolate flex min-h-[32rem] flex-col justify-end overflow-hidden sm:min-h-[36rem] lg:min-h-[clamp(34rem,80vh,46rem)]"
     >
       <ParallaxFrame className="absolute inset-0 -z-20" distance={5}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the variant
@@ -62,7 +68,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
           the copy is centred in the space below the bar rather than behind
           it. The foot padding clears the slider's index and controls, which
           the carousel pins to the bottom edge of this same box. */}
-      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-[calc(6rem+var(--header-float-h))] lg:pb-48">
+      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-[calc(4rem+var(--header-float-h))] lg:pb-44">
         <div className="max-w-[34rem] lg:max-w-xl">
           <RouteCode from={slide.routeFrom} to={slide.routeTo} className="text-paper" />
 

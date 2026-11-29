@@ -75,7 +75,7 @@ export async function Footer({ nav, settings }: { nav: SiteNav; settings: Public
           {/* The identity block. Twice the width of a link column, because it
               is what a visitor reads first and the rest is navigation. */}
           <div className="flex flex-col gap-5 lg:col-span-4">
-            <Logo />
+            <Logo size="lg" />
 
             <p className="max-w-xs leading-relaxed text-paper/75">
               {settings.siteName} recruits, trade-tests and documents workers in Bangladesh and

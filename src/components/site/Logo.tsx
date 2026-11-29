@@ -15,10 +15,13 @@ export function Logo({
   className,
   href = "/",
   showWordmark = true,
+  size = "md",
 }: {
   className?: string | undefined;
   href?: string | null;
   showWordmark?: boolean;
+  /** `lg` for the footer, where the block leads and has the room. */
+  size?: "md" | "lg";
 }) {
   const content = (
     <>
@@ -26,7 +29,10 @@ export function Logo({
         viewBox="0 0 100 100"
         aria-hidden="true"
         focusable="false"
-        className="size-10 shrink-0 text-brand [[data-theme='inverse']_&]:text-brand-bright"
+        className={cx(
+          "shrink-0 text-brand [[data-theme='inverse']_&]:text-brand-bright",
+          size === "lg" ? "size-16" : "size-12",
+        )}
       >
         <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeWidth="5" />
         <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -59,7 +65,12 @@ export function Logo({
 
       {showWordmark ? (
         <span className="flex flex-col leading-none">
-          <span className="font-display text-base font-semibold text-ink [[data-theme='inverse']_&]:text-paper">
+          <span
+            className={cx(
+              "font-display font-semibold text-ink [[data-theme='inverse']_&]:text-paper",
+              size === "lg" ? "text-xl" : "text-base",
+            )}
+          >
             Mehman Global Services
           </span>
           <span className="mt-1 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
