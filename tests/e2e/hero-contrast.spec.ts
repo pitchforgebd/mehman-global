@@ -102,9 +102,13 @@ async function measureSlide(page: Page): Promise<Measured[]> {
     content: `${SELECTOR} { visibility: hidden !important; }
               ${HERO} a, ${HERO} button { visibility: hidden !important; }
               /* A hero taller than the viewport is captured by scrolling and
-                 stitching, which paints these fixed bars across the middle of
-                 the image. They sit above the hero, not behind its text. */
-              header, [data-sticky-cta] { visibility: hidden !important; }
+                 stitching, which paints anything fixed across the middle of
+                 the image. They sit above the hero, not behind its text — and
+                 the back-to-top button is near-white, so one landing inside a
+                 text box reported paper-on-paper at 1.1:1. */
+              header,
+              [data-sticky-cta],
+              [data-floating-actions] { visibility: hidden !important; }
               /* A hairline on the element itself is not what sits behind its
                  glyphs, but it is inside the box being sampled and it is the
                  lightest thing there. */

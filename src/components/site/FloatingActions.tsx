@@ -26,7 +26,10 @@ export function FloatingActions({ whatsapp }: { whatsapp?: string | undefined })
   const number = whatsapp?.replace(/\D/g, "");
 
   return (
-    <div className="fixed right-4 bottom-24 z-30 flex flex-col-reverse items-center gap-3 md:right-6 lg:bottom-6">
+    <div
+      data-floating-actions
+      className="fixed right-4 bottom-24 z-30 flex flex-col-reverse items-center gap-3 md:right-6 lg:bottom-6"
+    >
       {number ? (
         <a
           href={`https://wa.me/${number}`}

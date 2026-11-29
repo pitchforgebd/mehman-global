@@ -96,7 +96,14 @@ export function Carousel({
             aria-label={`${i + 1} of ${slides.length}`}
             aria-hidden={i !== index}
             // Every slide shares cell 1/1. Only opacity animates, never layout.
-            className={cx("col-start-1 row-start-1", i !== index && "pointer-events-none")}
+            //
+            // `grid` on the wrapper, not just on the track: the grid stretches
+            // this wrapper to the tallest slide, but its child kept its own
+            // height, so a shorter slide's content sat at the top of the cell
+            // with a band of empty space under it. One more grid makes the
+            // child fill the wrapper, which is what lets the slide align its
+            // own copy to the foot (D-088).
+            className={cx("col-start-1 row-start-1 grid", i !== index && "pointer-events-none")}
             // `initial` is what puts opacity into the server-rendered HTML.
             // Without it every slide ships opaque and they stack on top of each
             // other until hydration finishes — which a screenshot taken before

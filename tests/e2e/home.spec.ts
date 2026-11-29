@@ -173,6 +173,34 @@ test.describe("home", () => {
 
       if (width >= 1024) {
         expect(overlap, `cards overlap the hero by ${overlap}px at ${width}`).toBeGreaterThan(24);
+
+        // Overlapping boxes are not a visible overlap. The hero's carousel is
+        // positioned, so it painted *over* the cards while every measurement
+        // here still passed (D-088). Hit testing follows paint order, so this
+        // asks the browser what is actually on top at a point inside the card
+        // but still inside the hero.
+        // Scrolling, measuring and hit testing all happen in one evaluate:
+        // hit testing is viewport-relative, and a box measured in an earlier
+        // call is a coordinate from a layout that may have moved since.
+        const onTop = await page.evaluate(() => {
+          const card = document.querySelector("[data-stats-band] dl > div");
+          if (!card) return "no card";
+
+          // `instant` overrides `scroll-behavior: smooth` from globals.css,
+          // which otherwise animates and leaves the rect below read from the
+          // position the page has not moved to yet.
+          card.scrollIntoView({ block: "center", behavior: "instant" });
+          const box = card.getBoundingClientRect();
+          const x = box.x + box.width / 2;
+          const y = box.top + 8;
+
+          const hit = document.elementFromPoint(x, y);
+          if (!hit)
+            return `nothing at ${Math.round(x)},${Math.round(y)} of ${innerWidth}x${innerHeight}`;
+          return hit.closest("[data-stats-band]") ? "card" : hit.tagName;
+        });
+
+        expect(onTop, `the hero paints over the stat cards at ${width}px`).toBe("card");
       } else {
         expect(
           overlap,

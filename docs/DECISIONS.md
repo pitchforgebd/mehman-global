@@ -886,3 +886,18 @@ Decision:
 
 **`margin` is in the transition list.** The floating bar sits 12px below the top edge and the solid one does not, and that property was not being transitioned, so the bar jumped the instant the scroll threshold was crossed. The change now runs over `--dur-slow` on the project's easing curve.
 Consequences: none to the tests -- the existing case asserts the bar is not transparent on a page without a hero, which is still true and now true in both states.
+
+## D-088 -- The slide stretched, but its content did not
+Date: 2026-11-29 - Phase: 3.6 - Status: accepted - Fixes D-069 and D-080
+Context: the owner reported, twice, that the hero still left a band of empty green above the section below it. The first fix -- anchoring the copy to the foot instead of centring it (D-086) -- did not help, because the copy was not being anchored to anything.
+Decision: two one-line fixes, both found by measuring the rendered boxes rather than reading the code.
+
+**The grid stretches the wrapper, not the content.** `Carousel` wraps each slide in its own element and puts that in the shared grid cell, so the *wrapper* was stretched to the tallest slide while the hero's own div inside kept its natural height. A shorter slide therefore sat at the top of the cell with the leftover space below it, and `justify-end` had nothing to push against. Making the wrapper a grid too lets its child fill it. All three slides now end their copy on the same pixel; before this they ended at 703, 807 and 819.
+
+**The hero painted over the cards.** The stat cards are pulled up into the hero with a negative margin (D-080), and every measurement said they overlapped -- but the hero's carousel is `position: relative`, so it paints in the positioned layer, above a later sibling that is statically positioned. The cards were behind the photograph. The stats band is `relative z-10` now.
+
+Consequences: bounding boxes are not what the eye sees, and the test that passed throughout this says so. It now asks the browser what is actually on top -- `document.elementFromPoint` at a point inside the card but still inside the hero -- which follows paint order. Proven by removing the `z-10` and watching it report the hero instead.
+
+Two things learned writing that assertion: `scrollIntoView` obeys `scroll-behavior: smooth` from globals.css, so a rect read straight after it comes from the position the page has not moved to yet (`behavior: "instant"` fixes it); and hit testing is viewport-relative, so the scroll, the measurement and the test all have to happen inside one `evaluate`.
+
+Separately, the floating action buttons had to join the list of things `hero-contrast.spec.ts` hides. They are `fixed`, so a stitched screenshot of a hero taller than the viewport repeats them down the image, and the back-to-top button is near-white: one landing inside a text box reported paper on paper at 1.1:1.

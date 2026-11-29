@@ -102,7 +102,16 @@ export function StatsSection({ section }: SectionProps<"stats">) {
   // the section above rather than below it.
   if (overlap) {
     return (
-      <section data-stats-band className="bg-paper pt-14 pb-10 md:pb-12" id={section.anchor}>
+      // `relative z-10` is what makes the overlap visible. The hero's carousel
+      // is `relative`, so it paints in the positioned layer — above a later
+      // sibling that is statically positioned, however far up the cards were
+      // pulled. The bounding boxes said they overlapped and the screen showed
+      // the hero covering them (D-088).
+      <section
+        data-stats-band
+        className="relative z-10 bg-paper pt-14 pb-10 md:pb-12"
+        id={section.anchor}
+      >
         <Container>
           {figures}
           {credentials}
