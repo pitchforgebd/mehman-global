@@ -1,5 +1,13 @@
-// Phase 0 ships only the ContentVersion row. The full schema (docs/05 section 2)
-// lands in Phase 4.
+// The full schema — docs/05 section 2.
+//
+// All of it lands in one migration rather than growing a table at a time.
+// Phase 4 only reads pages, sections, menus, settings and posts; leads, email
+// and auth are written from Phase 5 onward. A half-schema would mean a
+// migration per phase, and migrations are the part that has to run cleanly on
+// a shared host months from now, on a database nobody can afford to break.
+//
+// Conventions (docs/05 section 1): snake_case tables via `@@map`, `cuid()` ids
+// as VarChar(30), every timestamp UTC, utf8mb4_unicode_ci.
 //
 // Prisma 7: the `prisma-client` generator is Rust-free and requires an explicit
 // output path; the datasource carries no `url` — that lives in prisma.config.ts.
@@ -13,6 +21,450 @@ datasource db {
   provider = "mysql"
 }
 
+// ───────────────────────────── Auth & RBAC ─────────────────────────────
+
+model User {
+  id                String     @id @default(cuid()) @db.VarChar(30)
+  email             String     @unique @db.VarChar(191)
+  name              String     @db.VarChar(120)
+  passwordHash      String     @db.VarChar(255)
+  roleId            String     @db.VarChar(30)
+  role              Role       @relation(fields: [roleId], references: [id])
+  status            UserStatus @default(ACTIVE)
+  avatarId          String?    @db.VarChar(30)
+  totpEnabled       Boolean    @default(false)
+  /// AES-256-GCM, never read into a log or an audit entry.
+  totpSecretEnc     String?    @db.VarChar(255)
+  /// Array of scrypt hashes — the codes themselves are shown once and not stored.
+  recoveryCodes     Json?
+  failedLoginCount  Int        @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime   @default(now())
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  sessions  Session[]
+  auditLogs AuditLog[]
+
+  @@index([roleId])
+  @@map("users")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  INVITED
+}
+
+model Role {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  name        String   @unique @db.VarChar(60)
+  description String?  @db.VarChar(255)
+  /// string[] of permission keys — docs/07.
+  permissions Json
+  /// Super Admin cannot be edited or deleted.
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model Session {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  /// sha256(hex) of the cookie token. The token itself is never stored.
+  tokenHash   String   @unique @db.Char(64)
+  userId      String   @db.VarChar(30)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  /// Idle timeout is measured from here, absolute expiry from `expiresAt`.
+  lastSeenAt  DateTime @default(now())
+  twoFactorOk Boolean  @default(false)
+  ipHash      String?  @db.Char(64)
+  userAgent   String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Password resets and user invites.
+model AuthToken {
+  id        String        @id @default(cuid()) @db.VarChar(30)
+  type      AuthTokenType
+  tokenHash String        @unique @db.Char(64)
+  email     String        @db.VarChar(191)
+  userId    String?       @db.VarChar(30)
+  /// The role an invite grants.
+  roleId    String?       @db.VarChar(30)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  @@index([email])
+  @@map("auth_tokens")
+}
+
+enum AuthTokenType {
+  PASSWORD_RESET
+  INVITE
+}
+
+model RateLimit {
+  /// e.g. "login:ip:<hash>", "form:contact:<hash>".
+  key         String   @id @db.VarChar(191)
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
+  @@map("rate_limits")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  userId     String?  @db.VarChar(30)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// "page.publish", "user.role_change", "auth.login_failed", …
+  action     String   @db.VarChar(80)
+  entityType String?  @db.VarChar(40)
+  entityId   String?  @db.VarChar(30)
+  summary    String?  @db.VarChar(255)
+  /// Small diff or context. Never secrets.
+  meta       Json?
+  ipHash     String?  @db.Char(64)
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ───────────────────────────── Content ─────────────────────────────
+
+model Page {
+  id                    String        @id @default(cuid()) @db.VarChar(30)
+  title                 String        @db.VarChar(160)
+  /// "" for home, "about-us", … The public URLs are flat (docs/03 section 1).
+  slug                  String        @unique @db.VarChar(191)
+  template              PageTemplate  @default(STANDARD)
+  status                PageStatus    @default(DRAFT)
+  /// Breadcrumb parent. The trail is walked from here, not split out of the URL.
+  parentId              String?       @db.VarChar(30)
+  parent                Page?         @relation("PageTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children              Page[]        @relation("PageTree")
+  isServicePage         Boolean       @default(false)
+  serviceIcon           String?       @db.VarChar(60)
+  serviceSummary        String?       @db.VarChar(200)
+  serviceOrder          Int           @default(0)
+  includeInSitemap      Boolean       @default(true)
+  publishedRevisionId   String?       @unique @db.VarChar(30)
+  publishedRevision     PageRevision? @relation("PublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  publishedAt           DateTime?
+  hasUnpublishedChanges Boolean       @default(false)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  updatedById           String?       @db.VarChar(30)
+
+  sections  PageSection[]
+  revisions PageRevision[] @relation("PageRevisions")
+  seo       SeoMeta?
+
+  @@index([status])
+  @@index([isServicePage, serviceOrder])
+  @@map("pages")
+}
+
+enum PageTemplate {
+  HOME
+  STANDARD
+  SERVICE
+  FORM
+  LEGAL
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model PageSection {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  pageId    String   @db.VarChar(30)
+  page      Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(40)
+  variant   String   @db.VarChar(40)
+  sortOrder Int
+  isVisible Boolean  @default(true)
+  anchor    String?  @db.VarChar(60)
+  /// heading, theme, spacing, backgroundImage.
+  envelope  Json
+  /// Validated by the section's own zod schema on the way in and on the way out.
+  data      Json
+  updatedAt DateTime @updatedAt
+
+  @@index([pageId, sortOrder])
+  @@map("page_sections")
+}
+
+model PageRevision {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  pageId      String   @db.VarChar(30)
+  page        Page     @relation("PageRevisions", fields: [pageId], references: [id], onDelete: Cascade)
+  publishedOf Page?    @relation("PublishedRevision")
+  /// { title, sections[], seo } — the whole page as it was.
+  snapshot    Json
+  note        String?  @db.VarChar(160)
+  createdById String?  @db.VarChar(30)
+  createdAt   DateTime @default(now())
+
+  @@index([pageId, createdAt])
+  @@map("page_revisions")
+}
+
+model Post {
+  id          String     @id @default(cuid()) @db.VarChar(30)
+  title       String     @db.VarChar(200)
+  slug        String     @unique @db.VarChar(191)
+  excerpt     String?    @db.VarChar(300)
+  coverId     String?    @db.VarChar(30)
+  cover       Media?     @relation("PostCover", fields: [coverId], references: [id], onDelete: SetNull)
+  /// Tiptap document, rendered through the whitelist renderer.
+  body        Json
+  readingMins Int        @default(1)
+  status      PostStatus @default(DRAFT)
+  publishedAt DateTime?
+  authorId    String?    @db.VarChar(30)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  categories PostCategoryOnPost[]
+  tags       PostTagOnPost[]
+  revisions  PostRevision[]
+  seo        SeoMeta?
+
+  @@index([status, publishedAt])
+  @@map("posts")
+}
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+model PostRevision {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  postId      String   @db.VarChar(30)
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  snapshot    Json
+  createdById String?  @db.VarChar(30)
+  createdAt   DateTime @default(now())
+
+  @@index([postId, createdAt])
+  @@map("post_revisions")
+}
+
+model PostCategory {
+  id          String  @id @default(cuid()) @db.VarChar(30)
+  name        String  @db.VarChar(80)
+  slug        String  @unique @db.VarChar(100)
+  description String? @db.VarChar(300)
+
+  posts PostCategoryOnPost[]
+  seo   SeoMeta?
+
+  @@map("post_categories")
+}
+
+model PostCategoryOnPost {
+  postId     String       @db.VarChar(30)
+  categoryId String       @db.VarChar(30)
+  post       Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category   PostCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+  @@map("post_category_links")
+}
+
+model PostTag {
+  id   String @id @default(cuid()) @db.VarChar(30)
+  name String @db.VarChar(60)
+  slug String @unique @db.VarChar(80)
+
+  posts PostTagOnPost[]
+
+  @@map("post_tags")
+}
+
+model PostTagOnPost {
+  postId String  @db.VarChar(30)
+  tagId  String  @db.VarChar(30)
+  post   Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    PostTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tag_links")
+}
+
+model Menu {
+  /// "header", "footer-services", "footer-quick", …
+  key   String     @unique @db.VarChar(40)
+  id    String     @id @default(cuid()) @db.VarChar(30)
+  name  String     @db.VarChar(80)
+  items MenuItem[]
+
+  @@map("menus")
+}
+
+model MenuItem {
+  id          String     @id @default(cuid()) @db.VarChar(30)
+  menuId      String     @db.VarChar(30)
+  menu        Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parentId    String?    @db.VarChar(30)
+  parent      MenuItem?  @relation("MenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children    MenuItem[] @relation("MenuTree")
+  label       String     @db.VarChar(80)
+  /// LinkValue, or { kind: "none" } for a parent that only opens a panel.
+  link        Json
+  description String?    @db.VarChar(140)
+  icon        String?    @db.VarChar(60)
+  sortOrder   Int
+  isVisible   Boolean    @default(true)
+
+  @@index([menuId, parentId, sortOrder])
+  @@map("menu_items")
+}
+
+// ───────────────────────────── Media ─────────────────────────────
+
+model Media {
+  id           String    @id @default(cuid()) @db.VarChar(30)
+  kind         MediaKind
+  /// The stored random name, not what the uploader called it.
+  fileName     String    @db.VarChar(191)
+  originalName String    @db.VarChar(191)
+  mime         String    @db.VarChar(80)
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  /// [{ w: 640, file: "…-640.webp", bytes }] — built in the browser (docs/11).
+  variants     Json?
+  blurDataUrl  String?   @db.Text
+  alt          String?   @db.VarChar(200)
+  caption      String?   @db.VarChar(300)
+  folder       String    @default("general") @db.VarChar(60)
+  /// sha256 — an identical upload reuses the existing row.
+  checksum     String    @db.Char(64)
+  uploadedById String?   @db.VarChar(30)
+  createdAt    DateTime  @default(now())
+
+  postCovers Post[] @relation("PostCover")
+
+  @@index([folder, createdAt])
+  @@index([checksum])
+  @@map("media")
+}
+
+enum MediaKind {
+  IMAGE
+  SVG
+  DOCUMENT
+}
+
+/// CVs, job-order attachments and generated PDFs. Never served statically.
+model PrivateFile {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  /// Relative to STORAGE_DIR/private.
+  path      String   @db.VarChar(255)
+  mime      String   @db.VarChar(80)
+  sizeBytes Int
+  checksum  String   @db.Char(64)
+  /// "candidate", "job_order".
+  ownerType String   @db.VarChar(40)
+  ownerId   String   @db.VarChar(30)
+  /// "cv", "attachment", "job_order_pdf".
+  purpose   String   @db.VarChar(40)
+  createdAt DateTime @default(now())
+
+  @@index([ownerType, ownerId])
+  @@map("private_files")
+}
+
+// ───────────────────────────── SEO ─────────────────────────────
+
+model SeoMeta {
+  id              String        @id @default(cuid()) @db.VarChar(30)
+  pageId          String?       @unique @db.VarChar(30)
+  page            Page?         @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  postId          String?       @unique @db.VarChar(30)
+  post            Post?         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  categoryId      String?       @unique @db.VarChar(30)
+  category        PostCategory? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  metaTitle       String?       @db.VarChar(70)
+  metaDescription String?       @db.VarChar(170)
+  focusKeyword    String?       @db.VarChar(80)
+  canonicalUrl    String?       @db.VarChar(255)
+  robotsIndex     Boolean       @default(true)
+  robotsFollow    Boolean       @default(true)
+  ogTitle         String?       @db.VarChar(95)
+  ogDescription   String?       @db.VarChar(200)
+  ogImageId       String?       @db.VarChar(30)
+  twitterCard     String        @default("summary_large_image") @db.VarChar(30)
+  /// "WebPage", "AboutPage", "ContactPage", "Service", "Article", …
+  schemaType      String?       @db.VarChar(40)
+  schemaExtra     Json?
+  updatedAt       DateTime      @updatedAt
+
+  @@map("seo_meta")
+}
+
+model Redirect {
+  id         String    @id @default(cuid()) @db.VarChar(30)
+  fromPath   String    @unique @db.VarChar(191)
+  toPath     String    @db.VarChar(255)
+  /// 301 | 302 | 307 | 308 | 410.
+  statusCode Int       @default(301)
+  isActive   Boolean   @default(true)
+  hits       Int       @default(0)
+  lastHitAt  DateTime?
+  note       String?   @db.VarChar(160)
+  createdAt  DateTime  @default(now())
+
+  @@map("redirects")
+}
+
+model NotFoundLog {
+  path       String   @id @db.VarChar(191)
+  hits       Int      @default(1)
+  referrer   String?  @db.VarChar(255)
+  lastSeenAt DateTime @default(now())
+  resolved   Boolean  @default(false)
+
+  @@index([hits])
+  @@map("not_found_logs")
+}
+
+// ───────────────────────────── Settings ─────────────────────────────
+
+model SiteSetting {
+  /// "general", "branding", "contact", "offices", "social", "header", "footer",
+  /// "popups", "seo", "integrations", "smtp", "forms", "security", "maintenance".
+  group       String   @id @db.VarChar(40)
+  /// zod-validated per group; secrets inside are stored encrypted.
+  data        Json
+  updatedById String?  @db.VarChar(30)
+  updatedAt   DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
 /// Single-row table. Every public cached loader is keyed by this number so that
 /// all Passenger worker processes see a publish within ~5 s (docs/01 section 4).
 model ContentVersion {
@@ -20,4 +472,181 @@ model ContentVersion {
   version Int @default(1)
 
   @@map("content_version")
+}
+
+// ───────────────────────────── Leads ─────────────────────────────
+
+/// Contact, consultation and the quick job-demand popup.
+model Inquiry {
+  id           String      @id @default(cuid()) @db.VarChar(30)
+  type         InquiryType
+  name         String      @db.VarChar(120)
+  email        String      @db.VarChar(191)
+  phone        String?     @db.VarChar(40)
+  company      String?     @db.VarChar(160)
+  subject      String?     @db.VarChar(200)
+  service      String?     @db.VarChar(80)
+  message      String      @db.Text
+  sourcePath   String?     @db.VarChar(191)
+  status       LeadStatus  @default(NEW)
+  assignedToId String?     @db.VarChar(30)
+  /// sha256(ip + salt). Raw IPs are never stored (docs/07 section 6).
+  ipHash       String?     @db.Char(64)
+  userAgent    String?     @db.VarChar(255)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([type, status, createdAt])
+  @@map("inquiries")
+}
+
+enum InquiryType {
+  CONTACT
+  CONSULTATION
+  QUICK_JOB_DEMAND
+}
+
+enum LeadStatus {
+  NEW
+  IN_PROGRESS
+  QUOTED
+  WON
+  LOST
+  SPAM
+  CLOSED
+}
+
+model JobOrder {
+  id              String     @id @default(cuid()) @db.VarChar(30)
+  /// e.g. JO-2026-000123.
+  referenceNo     String     @unique @db.VarChar(30)
+  clientReference String?    @db.VarChar(80)
+  companyName     String     @db.VarChar(160)
+  orderDate       DateTime   @db.Date
+  country         String     @db.VarChar(60)
+  city            String?    @db.VarChar(120)
+  contactPerson   String     @db.VarChar(120)
+  email           String     @db.VarChar(191)
+  phone           String     @db.VarChar(40)
+  /// Contract, hours, food, transport, accommodation, insurance, tickets, fee
+  /// terms, holidays, recruitment mode, visa details, notes.
+  conditions      Json
+  totalQuantity   Int
+  status          LeadStatus @default(NEW)
+  assignedToId    String?    @db.VarChar(30)
+  pdfFileId       String?    @db.VarChar(30)
+  ipHash          String?    @db.Char(64)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  items JobOrderItem[]
+
+  @@index([status, createdAt])
+  @@map("job_orders")
+}
+
+model JobOrderItem {
+  id               String   @id @default(cuid()) @db.VarChar(30)
+  jobOrderId       String   @db.VarChar(30)
+  jobOrder         JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+  category         String   @db.VarChar(60)
+  profession       String   @db.VarChar(120)
+  quantity         Int
+  salary           String   @db.VarChar(120)
+  ageRequirement   String?  @db.VarChar(60)
+  visaProfession   String?  @db.VarChar(120)
+  projectReference String?  @db.VarChar(120)
+  tradeTestCentre  String?  @db.VarChar(120)
+  experience       String?  @db.VarChar(60)
+  visaArrangement  String?  @db.VarChar(60)
+  deploymentPeriod String?  @db.VarChar(60)
+  description      String?  @db.Text
+  sortOrder        Int
+
+  @@index([jobOrderId])
+  @@map("job_order_items")
+}
+
+model CandidateApplication {
+  id           String          @id @default(cuid()) @db.VarChar(30)
+  fullName     String          @db.VarChar(120)
+  phone        String          @db.VarChar(40)
+  email        String          @db.VarChar(191)
+  position     String          @db.VarChar(80)
+  country      String?         @db.VarChar(60)
+  experience   String?         @db.VarChar(40)
+  message      String?         @db.Text
+  cvFileId     String          @db.VarChar(30)
+  status       CandidateStatus @default(NEW)
+  rating       Int?
+  assignedToId String?         @db.VarChar(30)
+  ipHash       String?         @db.Char(64)
+  /// "cv-form" | "cv-popup".
+  source       String          @default("cv-form") @db.VarChar(40)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([status, position, createdAt])
+  @@index([email])
+  @@map("candidate_applications")
+}
+
+enum CandidateStatus {
+  NEW
+  SCREENING
+  SHORTLISTED
+  INTERVIEW
+  SELECTED
+  DEPLOYED
+  REJECTED
+  ON_HOLD
+  SPAM
+}
+
+/// Notes and status history for all three lead types.
+model LeadActivity {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  /// "inquiry" | "job_order" | "candidate".
+  leadType  String   @db.VarChar(30)
+  leadId    String   @db.VarChar(30)
+  userId    String?  @db.VarChar(30)
+  /// "note", "status_change", "assigned", "email_sent".
+  action    String   @db.VarChar(40)
+  body      String?  @db.Text
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([leadType, leadId, createdAt])
+  @@map("lead_activities")
+}
+
+// ───────────────────────────── Email ─────────────────────────────
+
+model EmailLog {
+  id                String      @id @default(cuid()) @db.VarChar(30)
+  template          String      @db.VarChar(60)
+  toAddress         String      @db.VarChar(191)
+  subject           String      @db.VarChar(200)
+  status            EmailStatus @default(QUEUED)
+  attempts          Int         @default(0)
+  lastError         String?     @db.VarChar(500)
+  /// Template variables. No secrets, no attachment bytes.
+  payload           Json
+  /// PrivateFile ids.
+  attachmentFileIds Json?
+  relatedType       String?     @db.VarChar(30)
+  relatedId         String?     @db.VarChar(30)
+  nextAttemptAt     DateTime?
+  sentAt            DateTime?
+  createdAt         DateTime    @default(now())
+
+  @@index([status, nextAttemptAt])
+  @@map("email_logs")
+}
+
+enum EmailStatus {
+  QUEUED
+  SENT
+  FAILED
+  GAVE_UP
 }
