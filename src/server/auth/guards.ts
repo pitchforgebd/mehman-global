@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { readSession, type ActiveSession } from "@/server/auth/session";
 import { can } from "@/server/rbac/roles";
+import { ForbiddenError, UnauthorisedError } from "@/server/auth/errors";
 import type { Permission } from "@/server/auth/permissions";
 
 /**
@@ -66,25 +67,6 @@ export async function requireFullSession(next?: string): Promise<ActiveSession> 
   return session;
 }
 
-/** Thrown when a signed-in user lacks a permission. Caught by `createAction`. */
-export class ForbiddenError extends Error {
-  readonly permission: Permission;
-
-  constructor(permission: Permission) {
-    super(`Missing permission: ${permission}`);
-    this.name = "ForbiddenError";
-    this.permission = permission;
-  }
-}
-
-/** Thrown when there is no session at all. Caught by `createAction`. */
-export class UnauthorisedError extends Error {
-  constructor() {
-    super("Not signed in");
-    this.name = "UnauthorisedError";
-  }
-}
-
 /**
  * The user, if they hold the permission; otherwise it throws.
  *
@@ -105,3 +87,5 @@ export async function currentUserCan(permission: Permission): Promise<boolean> {
   const user = await getCurrentUser();
   return can(user, permission);
 }
+
+export { ForbiddenError, UnauthorisedError };
