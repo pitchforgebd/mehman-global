@@ -89,12 +89,13 @@ export interface ContentSource {
 
 ```ts
 // src/server/cache/version.ts
-let memo = { v: 0, at: 0 };
+let memo = { version: 0, at: 0 };
 export async function getContentVersion(): Promise<number> {
-  if (Date.now() - memo.at < 5_000) return memo.v; // 5 s memo per process
+  await connection(); // this value belongs to a request, not to a build (D-091)
+  if (Date.now() - memo.at < 5_000) return memo.version; // 5 s memo per process
   const row = await db.contentVersion.findUnique({ where: { id: 1 } });
-  memo = { v: row?.version ?? 0, at: Date.now() };
-  return memo.v;
+  memo = { version: row?.version ?? 0, at: Date.now() };
+  return memo.version;
 }
 
 // usage in a page
@@ -102,7 +103,9 @@ const v = await getContentVersion();
 const page = await content.getPageByPath(path, { version: v }); // "use cache" inside, key includes version
 ```
 
-Publishing anything = `contentVersion.version += 1` + `updateTag()`/`revalidateTag(tag, "max")` for the current process. All processes see the new version within ≤ 5 s. Cost: one primary-key read per process per 5 s.
+Publishing anything = `contentVersion.version += 1` + `updateTag()`/`revalidateTag(tag, "max")` for the current process. All processes see the new version within ≤ 5 s. Cost: one primary-key read per process per 5 s. **Verified by measurement in Phase 4:** a changed row is invisible until the version is bumped and appears five seconds after it.
+
+Because that read happens per request, the public layout sets `export const instant = false` — a route is `instant` by default under Cache Components and may touch nothing uncached. `connection()` above is what states that the read belongs to a request; without it the clock read is an unstable value and the build refuses it. Both halves, and the two cacheable alternatives that do not work, are in D-091.
 
 - Admin routes are fully dynamic (they read cookies) and never use `"use cache"` for user-specific data.
 - Draft preview uses Next `draftMode()` → loaders bypass cache and read draft sections.

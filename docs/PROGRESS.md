@@ -10,7 +10,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 3 — Public pages (frontend complete) | 🟦 In review | 2026-11-25 | 2026-11-26 | |
 | 3.5 — Design pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
 | 3.6 — Reference pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
-| 4 — Database, data layer & seed | ⬜ | | | |
+| 4 — Database, data layer & seed | 🟦 In review (redirects + 404 log moved to Phase 9 — D-095) | 2026-11-29 | 2026-11-30 | |
 | 5 — Auth, RBAC & security core | ⬜ | | | |
 | 6 — Admin shell, dashboard, users & media | ⬜ | | | |
 | 7 — CMS: pages, sections, menus, blog | ⬜ | | | |
@@ -441,5 +441,47 @@ Five new e2e cases, each written to fail against the code before it changed: the
 That last one is worth keeping: Chrome reports a Tailwind v4 translucent colour as `oklab(0.99 -0.0003 0.0012 / 0.75)`, and reading those channels as 0-255 made the whole footer look like it failed at 1.72:1. The test paints the backdrop and the text onto a 1×1 canvas and reads the pixel back, so the browser does the colour maths instead of this repo keeping a second, worse colour engine.
 
 **Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and now also the company-profile PDF the footer's document card is waiting on.
+
+---
+
+## Phase 4 — Database, data layer and seed · done 2026-11-30
+
+**Nothing new on screen, which is the point.** The site reads from MySQL instead of TypeScript files, and the proof is that the Phase 3 e2e suite passes against the database unchanged.
+
+**What exists now**
+
+- `prisma/schema.prisma` — 31 tables from docs/05 section 2, all of them, not only the ones this phase uses: users, roles, sessions and auth tokens; pages, sections and revisions; posts, categories and tags; menus; media and private files; SEO meta, redirects and the 404 log; settings; leads and the email log. Two migrations, both applied and both run against an empty database.
+- `prisma/seed.ts` — the fixtures become rows. Idempotent: run twice, the counts are identical (pages 18, sections 111, revisions 18, menu items 32, posts 4, media 4, SEO 22, roles 6). Every section is parsed through the same zod schema the editor will use, so a drifted fixture fails the seed instead of reaching the database. Links stored as fixture ids are remapped to real ids and the seed throws if one survives.
+- **No Super Admin.** Creating a user needs password hashing, which is Phase 5. A row with no usable password is a row someone would later wonder about.
+- `src/content/sources/database.ts` — the ten contract methods as cached loaders, `"use cache"` + `cacheTag()` + `cacheLife("max")`, keyed by the content version. Not one page changed: the contract was built for this in Phase 1.
+- `src/server/storage/` + `src/app/api/media/[...path]/route.server.ts` — files under `STORAGE_DIR`, served with a year-long immutable cache, `ETag`, `304` on both validators, an extension whitelist and a CSP sandbox on SVGs.
+
+**Six bugs this phase found, and what found each**
+
+| Found by | What |
+|---|---|
+| The build | `Date.now()` in the version memo — Cache Components refuses a clock read during a prerender. Fixed by stating the read belongs to a request (D-091). |
+| The build | A new Prisma client, with its own pool of 5, on **every property access** — the dev-only memo guard meant the production build leaked a pool per query across seven workers (D-090). |
+| The build | A warning that `resolve(process.cwd(), dir)` traces **the whole project** into the standalone output. Easy to scroll past; would have multiplied the deploy bundle. |
+| The e2e suite | Every unknown URL answered **200**. `src/app/_404/` was never a route at all — an underscore prefix makes a folder private — so the proxy's rewrite fell through to the catch-all, which had been quietly getting away with it on fixtures (D-092). |
+| Reading the proxy while fixing that | `/.env`, `/db-backup.sql` and `/.git/config` all answered 200, because any path with a dot in it was treated as a file in `public/`. Nothing leaked; a scanner was told every name it guessed exists. |
+| The fixture-versus-database comparison | Three things the fixtures rendered and the database did not: post covers, the per-post byline, and the editorial order of the blog filter chips (D-094). None of them had a test. |
+
+**Measured**
+
+- **A changed row is invisible until the version is bumped, and appears 5 s after it.** Baseline, then a `JSON_SET` on a settings row: unchanged after 1 s and after 8 s; version bumped; the new value on screen 5 s later. That is D-005's window, measured rather than assumed.
+- **Eight pages rendered from the database are identical to the same eight from fixtures** — home, about, overseas recruitment, contact, gallery, blog index, a post and a category — compared on visible text after the three defects above were fixed. Zero differing lines.
+- `/api/media/[...path]`: 200 with `image/jpeg` and `public, max-age=31536000, immutable`, 304 on `If-None-Match`, 404 for a missing file, a traversal attempt and a non-whitelisted extension.
+- The static zip still builds with `DB_HOST` and friends unset: **262 files, 4.8 MB, verified**. That is the check that the lazy client and the export aliases actually work, not an afterthought for Phase 11.
+
+**Verification:** `pnpm verify` green. **285 unit tests** (+23 for the storage service, all of them attempts to get out of the media folder) and **264 e2e** on chromium and mobile-webkit, passing on `CONTENT_SOURCE=database` *and* on `fixtures`, 2 skipped as before. `prisma migrate deploy` + `pnpm db:seed` clean against an empty database, twice.
+
+Four e2e cases are new, two of them written to fail first: an unknown path answers 404 on the **first** request, with no warm-up; and a guessed filename answers 404 rather than 200, while the files that are real still answer 200.
+
+**Not delivered: redirects and the 404 log.** The plan put both in the catch-all. Neither can live there — the proxy answers unknown paths before any route runs, and a route cannot set a 404 status at all, which is why `/_404` exists. The tables are in the schema; the lookup is Phase 9, with the redirect manager and the 404 monitor it belongs to. Phase 7 must still record the old path when a slug changes, so there is something to serve when the mechanism lands. Reasoning and the two candidate mechanisms: D-095.
+
+**Also carried forward:** public pages are now rendered per request from cached data rather than served as prerendered HTML (D-091). Correct, and measured, but it puts a React render on every request. Caching the rendered body as well, keyed by path and version, is a Phase 11 performance item.
+
+**Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and the company-profile PDF the footer's document card is waiting on.
 
 <!-- Copy the block above for each phase as it starts -->
