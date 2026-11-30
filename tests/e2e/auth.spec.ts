@@ -330,3 +330,78 @@ test.describe("changing your own password", () => {
     expect(await sessionCountFor(users.super)).toBe(1);
   });
 });
+
+test.describe("two-factor authentication", () => {
+  /**
+   * Codes are generated here with the same library the server verifies with.
+   * There is no way around that: a TOTP code is a function of the secret and
+   * the clock, so a test either computes one or hard-codes a frozen time.
+   */
+  async function codeFor(secret: string): Promise<string> {
+    const { generate, NobleCryptoPlugin, ScureBase32Plugin } = await import("otplib");
+    return generate({
+      secret,
+      crypto: new NobleCryptoPlugin(),
+      base32: new ScureBase32Plugin(),
+      period: 30,
+    });
+  }
+
+  test("set up, sign in with a code, then with a recovery code that works once", async ({
+    page,
+  }) => {
+    await signIn(page, users.super);
+    await expect(page).toHaveURL(/\/admin$/);
+
+    // ── set it up ─────────────────────────────────────────────────────────
+    await page.goto("/admin/profile/2fa");
+    const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
+    expect(secret).toMatch(/^[A-Z2-7]{32}$/);
+    await expect(page.getByRole("img", { name: /QR code/i })).toBeVisible();
+
+    await page.getByLabel(/^Six-digit code/).fill(await codeFor(secret));
+    await page.getByRole("button", { name: /Turn on two-factor/ }).click();
+
+    await expect(notice(page)).toContainText("recovery codes");
+    const recoveryCodes = await page.locator("ul li.font-mono").allInnerTexts();
+    expect(recoveryCodes).toHaveLength(10);
+    expect(recoveryCodes[0]).toMatch(/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/);
+
+    // ── a wrong code is refused ───────────────────────────────────────────
+    await page.context().clearCookies();
+    await signIn(page, users.super);
+    await expect(page).toHaveURL(/\/admin\/login\/2fa/);
+
+    await page.getByLabel(/^Authentication code/).fill("000000");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(notice(page)).toContainText("not right");
+
+    // ── the real code gets in ─────────────────────────────────────────────
+    await page.getByLabel(/^Authentication code/).fill(await codeFor(secret));
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+
+    // ── a recovery code gets in, once ─────────────────────────────────────
+    const spare = recoveryCodes[0] as string;
+    await page.context().clearCookies();
+    await signIn(page, users.super);
+    await expect(page).toHaveURL(/\/admin\/login\/2fa/);
+    await page.getByLabel(/^Authentication code/).fill(spare);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.context().clearCookies();
+    await signIn(page, users.super);
+    await page.getByLabel(/^Authentication code/).fill(spare);
+    await page.getByRole("button", { name: "Continue" }).click();
+    // Single use. The hash was removed from the row when it was spent.
+    await expect(notice(page)).toContainText("not right");
+  });
+
+  test("the code step is skipped when the account has no second factor", async ({ page }) => {
+    // The default (D-096): nothing is enforced, so a sign-in is one step.
+    await signIn(page, users.viewer);
+
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+});

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { readSession, type ActiveSession } from "@/server/auth/session";
 import { can } from "@/server/rbac/roles";
+import { twoFactorRequiredFor } from "@/server/settings/security";
 import { ForbiddenError, UnauthorisedError } from "@/server/auth/errors";
 import type { Permission } from "@/server/auth/permissions";
 
@@ -64,6 +65,14 @@ export async function requireFullSession(next?: string): Promise<ActiveSession> 
     redirect(target);
   }
   if (session.user.totpEnabled && !session.twoFactorOk) redirect("/admin/login/2fa");
+
+  // A role that requires a second factor, on an account that has not set one
+  // up: the way through is the setup page, not the code prompt. Without this
+  // the setting could be turned on and nobody in that role could get in.
+  if (!session.user.totpEnabled && (await twoFactorRequiredFor(session.user.role.name))) {
+    redirect("/admin/profile/2fa");
+  }
+
   return session;
 }
 
@@ -78,6 +87,11 @@ export async function requirePermission(permission: Permission): Promise<ActiveS
   const session = await getSession();
   if (!session) throw new UnauthorisedError();
   if (session.user.totpEnabled && !session.twoFactorOk) throw new UnauthorisedError();
+  // Same rule as `requireFullSession`, so an action cannot be reached by a
+  // session that a page would have turned away.
+  if (!session.user.totpEnabled && (await twoFactorRequiredFor(session.user.role.name))) {
+    throw new UnauthorisedError();
+  }
   if (!can(session.user, permission)) throw new ForbiddenError(permission);
   return session.user;
 }

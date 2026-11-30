@@ -8,7 +8,12 @@ import { fail, ok, type Result } from "@/lib/result";
 import { safeNextPath } from "@/lib/url";
 import { db } from "@/server/db";
 import { clearFailures, lockStateOf, registerFailure } from "@/server/auth/lockout";
-import { createSession, destroySession, revokeSessions } from "@/server/auth/session";
+import {
+  createSession,
+  destroySession,
+  markTwoFactorOk,
+  revokeSessions,
+} from "@/server/auth/session";
 import { getSession } from "@/server/auth/guards";
 import {
   hashPassword,
@@ -24,6 +29,14 @@ import {
   issueToken,
   peekToken,
 } from "@/server/auth/tokens";
+import {
+  consumeRecoveryCode,
+  disableTotp,
+  enableTotp,
+  newRecoveryCodes,
+  totpSecretFor,
+  verifyTotp,
+} from "@/server/auth/totp";
 import { inviteEmail, passwordResetEmail } from "@/server/mail/templates";
 import { sendMail } from "@/server/mail/transport";
 import { consume, forget } from "@/server/security/rate-limit";
@@ -520,4 +533,132 @@ export async function changePasswordFormAction(
 
   if (!result.ok) return stateFrom(result);
   redirect(text(form, "redirectTo") || "/admin");
+}
+
+/* ── the second factor ──────────────────────────────────────────────────── */
+
+const twoFactorSchema = z.strictObject({
+  code: z.string().trim().min(6).max(20),
+});
+
+/**
+ * Complete the second step of a sign-in.
+ *
+ * The session already exists — it is what remembers who is being asked — and
+ * `twoFactorOk` is what the guards check. Rate-limited on the same per-IP
+ * window as the password step, because a six-digit code is guessable in a
+ * million tries and this is the only thing standing between an attacker who has
+ * the password and the dashboard.
+ */
+export async function verifySecondFactor(input: unknown): Promise<Result<{ redirectTo: string }>> {
+  const session = await getSession();
+  if (!session) return fail("Your session has ended. Sign in again.");
+  if (session.twoFactorOk) return ok({ redirectTo: "/admin" });
+
+  const parsed = twoFactorSchema.safeParse(input);
+  if (!parsed.success) return fail("Enter the six-digit code from your authenticator.");
+
+  const ip = (await clientIp()) ?? "unknown";
+  const limit = await consume("login:ip", ip, { isIp: true });
+  if (!limit.allowed) {
+    await recordAudit({ actorId: session.user.id, action: "auth.2fa_rate_limited" });
+    return fail(
+      `Too many attempts from this network. Try again in ${Math.ceil(limit.retryAfter / 60)} minutes.`,
+    );
+  }
+
+  const code = parsed.data.code;
+  const secret = await totpSecretFor(session.user.id);
+
+  // A six-digit string is a TOTP code; anything else is tried as a recovery
+  // code. Both end in the same message, so neither says which it was.
+  const accepted = /^\d{6}$/.test(code.replace(/\s+/g, ""))
+    ? secret !== null && (await verifyTotp(secret, code))
+    : await consumeRecoveryCode(session.user.id, code);
+
+  if (!accepted) {
+    const state = await registerFailure(session.user.id);
+    await recordAudit({ actorId: session.user.id, action: "auth.2fa_failed" });
+    if (state.locked) {
+      await destroySession();
+      return fail("Too many failed attempts. This account is locked for 15 minutes.");
+    }
+    return fail("That code is not right. Check your authenticator and try again.");
+  }
+
+  await markTwoFactorOk(session.id);
+  await clearFailures(session.user.id);
+  await recordAudit({ actorId: session.user.id, action: "auth.2fa_passed" });
+
+  const mustChange = session.user.passwordChangedAt.getTime() === session.user.createdAt.getTime();
+  return ok({ redirectTo: mustChange ? "/admin/password" : "/admin" });
+}
+
+export async function twoFactorFormAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const result = await verifySecondFactor({ code: text(form, "code") });
+  if (!result.ok) return stateFrom(result);
+  redirect(result.data.redirectTo);
+}
+
+/* ── setting up the second factor ───────────────────────────────────────── */
+
+const enableSchema = z.strictObject({
+  secret: z.string().min(16).max(128),
+  code: z.string().trim().min(6).max(10),
+});
+
+/**
+ * Turn 2FA on for your own account.
+ *
+ * The code is checked against the secret **before** it is stored, so an account
+ * cannot end up with a second factor nobody can produce — which would lock the
+ * owner out with no way back except a database edit.
+ *
+ * The recovery codes are returned once, in the clear, and stored hashed.
+ */
+export async function enableOwnTotp(input: unknown): Promise<Result<{ recoveryCodes: string[] }>> {
+  const session = await getSession();
+  if (!session) return fail("Your session has ended. Sign in again.");
+
+  const parsed = enableSchema.safeParse(input);
+  if (!parsed.success) return fail("Enter the six-digit code from your authenticator.");
+
+  if (!(await verifyTotp(parsed.data.secret, parsed.data.code))) {
+    const message = "That code is not right. Check the clock on your phone and try again.";
+    return fail(message, { code: [message] });
+  }
+
+  const { codes, hashes } = await newRecoveryCodes();
+  await enableTotp(session.user.id, parsed.data.secret, hashes);
+  await markTwoFactorOk(session.id);
+  await recordAudit({ actorId: session.user.id, action: "auth.2fa_enabled" });
+
+  return ok({ recoveryCodes: codes });
+}
+
+const disableSchema = z.strictObject({ password: z.string().min(1).max(128) });
+
+/** Turn it off, which needs the password — a borrowed session must not. */
+export async function disableOwnTotp(input: unknown): Promise<Result<null>> {
+  const session = await getSession();
+  if (!session) return fail("Your session has ended. Sign in again.");
+
+  const parsed = disableSchema.safeParse(input);
+  if (!parsed.success) return fail("Enter your password.");
+
+  const row = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { passwordHash: true },
+  });
+  if (!row || !(await verifyPassword(parsed.data.password, row.passwordHash))) {
+    const message = "That is not your password.";
+    return fail(message, { password: [message] });
+  }
+
+  await disableTotp(session.user.id);
+  await recordAudit({ actorId: session.user.id, action: "auth.2fa_disabled" });
+  return ok(null);
 }
