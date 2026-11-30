@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import { db } from "@/server/db";
 import { env } from "@/env";
@@ -84,14 +85,17 @@ export async function createSession(
   const token = randomToken();
   const expiresAt = new Date(Date.now() + limits.absoluteMs);
 
+  const userAgent = options.userAgent?.slice(0, 255) ?? null;
+  const ipHash = options.ipHash ?? null;
+
   await db.session.create({
     data: {
       tokenHash: sha256Hex(token),
       userId,
       expiresAt,
-      ipHash: options.ipHash ?? null,
+      ipHash,
       // The column is VarChar(255); a crafted client can send far more.
-      userAgent: options.userAgent?.slice(0, 255) ?? null,
+      userAgent,
     },
   });
 
@@ -115,6 +119,19 @@ export async function createSession(
  * to ignore — and a stolen token is presented without a browser at all.
  */
 export async function readSession(): Promise<ActiveSession | null> {
+  // This value belongs to a request, and the driver has to be told as much.
+  // `cookies()` below already makes the route dynamic, but the MariaDB pool
+  // calls `Date.now()` in its own connection-health check, and Cache
+  // Components rejects a clock read in anything it is still prerendering:
+  //
+  //   Route "/admin": Next.js encountered the unstable value `Date.now()`
+  //     at _validateConnectionHealth (mariadb/lib/pool.js)
+  //
+  // Found by the end-to-end suite, not by the build. `connection()` is the
+  // documented way to say "from here on this is request time", the same fix as
+  // D-091 and for the same reason.
+  await connection();
+
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;

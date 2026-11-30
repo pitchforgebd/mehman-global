@@ -20,5 +20,13 @@ allowBuilds:
 # any build OS to the Linux host, which docs/13 section 3 requires. See D-018.
 nodeLinker: hoisted
 
+# Exact versions, no caret ranges — CLAUDE.md, and D-009/D-010 for why prisma
+# and typescript in particular must not drift.
+#
+# `.npmrc` already says `save-exact=true` and pnpm 12 ignores it there: adding
+# nodemailer wrote `^10.6.1` into package.json despite it. Same move pnpm made
+# with nodeLinker above, so the setting is repeated here where it is read.
+saveExact: true
+
 # Build scripts are opt-in (pnpm >= 10). Everything listed here is a
 # devDependency only and never ships in .next/standalone — see docs/02 section 6.

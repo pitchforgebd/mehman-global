@@ -25,7 +25,7 @@
  */
 import "dotenv/config";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
 
@@ -33,6 +33,8 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { PERMISSIONS, DEFAULT_ROLES } from "../src/server/auth/permissions.js";
+import { hashPassword } from "../src/server/auth/scrypt.js";
+import { passwordProblem } from "../src/lib/password-policy.js";
 import { menus } from "../src/content/fixtures/menus.js";
 import { pages } from "../src/content/fixtures/pages/index.js";
 import { categories, posts } from "../src/content/fixtures/posts.js";
@@ -446,6 +448,65 @@ async function seedSettings(): Promise<void> {
   console.log(`  settings: ${Object.keys(groups).length} groups`);
 }
 
+/**
+ * The first Super Admin — docs/13 line 74.
+ *
+ * Created only when there is no user at all, and the generated password is
+ * printed once. Nothing writes it to a file: a password in a file is a password
+ * in the next backup, and this one is on a terminal for the thirty seconds it
+ * takes to sign in and replace it.
+ *
+ * The forced replacement is `passwordChangedAt === createdAt`, which both
+ * columns already say — so there is no extra column and no second migration
+ * (see `src/app/(admin)/admin/password/page.tsx`).
+ *
+ * Idempotent in the way that matters: a second run finds a user and does
+ * nothing. It must never reset an existing password, which would turn
+ * "redeploy" into "lock the owner out of their own site".
+ */
+async function seedSuperAdmin(): Promise<void> {
+  const existing = await db.user.count();
+  if (existing > 0) {
+    console.log(`  users: ${existing} (left alone)`);
+    return;
+  }
+
+  const role = await db.role.findUnique({ where: { name: "Super Admin" } });
+  if (!role) throw new Error("The Super Admin role is missing: seedRoles must run first.");
+
+  const email = (process.env.ADMIN_EMAIL ?? "admin@mehmanglobal.com").toLowerCase();
+  // 24 random bytes, base64url: 32 characters, no ambiguity about what to type.
+  const password = randomBytes(24).toString("base64url");
+
+  const problem = passwordProblem(password, email);
+  if (problem) throw new Error(`The generated password does not pass the policy: ${problem}`);
+
+  const now = new Date();
+  await db.user.create({
+    data: {
+      email,
+      name: "Site administrator",
+      passwordHash: await hashPassword(password),
+      roleId: role.id,
+      status: "ACTIVE",
+      // Equal on purpose: this is what the first sign-in reads to force a
+      // change. `@default(now())` would make them differ by milliseconds.
+      createdAt: now,
+      passwordChangedAt: now,
+    },
+  });
+
+  console.log("");
+  console.log("  ┌─ first Super Admin ────────────────────────────────────────");
+  console.log(`  │  email:    ${email}`);
+  console.log(`  │  password: ${password}`);
+  console.log("  │");
+  console.log("  │  Shown once. You will be asked to replace it at first sign-in.");
+  console.log("  │  Set ADMIN_EMAIL before seeding to use another address.");
+  console.log("  └────────────────────────────────────────────────────────────");
+  console.log("");
+}
+
 async function main(): Promise<void> {
   console.log("Seeding from the Phase 1–3 fixtures\n");
 
@@ -461,6 +522,7 @@ async function main(): Promise<void> {
   await seedSectionsAndRevisions(ids);
   await seedMenus(ids);
   await seedSettings();
+  await seedSuperAdmin();
 
   // Bumped last: every public read is keyed by it, so it changes only once
   // everything it would serve is already in place (docs/01 section 4).

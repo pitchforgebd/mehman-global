@@ -16,6 +16,13 @@ const baseURL = `http://127.0.0.1:${PORT}`;
  */
 export default defineConfig({
   testDir: "./tests/e2e",
+
+  /* Phase 5's auth specs need accounts with known passwords, and known
+     lockout and session state. One setup, once, so a lockout test that leaves
+     an account locked does not change what the next run starts from. It needs
+     MySQL, which `pnpm test:e2e` did not before this phase (see
+     tests/e2e/helpers/db.ts). */
+  globalSetup: "./tests/e2e/helpers/global-setup.ts",
   // Screenshot capture is opt-in: it writes into docs/screenshots and would
   // otherwise churn those files on every run. Enable it deliberately with:
   //   CAPTURE_SHOTS=1 pnpm exec playwright test --project=chromium shots
@@ -24,6 +31,17 @@ export default defineConfig({
   // Lazy form chunks hydrate slowly on WebKit when every worker is busy; five
   // seconds was a race there and nowhere else.
   expect: { timeout: 10_000 },
+
+  /* 45 s a test, up from Playwright's 30.
+     Several specs deliberately wait — 1.5 s to prove a slideshow does *not*
+     advance under reduced motion, then a settle loop per control press — and on
+     the emulated mobile WebKit with every worker busy that crept past 30 s.
+     Phase 5 added thirty browser tests and a database write before each of
+     them, which was enough to tip it: two full runs each had 293 passing and
+     one timing out, a different one each time.
+     Not a mask for a hang: every assertion still gives up after 10 s, so a page
+     that never loads fails as fast as it did. */
+  timeout: 45_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // exactOptionalPropertyTypes: omit the key rather than pass undefined.
