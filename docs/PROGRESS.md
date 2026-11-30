@@ -11,7 +11,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 3.5 — Design pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
 | 3.6 — Reference pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
 | 4 — Database, data layer & seed | 🟦 In review (redirects + 404 log moved to Phase 9 — D-095) | 2026-11-29 | 2026-11-30 | |
-| 5 — Auth, RBAC & security core | ⬜ | | | |
+| 5 — Auth, RBAC & security core | 🟦 In review (2FA off by default — D-096) | 2026-11-30 | 2026-12-01 | |
 | 6 — Admin shell, dashboard, users & media | ⬜ | | | |
 | 7 — CMS: pages, sections, menus, blog | ⬜ | | | |
 | 8 — Forms backend, leads & email | ⬜ | | | |
@@ -483,5 +483,66 @@ Four e2e cases are new, two of them written to fail first: an unknown path answe
 **Also carried forward:** public pages are now rendered per request from cached data rather than served as prerendered HTML (D-091). Correct, and measured, but it puts a React render on every request. Caching the rendered body as well, keyed by path and version, is a Phase 11 performance item.
 
 **Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and the company-profile PDF the footer's document card is waiting on.
+
+---
+
+## Phase 5 — Authentication, RBAC & security core · done 2026-12-01
+
+**One screen to show and the whole admin standing on it.** A sign-in that works, and underneath it the shape every mutation in Phases 6 to 9 will take: `requireUser` → `requirePermission` → zod → service → audit, enforced once in `createAction()` instead of remembered forty times.
+
+**What exists now**
+
+| | |
+|---|---|
+| scrypt at N=32768 r=8 p=3, parameters stored with the hash, upgrade-on-login | `src/server/auth/scrypt.ts` |
+| AES-256-GCM for secrets at rest, versioned `v1:iv:tag:ct` | `src/server/security/crypto.ts` |
+| Fixed-window rate limiting in MySQL, one atomic statement | `src/server/security/rate-limit.ts` |
+| Account lockout: 5 failures → 15 min, doubling to a 24 h ceiling | `src/server/auth/lockout.ts` |
+| Sessions: opaque token, only its sha256 stored, idle + absolute timeouts | `src/server/auth/session.ts` |
+| `getSession` / `requireUser` / `requireFullSession` / `requirePermission` / `can` | `src/server/auth/guards.ts` |
+| The three escalation rules | `src/server/rbac/roles.ts` |
+| One audit writer, redacting by field name | `src/server/services/audit.ts` |
+| `createAction()` and `Result<T>` | `src/server/actions/create-action.ts`, `src/lib/result.ts` |
+| TOTP, ten recovery codes, enforcement switch (off) | `src/server/auth/totp.ts`, `src/server/settings/security.ts` |
+| Reset and invite tokens, single use, 30 min / 72 h | `src/server/auth/tokens.ts` |
+| nodemailer over settings-held SMTP, falling back to stderr | `src/server/mail/` |
+| Login, logout, forgot, reset, accept-invite, forced first change, 2FA | `src/app/(admin)/` |
+| Admin redirect + two CSP profiles | `src/proxy.ts` |
+
+**Seven bugs this phase found, and what found each**
+
+| Found by | What |
+|---|---|
+| A test written first | **`safeNextPath` was letting three open redirects through**, and the login page was about to depend on it: `/\evil.example`, `/\/evil.example` and `/..//evil.example` all begin with one slash and all land on another origin. The check is the URL parser's now, not a list of spellings. |
+| The e2e suite | **A nested anchor.** The auth sheet wrapped `Logo` — itself a link — in another one. Invalid HTML, so the parser hoists the inner anchor out, the DOM stops matching React's, hydration dies with #418, and the submit button does nothing at all. |
+| The e2e suite, on the iPhone profile | **Input lost to hydration.** The forms read their values in a submit handler, and the server received an *empty email* every run: hydration landed between the two fills. They are real form actions now, so the browser owns the values — and the screens work with no JavaScript. |
+| The e2e suite | **A reset link spent before it was used.** One password that failed the policy burnt the token and cost another email. It is peeked at first and spent only once there is a password to set. |
+| The e2e suite | Fourteen mobile-webkit failures and zero on chromium, from `upgrade-insecure-requests`: WebKit applies it on `127.0.0.1`, Chromium exempts the loopback, so every script was upgraded to a port nothing listened on. The symptom was a dialog that would not open. |
+| A POST counter added to a test | **Four session rows from one request** — which turned out to be two Playwright projects signing in as the same account at the same time, not a double submit. Each project has its own accounts now. |
+| Reading the output of `pnpm add` | `nodemailer` was pinned as `^10.6.1` despite `.npmrc` saying `save-exact=true`: pnpm 12 reads that from `pnpm-workspace.yaml`, the same move it made with `nodeLinker`. |
+
+**Measured**
+
+- **Constant-time failure, verified:** an unknown address and a known one with the wrong password answer in **885 ms and 893 ms** — 8 ms apart, under 1%.
+  Two earlier attempts at this measurement were themselves wrong and both were redone. The first compared a cold process against a warm one (2,038 ms against 922) because the dummy hash was built lazily; it is a constant now, so the first attempt in a process costs exactly what the rest do. The second compared a *locked* account against an unlocked one, where the lock short-circuits before any hashing happens.
+- **Admin routes answer a redirect with no cookie**, asked for directly rather than clicked to: `/admin` and `/admin/password` → `/admin/login?next=…`, with the off-site `?next=` dropped.
+- **The session cookie is HttpOnly, `Path=/`, `SameSite=lax`**, and the database holds `sha256(token)` and not the token — checked against the raw column, not through Prisma.
+- The static zip still builds with no database: **262 files, 4.8 MB, verified**, and no `/admin` path in it.
+
+**Verification:** `pnpm verify` green, prettier clean. **349 unit tests** (+64: crypto, hashing, scrypt, the policy, window arithmetic, lock doubling, RBAC escalation, `createAction`) and **298 e2e on the database / 316 on fixtures**, two projects, 2 skipped as before.
+
+Of the `createAction` tests, every access and validation case asserts **that the handler did not run** — not merely that the caller got an error. An action that rejects the response after writing the row has already written the row.
+
+`playwright.config.ts` raised the per-test timeout from 30 s to 45 s. Several specs deliberately wait — 1.5 s to prove a slideshow does *not* advance, then a settle loop per control press — and the thirty new browser tests plus a database write before each were enough to tip the slowest of them over on emulated mobile WebKit. Two full runs before the change each had 293 passing and one timing out, a different one each time. Every assertion still gives up after 10 s, so a page that never loads fails as fast as it did.
+
+**Not delivered, and why**
+
+- **A forbidden action called directly has no e2e test.** Phase 5 has no permission-gated action to call — the auth actions are deliberately outside `createAction`, since they are what you call when nobody knows who you are. The four unit tests covering unauthorised / forbidden / invalid / thrown each prove the handler did not run, and the end-to-end version belongs in Phase 6 with the first real action.
+- **The external header scan** docs/14 asks for needs a public URL and there is not one yet. It stays Phase 11's acceptance rather than being ticked off here.
+- Reset and invite emails print to stderr until Phase 9 adds the SMTP screen — the owner's decision. The link works; it has to be copied out of the log.
+
+**Decisions:** D-096 (2FA off by default) · D-097 (two CSP profiles, and `upgrade-insecure-requests` only over https) · D-098 (the cookie name follows the scheme) · D-099 (the suite needs MySQL; the rate limiter's counting is covered end to end, not by a unit test) · D-100 (three modules without the `server-only` guard, each named).
+
+**Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and the company-profile PDF the footer's document card is waiting on. New: the email address the first admin account should use (`ADMIN_EMAIL` before seeding; it is `admin@mehmanglobal.com` otherwise) and SMTP details when Phase 9 arrives.
 
 <!-- Copy the block above for each phase as it starts -->

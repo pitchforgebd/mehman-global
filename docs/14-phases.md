@@ -145,19 +145,21 @@ Acceptance
 
 Tasks
 
-- [ ] Password hashing (scrypt), sessions (`__Host-sid`), login/logout, idle/absolute timeouts.
-- [ ] Rate limiting service + lockout.
-- [ ] TOTP 2FA setup/verify + recovery codes; enforcement per role.
-- [ ] Password reset + invites (requires mailer core: nodemailer transport reading SMTP settings; dev uses a local catcher like Mailpit/console transport).
-- [ ] RBAC: permission list, default roles seeded, `requireUser/requirePermission/can`, `createAction()` wrapper with audit logging.
-- [ ] Encryption util (AES-256-GCM) for settings secrets.
-- [ ] `proxy.ts`: admin optimistic redirect, admin nonce CSP, public CSP, headers per `07 §8`.
-- [ ] Unit tests: hashing, token hashing, rate limiter, permission checks, `createAction` (unauthorised/forbidden/invalid input paths). E2E: login, 2FA, lockout, reset.
+- [x] Password hashing (scrypt), sessions (`__Host-sid` over https, `sid` otherwise — D-098), login/logout, idle/absolute timeouts.
+- [x] Rate limiting service + lockout.
+- [x] TOTP 2FA setup/verify + recovery codes; enforcement per role — **built, enforced for nobody by default** (D-096).
+- [x] Password reset + invites. Mailer core reads SMTP from settings and prints the message to stderr until Phase 9 sets them, which is the owner's decision rather than a dev catcher.
+- [x] RBAC: permission list, default roles seeded, `requireUser/requirePermission/can`, `createAction()` wrapper with audit logging.
+- [x] Encryption util (AES-256-GCM) for settings secrets.
+- [x] `proxy.ts`: admin optimistic redirect, admin nonce CSP, public CSP, headers per `07 §8` — `upgrade-insecure-requests` only over https (D-097).
+- [x] Unit tests: hashing, token hashing, rate limiter arithmetic, permission checks, `createAction` (unauthorised/forbidden/invalid/thrown, each asserting the handler did not run). E2E: login, 2FA, lockout, reset, invite, headers.
 
 Acceptance
 
 - Security tests green; admin routes unreachable without session; forbidden actions return 403-equivalent results even when called directly.
+  - Met, with one part deferred: there is no permission-gated action in Phase 5 to call directly, since the auth actions are deliberately outside `createAction`. The unit tests prove the handler does not run on the unauthorised, forbidden, invalid and thrown paths; the end-to-end version lands in Phase 6 with the first real action.
 - Headers verified with an external scanner (securityheaders-style check) on staging: A or better.
+  - **Deferred to Phase 11.** There is no public staging URL yet. Every directive is asserted as a string in `tests/e2e/security-headers.spec.ts` in the meantime.
 
 ---
 
