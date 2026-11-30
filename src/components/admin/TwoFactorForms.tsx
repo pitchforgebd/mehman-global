@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { disableOwnTotp, enableOwnTotp, twoFactorFormAction, type FormState } from "@/actions/auth";
 import { AuthNotice } from "@/components/admin/AuthSheet";
@@ -78,6 +79,7 @@ export function TotpSetupForm({
   qrDataUrl: string;
   enabled: boolean;
 }) {
+  const router = useRouter();
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,13 @@ export function TotpSetupForm({
           void disableOwnTotp({ password }).then((result) => {
             setBusy(false);
             if (!result.ok) setError(result.error);
-            else window.location.assign("/admin");
+            // A client navigation is right here: turning the second factor off
+            // does not change the session cookie, so there is nothing a fresh
+            // document would pick up that `refresh()` does not.
+            else {
+              router.push("/admin");
+              router.refresh();
+            }
           });
         }}
       >
