@@ -8,6 +8,21 @@ import { logout } from "@/actions/auth";
 import { permissionsOf } from "@/server/rbac/roles";
 import { requireFullSession } from "@/server/auth/guards";
 
+/**
+ * `instant = false` on the page as well as on the layout.
+ *
+ * The layout's copy covers the layout's own data access; it does **not** cover
+ * the page's. Without this, `pnpm dev` logged on every load of this route:
+ *
+ *   Route "…": Next.js encountered uncached data during prerendering or a
+ *   navigation. `connection()` accessed outside of <Suspense>
+ *
+ * Production never showed it, which is the worst place for a difference to
+ * live: a console error on every admin page in development is how a real one
+ * gets missed.
+ */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**

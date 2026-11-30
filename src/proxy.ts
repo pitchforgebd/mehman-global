@@ -44,14 +44,35 @@ import { routes } from "@/content/fixtures/routes";
 const YOUTUBE = "https://www.youtube-nocookie.com";
 const TURNSTILE = "https://challenges.cloudflare.com";
 
+/**
+ * Development needs `'unsafe-eval'`, and finding that out cost an afternoon.
+ *
+ * Turbopack evaluates modules with `eval` and its hot-reload client reconnects
+ * by reloading the page. With the production policy in place, `pnpm dev` logged
+ *
+ *   eval() is not supported in this environment. If this page was served with
+ *   a `Content-Security-Policy` header, make sure that `unsafe-eval` is included
+ *
+ * and then **reloaded the page over and over** — the owner's report was "bar
+ * bar auto refresh hocche", and nothing in it pointed at a header.
+ *
+ * So development gets `'unsafe-inline' 'unsafe-eval'` and no nonce, and
+ * production gets neither. The end-to-end suite runs `pnpm build && pnpm start`,
+ * so it sees the real policy and the header tests still hold.
+ */
+const RELAXED_FOR_DEV = process.env.NODE_ENV !== "production";
+
 function publicCsp(https: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+    RELAXED_FOR_DEV
+      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${TURNSTILE}`
+      : `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://i.ytimg.com",
     `frame-src ${YOUTUBE} ${TURNSTILE} https://www.google.com`,
-    "connect-src 'self'",
+    // `ws:` for Turbopack's hot-reload socket, development only.
+    RELAXED_FOR_DEV ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -72,11 +93,15 @@ function adminCsp(nonce: string, https = true): string {
     "default-src 'self'",
     // `strict-dynamic` makes the nonce the only thing that matters: a script
     // this response did not vouch for does not run, whatever host it came from.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    // Except in development, where the hot-reload client is eval'd and the dev
+    // overlay injects scripts this response never saw.
+    RELAXED_FOR_DEV
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+      : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "frame-src 'none'",
-    "connect-src 'self'",
+    RELAXED_FOR_DEV ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
