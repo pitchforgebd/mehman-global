@@ -1,5 +1,14 @@
 import {
   AirplaneTakeoff,
+  ClockCounterClockwise,
+  DotsThreeVertical,
+  Eye,
+  FunnelSimple,
+  GearSix,
+  Image,
+  PencilSimple,
+  SignOut,
+  Trash,
   Anchor,
   ArrowLeft,
   ArrowRight,
@@ -180,6 +189,26 @@ export const iconRegistry = {
   globe: GlobeHemisphereEast,
   suitcase: Suitcase,
   translate: Translate,
+
+  /**
+   * The admin (Phase 6).
+   *
+   * Kept in the same curated registry rather than imported directly where they
+   * are used, because the rule the registry exists for — one icon set, one
+   * weight, nothing ad hoc — applies to the dashboard exactly as it does to the
+   * public site. These eleven are the ones a dense tool needs and the public
+   * pages never did: a row menu, a filter, an edit, a delete.
+   */
+  media: Image,
+  users: UsersThree,
+  trash: Trash,
+  edit: PencilSimple,
+  signOut: SignOut,
+  more: DotsThreeVertical,
+  filter: FunnelSimple,
+  preview: Eye,
+  settings: GearSix,
+  history: ClockCounterClockwise,
 } as const;
 
 export type IconName = keyof typeof iconRegistry;
