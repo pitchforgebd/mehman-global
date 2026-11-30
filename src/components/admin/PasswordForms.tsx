@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import {
   changePasswordFormAction,
@@ -11,7 +11,7 @@ import {
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { PASSWORD_MIN } from "@/lib/password-policy";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/password-policy";
 
 /**
  * The three password forms — docs/07 section 2.
@@ -31,8 +31,47 @@ import { PASSWORD_MIN } from "@/lib/password-policy";
  */
 const PASSWORD_HELP = `At least ${PASSWORD_MIN} characters. A few unrelated words is the easiest way to get there.`;
 
-function fieldError(state: FormState, field: string): { error: string } | Record<string, never> {
-  const message = state?.fieldErrors?.[field]?.[0];
+/**
+ * Check the policy in the browser before the round trip.
+ *
+ * Not a second copy of the rules: it is the same `passwordProblem` the server
+ * runs, which is why the policy lives in `src/lib` and not in `src/server`. The
+ * server still checks — this only saves a submit.
+ *
+ * It saves a real annoyance. A failed submit clears both password fields,
+ * because a password must never be echoed back into the markup, so a rejected
+ * new password costs you the current one as well — and the current one here is
+ * a 32-character string the installer printed.
+ *
+ * `preventDefault` only when there is a problem, so the form still posts
+ * normally with no JavaScript and before hydration, and the server answers.
+ */
+function guardSubmit(
+  event: React.FormEvent<HTMLFormElement>,
+  email: string | undefined,
+  show: (message: string | null) => void,
+): boolean {
+  const form = new FormData(event.currentTarget);
+  const password = form.get("password");
+  const problem =
+    typeof password === "string" ? passwordProblem(password, email ?? undefined) : null;
+
+  show(problem);
+  if (problem) {
+    event.preventDefault();
+    return false;
+  }
+  return true;
+}
+
+function fieldError(
+  state: FormState,
+  field: string,
+  local?: string | null,
+): { error: string } | Record<string, never> {
+  // The browser's answer wins while it is showing: it is the newer of the two,
+  // and after a client-side rejection the server has not seen this attempt.
+  const message = local ?? state?.fieldErrors?.[field]?.[0];
   return message ? { error: message } : {};
 }
 
@@ -78,8 +117,17 @@ export function ForgotPasswordForm() {
 
 /* ── set a password from a token ────────────────────────────────────────── */
 
-export function SetPasswordForm({ token, mode }: { token: string; mode: "reset" | "invite" }) {
+export function SetPasswordForm({
+  token,
+  mode,
+  email,
+}: {
+  token: string;
+  mode: "reset" | "invite";
+  email?: string | undefined;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(setPasswordFormAction, null);
+  const [localProblem, setLocalProblem] = useState<string | null>(null);
 
   if (state?.notice) {
     return (
@@ -91,7 +139,11 @@ export function SetPasswordForm({ token, mode }: { token: string; mode: "reset" 
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form
+      action={action}
+      onSubmit={(event) => guardSubmit(event, email, setLocalProblem)}
+      className="flex flex-col gap-6"
+    >
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
 
       <input type="hidden" name="token" value={token} />
@@ -113,7 +165,7 @@ export function SetPasswordForm({ token, mode }: { token: string; mode: "reset" 
         id="password"
         label="New password"
         help={PASSWORD_HELP}
-        {...fieldError(state, "password")}
+        {...fieldError(state, "password", localProblem)}
         required
       >
         {(props) => (
@@ -130,14 +182,19 @@ export function SetPasswordForm({ token, mode }: { token: string; mode: "reset" 
 
 /* ── change your own password ───────────────────────────────────────────── */
 
-export function ChangePasswordForm({ redirectTo }: { redirectTo: string }) {
+export function ChangePasswordForm({ redirectTo, email }: { redirectTo: string; email: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     changePasswordFormAction,
     null,
   );
+  const [localProblem, setLocalProblem] = useState<string | null>(null);
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form
+      action={action}
+      onSubmit={(event) => guardSubmit(event, email, setLocalProblem)}
+      className="flex flex-col gap-6"
+    >
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
 
       <input type="hidden" name="redirectTo" value={redirectTo} />
@@ -162,7 +219,7 @@ export function ChangePasswordForm({ redirectTo }: { redirectTo: string }) {
         id="password"
         label="New password"
         help={PASSWORD_HELP}
-        {...fieldError(state, "password")}
+        {...fieldError(state, "password", localProblem)}
         required
       >
         {(props) => (

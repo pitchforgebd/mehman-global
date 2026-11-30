@@ -48,7 +48,7 @@ export default async function PasswordPage() {
       }
       reference={first ? "Step 1 of 1 · First sign-in" : "Account · Password"}
     >
-      <ChangePasswordForm redirectTo="/admin" />
+      <ChangePasswordForm redirectTo="/admin" email={user.email} />
     </AuthSheet>
   );
 }

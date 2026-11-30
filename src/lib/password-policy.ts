@@ -75,9 +75,13 @@ export function passwordProblem(password: string, email?: string): string | null
     return "This is a single repeated character or a straight run of keys. Choose something less guessable.";
   }
 
+  // Named, not hinted at. "Do not use your email address inside your password"
+  // is baffling when the password is `Administration2026` and the address is
+  // `admin@…` — the offending word is "admin", and nothing said so. docs/15
+  // section 4 asks for messages that are specific enough to act on.
   const localPart = email?.split("@")[0]?.toLowerCase();
   if (localPart && localPart.length >= 3 && lower.includes(localPart)) {
-    return "Do not use your email address inside your password.";
+    return `Your password cannot contain "${localPart}", which is the first part of your email address.`;
   }
 
   return null;

@@ -291,17 +291,48 @@ test.describe("password reset", () => {
     await expect(notice(page)).toContainText("already been used");
   });
 
-  test("a weak password is refused with the reason", async ({ page }) => {
+  test("a weak password is refused in the browser, before the round trip", async ({ page }) => {
     const token = await plantResetToken(users.super);
 
     await page.goto(`/admin/reset-password/${token}`);
     await page.getByLabel("New password").fill("short");
     await page.getByRole("button", { name: "Set new password" }).click();
 
-    await expect(notice(page)).toContainText("at least 12 characters");
+    // Under the field, not in the strip at the top: the same `passwordProblem`
+    // the server runs, run in the browser, so a policy failure costs neither a
+    // request nor the other field's contents.
+    await expect(page.locator("#password-error")).toContainText("at least 12 characters");
     // And the token is still unspent, so the person can try again on the same
     // link rather than having to ask for another.
     expect(await unusedResetTokens(users.super)).toBe(1);
+  });
+
+  test("and refused by the server with JavaScript off, though silently", async ({ browser }) => {
+    /**
+     * What no-JavaScript actually buys, stated exactly.
+     *
+     * The form posts natively — React renders the action as a real `method
+     * ="POST"` with its own hidden fields — and the server applies the policy,
+     * so nothing weak gets through and the token is not spent. What does *not*
+     * happen is the message: `useActionState`'s state is not rendered on a
+     * no-JavaScript response, so the page comes back looking unchanged.
+     *
+     * Pinned here because an earlier commit message claimed these screens "work
+     * with no JavaScript at all", and they do not. They are *safe* with no
+     * JavaScript, which is a different and smaller thing.
+     */
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    const token = await plantResetToken(users.super);
+
+    await page.goto(`/admin/reset-password/${token}`);
+    await page.getByLabel("New password").fill("short");
+    await page.getByRole("button", { name: "Set new password" }).click();
+    await page.waitForTimeout(1500);
+
+    // The server refused: the link is still good and the password is unchanged.
+    expect(await unusedResetTokens(users.super)).toBe(1);
+    await context.close();
   });
 });
 
