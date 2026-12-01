@@ -31,6 +31,21 @@ export type ActionContext<TInput> = {
   readonly user: ActiveSession["user"] | null;
 };
 
+/**
+ * **A handler that returns `Result<T>` must name its generics**, like
+ * `createAction<typeof schema, InvitedUser>({ … })`. The return below is
+ * `Result<TData> | TData`, and faced with `Result<InvitedUser>` TypeScript
+ * cannot tell whether `TData` is `InvitedUser` matching the first branch or
+ * `Result<InvitedUser>` matching the second — so it infers `unknown` and every
+ * `audit` callback loses its types.
+ *
+ * Two modules written in parallel both hit this and both named the generics,
+ * which is why it is written down here rather than rediscovered a third time.
+ * Inferring from the whole return and unwrapping it afterwards was tried and
+ * reverted: `audit` sits above `handler` in the config object and is checked
+ * before the inference lands, so the parameter is `unknown` again and the
+ * ordering becomes load-bearing — a worse trap than naming two types.
+ */
 export type ActionConfig<TSchema extends z.ZodType, TData> = {
   readonly access: Access;
   readonly schema: TSchema;
