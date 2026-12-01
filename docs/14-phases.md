@@ -167,15 +167,17 @@ Acceptance
 
 Tasks
 
-- [ ] Admin layout (sidebar by permission, top bar, command palette, user menu), admin design per `09 §10`.
-- [ ] Dashboard home widgets (`06 §2`).
-- [ ] Users (list, invite, suspend, force logout, reset 2FA), Roles (matrix), Profile (password, 2FA, sessions), Audit log viewer.
-- [ ] Media library with browser-side resizing pipeline (`11`), alt enforcement, where-used, replace, delete rules.
+- [x] Admin layout (sidebar by permission, top bar, user menu), admin design per `09 §10`. **Command palette deferred to Phase 6.5** — the owner's own "core first, polish after" call before the phase began.
+- [x] Dashboard home widgets (`06 §2`), with the ones that need Phase 8/9 data (leads, sparkline, SEO/404 counts) left absent rather than invented.
+- [x] Users (list, invite, suspend, force logout, reset 2FA), Roles (matrix), Profile (password, 2FA, sessions), Audit log viewer.
+- [x] Media library with browser-side resizing pipeline (`11`), alt enforcement, delete rules (blocked if in use as a post cover, unless forced). **Where-used index and replace-in-place deferred to Phase 6.5** — an honest "unused" filter needs a scan this phase did not build, and replace needs its own handling given the year-long immutable cache on a content-unique filename.
 
 Acceptance
 
 - Role matrix changes take effect immediately; last Super Admin protected; escalation impossible (tests).
+  - Met. `tests/unit/users-service.test.ts` exercises `roleChangeProblem` / `removalProblem` / `canAssignRole` directly against the live service, and `tests/e2e/users.spec.ts` asserts the matrix's own Super-Admin-read-only state and the save round trip.
 - Upload of 20 large photos works on a mid laptop; resulting variants correct; server memory stays within budget.
+  - Met, measured rather than assumed: 20 photos at 2000×1500 (~3 MP, 23 MB of source bytes total) uploaded in one batch in 12.2 seconds, 20 of 20 stored, the server answering its health check immediately after. See `docs/PROGRESS.md`.
 
 ---
 

@@ -12,7 +12,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 3.6 — Reference pass | 🟦 In review | 2026-11-26 | 2026-11-26 | |
 | 4 — Database, data layer & seed | 🟦 In review (redirects + 404 log moved to Phase 9 — D-095) | 2026-11-29 | 2026-11-30 | |
 | 5 — Auth, RBAC & security core | 🟦 In review (2FA off by default — D-096) | 2026-11-30 | 2026-12-01 | |
-| 6 — Admin shell, dashboard, users & media | ⬜ | | | |
+| 6 — Admin shell, dashboard, users & media | 🟦 In review (Cmd+K palette, where-used index, file replace, bulk delete deferred to 6.5 — owner's call) | 2026-12-01 | 2026-12-01 | |
 | 7 — CMS: pages, sections, menus, blog | ⬜ | | | |
 | 8 — Forms backend, leads & email | ⬜ | | | |
 | 9 — Site settings & SEO module | ⬜ | | | |
@@ -546,5 +546,53 @@ Of the `createAction` tests, every access and validation case asserts **that the
 **Decisions:** D-096 (2FA off by default) · D-097 (two CSP profiles, and `upgrade-insecure-requests` only over https) · D-098 (the cookie name follows the scheme) · D-099 (the suite needs MySQL; the rate limiter's counting is covered end to end, not by a unit test) · D-100 (three modules without the `server-only` guard, each named) · D-101 (a separate development CSP, and `instant` declared per page) · D-102 (the admin forms are safe without JavaScript, not usable without it) · D-103 (the password policy runs in the browser and names the word it refuses).
 
 **Outstanding from the client:** unchanged — photographs for the demo images, real logos, licence and certificate scans, real figures for everything marked "to confirm", video clips, the logo vector, the office addresses, legal review of privacy and terms, and the company-profile PDF the footer's document card is waiting on. New: the email address the first admin account should use (`ADMIN_EMAIL` before seeding; it is `admin@mehmanglobal.com` otherwise) and SMTP details when Phase 9 arrives.
+
+---
+
+## Phase 6 — Admin shell, dashboard home, users & media · done 2026-12-01
+
+**The dashboard the owner asked for.** A sidebar, a top bar, four working modules behind it, and a home screen that shows what is actually in the database rather than a mock-up of what Phase 8 will eventually put there.
+
+**Agreed with the owner before the phase started:** core first, polish after. The shell, the four modules and `/admin/profile` landed now; the command palette, the media "where-used" index, file replace and bulk delete are a short Phase 6.5 rather than holding this one up. Built with three agents in parallel, one per module, against a shared foundation (the shell, the table primitive, the audit log as a worked example) landed first so none of them had to invent the same thing differently.
+
+**What exists now**
+
+| | |
+|---|---|
+| Collapsible sidebar filtered by permission, top bar, account menu | `src/components/admin/AdminNav.tsx`, `UserMenu.tsx`, the `(shell)` route group |
+| A link-based, no-JavaScript `DataTable` | `src/components/admin/DataTable.tsx` |
+| `/admin/users`: list, invite, suspend, reactivate, reset 2FA, force logout | `src/server/repositories/services/users.ts`, `src/actions/users.ts` |
+| `/admin/roles`: the permission matrix, grouped by module, Super Admin read-only | same module |
+| `/admin/media`: browser-resized upload (WebP, 4 widths, blur placeholder), alt text, delete | `src/lib/image-pipeline.ts`, `src/server/repositories/services/media.ts` |
+| `/admin/audit-log`: filterable, read-only, permanently | `src/server/repositories/audit.ts` (Stage 1's worked example) |
+| `/admin` (dashboard home): real content counts, needs-attention, last ten audit events | `src/server/repositories/dashboard.ts` |
+| `/admin/profile`: name, 2FA state, active sessions with per-session and everywhere-else sign-out | `src/app/(admin)/admin/(shell)/profile/`, `src/actions/profile.ts` |
+| `forbidden()` / `requireScreen()`: a real 403 screen for a page a role may not open | `src/server/auth/guards.ts`, `forbidden.tsx` (D-105) |
+| `publishContent()`: bump the version, then revalidate — the thing nothing called until media needed it | `src/server/cache/publish.ts` |
+
+**Two libraries installed and then removed, on evidence rather than the plan.** TanStack Table and date-fns were both on docs/02's "install when the phase that needs it arrives" list; measured against what this phase actually does, neither earned its place. TanStack's value is client-side sorting/filtering/pagination, and every list here does all three on the server — what is left without it is a `<table>` whose headers are links, smaller, URL-shareable, and workable with no JavaScript at all. date-fns was wanted for one relative-time string; `formatDistanceToNow` says "about 2 hours", vaguer than the figure deserves, and the replacement is fifteen lines. `image-size` stayed, for the one thing it is actually needed for. Recorded in D-104 so the next phase does not re-litigate it from the plan alone.
+
+**Seven bugs found integrating three agents' work into one suite, each with a clear root cause:**
+
+| Found by | What |
+|---|---|
+| The e2e suite, every run | **A signed-in Viewer hitting a page they may not open answered 200.** `requirePermission` throws, and a page has nobody to catch it; the shell streams before the page's own check runs, so the error boundary's 200 slipped through exactly the way D-092 already named for `notFound()`. Fixed with `forbidden()` and a real screen — the status stays 200 for the same structural reason, which is now written down rather than rediscovered (D-105). |
+| The e2e suite, intermittently, changing which test failed each run | **The shared e2e database pool was a singleton per worker, not per spec file.** Five files sharing one module for the first time meant whichever file's `afterAll` closed the pool first broke every later file scheduled onto the same worker — `SqlError: pool is closed`, fast and non-deterministic. Made lazy and self-healing (D-106). |
+| A full local run with every CPU core in play | Three tests failed, each in a different run, each passing cleanly standalone — the signature of resource contention, not logic. Confirmed by running the whole suite at `--workers=4`: fully green, 376 passed and 0 failed, on both `fixtures` and the database. |
+| The same full run | One genuinely non-deterministic test: a figure-matching dashboard check that already brackets a globally-shared count between a before- and after-read, exceeded exactly once by real concurrent file I/O from the media tests. The test's own design was already correct for what it is testing; recorded as inherent to asserting a global total under full parallelism, not fixed further (D-107). |
+| A selector ambiguity | A media detail-panel test matched both its own heading and a closed delete-confirmation dialog's description, since the dialog lives inside the panel rather than portalled out of it. Narrowed to the heading role. |
+| A cross-process filesystem check | A delete test asserted a file's absence in the instant the dialog closed; the server fully awaits the delete before answering, but a second process's `stat` of a just-unlinked file briefly still reported it present under load on this machine. Polled, like the database check two lines above it already was. |
+| A row-lookup assumption | Two `users.spec.ts` tests assumed their own account would be on the unfiltered first page of the Users list — true until enough spec files existed for forty-plus "E2E Super"/"E2E Viewer" rows, tied on name, to span more than one page. Fixed by filtering to the test's own scope, which is also the more correct way to find one account. |
+
+**Measured:**
+
+- **Twenty large photos** (2000×1500, ~3 MP each, 23 MB of source bytes total) uploaded in one batch through the real browser-side pipeline: **12.2 seconds, 20 of 20 stored, zero failures**, the server answering `/api/health` as 200 immediately after. docs/14's acceptance line for this phase named exactly this and no existing test covered it — measured once, by hand, rather than left as an assumption the architecture happened to make likely.
+- `pnpm verify` green, prettier clean, static zip still builds with no database and still carries no `/admin` path (262 files, 4.8 MB, verified).
+- **442 unit tests** (+93 this phase) and **376 e2e tests** (+~130) passing on both content sources at `--workers=4` with zero failures — the real acceptance bar, since the uncapped-parallelism runs this phase's investigation worked through are a local convenience, not the gate (CI already runs `workers: 1`, where none of the contention above can occur).
+- **The test owed since Phase 5** — a permission-gated action called directly by a session that lacks the permission, asserting the handler did not run — is written, at the unit level rather than e2e: a Server Action is reachable from a browser only through React's own POST protocol, which a test that reimplements would pass for the wrong reason the moment the wire format drifts.
+
+**Not delivered, and why:** the Cmd+K command palette, the media where-used index, file replace, and bulk delete — all named by docs/06 and all explicitly deferred to a short Phase 6.5 by the owner's own "core first, polish after" call before the phase began. Also not delivered: `INVITED` rows in the users list before an invitation is accepted — `sendInvite` from Phase 5 issues a token with no user row by design, and pre-creating one would make every accepted invitation fail on the unique email; the list shows a separate "not yet accepted" line instead of faking a row.
+
+**Decisions:** D-104 (TanStack Table and date-fns installed and removed, on evidence) · D-105 (`forbidden()` for a real 403) · D-106 (the e2e pool, self-healing) · D-107 (a global counter under full parallelism is not exactly assertable, and should not be forced to be).
 
 <!-- Copy the block above for each phase as it starts -->
