@@ -59,6 +59,14 @@ const nextConfig: NextConfig = {
       }
     : {}),
 
+  /* `forbidden()` and its `forbidden.tsx` boundary — docs/07 section 4, D-105.
+     An admin page whose permission check throws reaches the generic error
+     boundary, and a streamed error page answers **200**: the content is not
+     rendered, but the status says the request succeeded, which is wrong for a
+     reader, for a log and for anything watching. `forbidden()` is the
+     interrupt Next provides for exactly this, and it carries a real 403. */
+  experimental: { authInterrupts: true },
+
   /* docs/07 section 8 — do not advertise the framework. */
   poweredByHeader: false,
 

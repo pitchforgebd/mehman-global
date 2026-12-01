@@ -11,7 +11,7 @@ import {
   listAudit,
   type AuditRow,
 } from "@/server/repositories/audit";
-import { requirePermission } from "@/server/auth/guards";
+import { requireScreen } from "@/server/auth/guards";
 
 export const instant = false;
 
@@ -39,7 +39,7 @@ type Search = {
 };
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requirePermission("audit:view");
+  await requireScreen("audit:view");
   const params = await searchParams;
 
   const [groups, actors] = await Promise.all([auditActionGroups(), auditActors()]);

@@ -58,16 +58,28 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         aria-expanded={open}
         aria-controls={menuId}
         aria-haspopup="menu"
+        // Named explicitly, rather than left to derive from visible text. The
+        // name span below is `hidden sm:inline`, so on a phone the only
+        // visible text was the two-letter avatar — which made the button's
+        // accessible name shrink to the initials below 640px, for a keyboard
+        // or screen-reader user exactly as much as for a test asking
+        // `getByRole("button", { name: /…/ })`. One name, every viewport.
+        aria-label={`Account menu for ${name}`}
         onClick={() => setOpen((was) => !was)}
         className={cx(
           "flex h-9 items-center gap-2 rounded-sm px-2 text-sm transition-colors duration-(--dur-fast)",
           "text-ink-2 hover:bg-paper-2 hover:text-ink",
         )}
       >
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-medium text-brand-deep">
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-medium text-brand-deep"
+        >
           {initialsOf(name)}
         </span>
-        <span className="hidden sm:inline">{name}</span>
+        <span aria-hidden="true" className="hidden sm:inline">
+          {name}
+        </span>
         <Icon name="caretDown" size="sm" decorative className="text-ink-3" />
       </button>
 

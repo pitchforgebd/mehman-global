@@ -36,24 +36,53 @@ import { hashPassword } from "../../../src/server/auth/scrypt.js";
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
-const pool = mariadb.createPool({
-  host: process.env.DB_HOST ?? "127.0.0.1",
-  port: Number(process.env.DB_PORT ?? 3306),
-  user: process.env.DB_USER ?? "root",
-  password: process.env.DB_PASSWORD ?? "",
-  database: process.env.DB_NAME ?? "mehman_global",
-  connectionLimit: 2,
-});
+/**
+ * The pool is lazy and self-healing, and that is not decoration.
+ *
+ * This module is a singleton **per worker process**, not per spec file:
+ * Playwright schedules several spec files onto the same worker, each import
+ * of `helpers/db.ts` in that process resolves to the one already loaded. Five
+ * files now share it (auth, admin-shell, users, dashboard), each with its own
+ * `afterAll(() => disconnect())` — and whichever of them finishes first in a
+ * given worker calls `pool.end()` while a later file in the same worker still
+ * needs it, which answered every subsequent query with
+ * `SqlError: pool is closed`. The failures were fast (tens of milliseconds)
+ * and changed which test they landed on between runs — the signature of a
+ * closed resource, not a logic bug, and worth recording precisely because it
+ * looked at first like test flakiness under load.
+ *
+ * A reference count across files that Playwright assigns unpredictably is not
+ * knowable from inside the module, so the pool heals itself instead: a query
+ * after `disconnect()` simply opens a new pool. Workers run one test at a
+ * time, never two files from the same worker concurrently, so there is
+ * nothing to race — only a sequence of "closed, then needed again", which
+ * this makes harmless rather than fatal.
+ */
+let pool: ReturnType<typeof mariadb.createPool> | undefined;
+
+function getPool(): ReturnType<typeof mariadb.createPool> {
+  pool ??= mariadb.createPool({
+    host: process.env.DB_HOST ?? "127.0.0.1",
+    port: Number(process.env.DB_PORT ?? 3306),
+    user: process.env.DB_USER ?? "root",
+    password: process.env.DB_PASSWORD ?? "",
+    database: process.env.DB_NAME ?? "mehman_global",
+    connectionLimit: 2,
+  });
+  return pool;
+}
 
 type Row = Record<string, unknown>;
 
 async function query(sql: string, values: unknown[] = []): Promise<Row[]> {
-  const rows: Row[] = await pool.query(sql, values);
+  const rows: Row[] = await getPool().query(sql, values);
   return Array.isArray(rows) ? rows : [];
 }
 
 export async function disconnect(): Promise<void> {
-  await pool.end();
+  const current = pool;
+  pool = undefined;
+  await current?.end();
 }
 
 /**
@@ -84,6 +113,13 @@ export type TestUsers = {
  *
  * Separate rows per project is the fix rather than serialising the projects:
  * the suite keeps its parallelism and each browser owns its own state.
+ *
+ * **Per spec file as well as per project**, which the shell and users specs
+ * forced: two files in the same project run in two workers at once, so
+ * `admin-shell.spec.ts` was resetting the accounts `users.spec.ts` was halfway
+ * through using, and the failure read as a permission check that had stopped
+ * working. `scopeFor(testInfo)` builds the scope; nothing should call
+ * `resetTestUsers` with a hand-written string.
  */
 export function testUsers(project: string): TestUsers {
   const suffix = project.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
@@ -102,6 +138,20 @@ export function testUsers(project: string): TestUsers {
  * password, the sessions — because a lockout test leaves an account locked and
  * the next run has to start where the first one did.
  */
+/**
+ * The accounts this spec file, in this browser project, owns alone.
+ *
+ * Pass `testInfo` and nothing else: a hand-written scope is how two files end
+ * up sharing accounts again.
+ */
+export function scopeFor(testInfo: { project: { name: string }; file: string }): string {
+  // Split on both separators rather than normalising with a regex: the path is
+  // Windows-shaped here and POSIX-shaped in CI, and the escaping is the kind
+  // of detail that silently yields one shared scope for every file.
+  const file = testInfo.file.split(/[\\/]/).pop() ?? "spec";
+  return `${testInfo.project.name}-${file.replace(".spec.ts", "")}`;
+}
+
 let cachedHash: string | undefined;
 
 export async function resetTestUsers(project: string): Promise<TestUsers> {

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 
 import { readSession, type ActiveSession } from "@/server/auth/session";
 import { can } from "@/server/rbac/roles";
@@ -93,6 +93,29 @@ export async function requirePermission(permission: Permission): Promise<ActiveS
     throw new UnauthorisedError();
   }
   if (!can(session.user, permission)) throw new ForbiddenError(permission);
+  return session.user;
+}
+
+/**
+ * The permission check a **page** makes — docs/07 section 4, D-105.
+ *
+ * `requirePermission` throws, which is right for an action: `createAction`
+ * catches it and returns a typed result. A page has nobody to catch it, so it
+ * reaches the generic error boundary and answers **200** with an error page —
+ * the content is withheld, but the status claims success, and that is wrong
+ * for a reader, for a log and for anything watching the site.
+ *
+ * `forbidden()` is the interrupt Next provides for this. It renders
+ * `forbidden.tsx` with a real 403, and because it is an interrupt rather than
+ * an error it cannot be swallowed by a boundary somebody adds later.
+ *
+ * Not a redirect to the sign-in page: the person *is* signed in, and sending
+ * them to a form they have already completed tells them nothing.
+ */
+export async function requireScreen(permission: Permission): Promise<ActiveSession["user"]> {
+  const session = await getSession();
+  if (!session) redirect(`/admin/login?next=${encodeURIComponent("/admin")}`);
+  if (!can(session.user, permission)) forbidden();
   return session.user;
 }
 

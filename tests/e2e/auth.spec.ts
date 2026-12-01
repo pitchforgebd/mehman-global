@@ -5,6 +5,7 @@ import {
   disconnect,
   plantResetToken,
   resetTestUsers,
+  scopeFor,
   sessionCountFor,
   sessionRowForToken,
   unusedResetTokens,
@@ -51,7 +52,7 @@ test.beforeEach(async ({ context }, testInfo) => {
   await context.clearCookies();
   // Per project: the two browser projects run at the same time, and sharing
   // accounts between them made the session counts read as a bug in the app.
-  users = await resetTestUsers(testInfo.project.name);
+  users = await resetTestUsers(scopeFor(testInfo));
 });
 
 test.afterAll(async () => {
@@ -138,8 +139,10 @@ test.describe("signing in", () => {
     await signIn(page, users.super);
 
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole("heading", { name: "E2E Super" })).toBeVisible();
-    await expect(page.getByText("Super Admin")).toBeVisible();
+    // The dashboard, not a page that merely answered 200: Phase 6 replaced the
+    // placeholder that showed the account's name as its heading.
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: /E2E Super/ })).toBeVisible();
   });
 
   test("the cookie is HttpOnly and the database holds only its hash", async ({ page, context }) => {
@@ -189,7 +192,10 @@ test.describe("signing in", () => {
     await expect(page).toHaveURL(/\/admin$/);
     expect(await sessionCountFor(users.super)).toBe(1);
 
-    await page.getByRole("button", { name: "Sign out" }).click();
+    // Through the account menu, which is where signing out lives now that the
+    // shell exists — the placeholder dashboard's bare button is gone.
+    await page.getByRole("button", { name: /E2E Super/ }).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/admin\/login/);
 
     // A cleared cookie with a live row is a token that still works for whoever
@@ -357,7 +363,7 @@ test.describe("changing your own password", () => {
     // A change invalidates every session, including this one, so a fresh one is
     // issued — otherwise a successful change signs you out.
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole("heading", { name: "E2E Super" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
     expect(await sessionCountFor(users.super)).toBe(1);
   });
 });
