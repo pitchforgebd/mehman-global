@@ -13,7 +13,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 4 — Database, data layer & seed | 🟦 In review (redirects + 404 log moved to Phase 9 — D-095) | 2026-11-29 | 2026-11-30 | |
 | 5 — Auth, RBAC & security core | 🟦 In review (2FA off by default — D-096) | 2026-11-30 | 2026-12-01 | |
 | 6 — Admin shell, dashboard, users & media | 🟦 In review (Cmd+K palette, where-used index, file replace, bulk delete deferred to 6.5 — owner's call) | 2026-12-01 | 2026-12-01 | |
-| 7 — CMS: pages, sections, menus, blog | ⬜ | | | |
+| 7 — CMS: pages, sections, menus, blog | 🟨 In progress (7a Stage 1 done, Stage 2 in progress — split into 7a/7b, owner's call) | 2026-12-02 | | |
 | 8 — Forms backend, leads & email | ⬜ | | | |
 | 9 — Site settings & SEO module | ⬜ | | | |
 | 10 — Hardening, performance & QA | ⬜ | | | |
@@ -594,5 +594,28 @@ Of the `createAction` tests, every access and validation case asserts **that the
 **Not delivered, and why:** the Cmd+K command palette, the media where-used index, file replace, and bulk delete — all named by docs/06 and all explicitly deferred to a short Phase 6.5 by the owner's own "core first, polish after" call before the phase began. Also not delivered: `INVITED` rows in the users list before an invitation is accepted — `sendInvite` from Phase 5 issues a token with no user row by design, and pre-creating one would make every accepted invitation fail on the unique email; the list shows a separate "not yet accepted" line instead of faking a row.
 
 **Decisions:** D-104 (TanStack Table and date-fns installed and removed, on evidence) · D-105 (`forbidden()` for a real 403) · D-106 (the e2e pool, self-healing) · D-107 (a global counter under full parallelism is not exactly assertable, and should not be forced to be).
+
+---
+
+## Phase 7a — Pages and the section editor (Stage 1 of 3) · in progress
+
+**Agreed with the owner before planning:** docs/14's "Phase 7" splits into 7a (pages + the section editor, this work) and 7b (menus, blog, taxonomy) once 7a's shared pieces exist to build on. Rich text matches `RichText.tsx`'s whitelist exactly; the SEO tab is fields, not the full docs/08 audit panel.
+
+**Stage 1 (foundation) is done.** `src/sections/fields.ts`/`registry.ts` already held the complete, unit-tested field system Phase 2–3 built the public site from — this stage is everything *around* it that the generic section editor (Stage 2) and the publish/SEO/preview work (also Stage 2) both need, built once rather than invented twice by two people working in parallel.
+
+| | |
+|---|---|
+| `src/server/repositories/pages.ts`: `listPages`, `getPageDetail` (draft sections through `parseSections`, same shape `database.ts` builds — D-090), `listServicePages`, `slugAvailable`, `searchPages`, `listRevisions` | this phase's version of `audit.ts` |
+| `src/server/services/pages.ts`: `createPage` (auto-slug), `duplicatePage` (never auto-publishes the copy), `updatePageSettings` (slug change on a **published** page writes a `Redirect` row, same transaction — D-095's write half), `deletePage` | — |
+| `src/lib/protected-pages.ts`: the home page and the two form pages (`contact-us`, `job-order-form`, `candidate-cv-form`) cannot be deleted or have their address changed — one list, read by both the service and the client form, not kept in step by hand | docs/06 §1 |
+| `SortableList` (`dnd-kit`, keyboard-reachable), `LinkValuePicker` (all 6 `LinkValue` kinds, debounced search for page/post/file) | shared with Phase 7b's menu tree |
+| The pages list (`/admin/pages`) and the editor shell (`/admin/pages/[id]`: top bar, status pill, three tabs) — the list was Stage 3's on paper, built now instead so Stage 1 had something to verify end to end and the sidebar's new "Pages" link had somewhere real to go | `src/app/(admin)/admin/(shell)/pages/` |
+| Settings tab — title, slug, template, parent, sitemap, service flags — fully working now; Content and SEO tabs are placeholders reading real data, which Stage 2 replaces wholesale | `src/components/admin/pages/` |
+
+**Deliberately not wired yet, and why:** `loadPageByPath` in `src/content/sources/database.ts` still reads `PageSection` rows live rather than `publishedRevision.snapshot` — so right now a draft edit is already what the public site shows the moment the version bumps for any reason, not only on Publish. Stage 2 (publish/revisions) has to fix this as part of making Publish real, not as a follow-on: the draft/publish separation the rest of this phase is built around does not exist until that read path changes.
+
+**Verified:** `pnpm verify` green; **189 of 190 e2e passing** at `--workers=4` (the one failure, `users.spec.ts`'s suspend test timing out waiting on a dialog button, is the same resource-contention-under-full-parallelism signature Phase 6 already named in D-107 — confirmed passing in 5.3s standalone at `--workers=1`, where CI runs); the new `tests/e2e/pages.spec.ts` (list, editor shell, Settings save, the home page's address genuinely locked, create → duplicate → delete) passes on its own and inside the full run alike.
+
+**Next:** Stage 2, two pieces in parallel — the generic section editor + Tiptap rich text (Agent A), and publish/revisions/SEO/preview including the `database.ts` fix above (Agent B) — then Stage 3 (mine): integration, the services manager, the full gate, and the phase's own acceptance line (an Editor-role edit going live within 5 s of Publish).
 
 <!-- Copy the block above for each phase as it starts -->

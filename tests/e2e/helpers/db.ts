@@ -235,6 +235,17 @@ export async function resetTestUsers(project: string): Promise<TestUsers> {
   return users;
 }
 
+/**
+ * Clears out pages left behind by a failed run of the create/duplicate/delete
+ * test, by title prefix — same idea as `resetTestUsers`, but for a resource
+ * with no owning account to reset. `uniqueSlug` would otherwise hand the next
+ * run's duplicate a suffixed slug it never asked for, and a title match that
+ * was meant to be one row becomes two.
+ */
+export async function deletePagesTitled(prefix: string): Promise<void> {
+  await query("DELETE FROM pages WHERE title LIKE ?", [`${prefix}%`]);
+}
+
 export async function userByEmail(
   email: string,
 ): Promise<{ id: string; failedLoginCount: number; lockedUntil: Date | null } | null> {
