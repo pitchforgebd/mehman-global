@@ -2,15 +2,13 @@ import "server-only";
 
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
+import { readFormsSettings } from "@/server/settings/forms";
 import { deleteStored } from "@/server/storage/files";
 import { recordAudit } from "@/server/services/audit";
 
-/**
- * The `retention` cron job — docs/13 section 7, daily at 03:30. A constant
- * for now, shaped to become a `SiteSetting("forms")` read in Phase 9 with no
- * code change (the same shape 8a's captcha-provider default already uses).
- */
-const CV_RETENTION_MONTHS = 24;
+/** The `retention` cron job — docs/13 section 7, daily at 03:30. Phase 9a
+    replaces the constant this carried since Phase 8b with a real read of
+    `SiteSetting("forms").cvRetentionMonths`. */
 
 function monthsAgo(months: number, now: Date): Date {
   const cutoff = new Date(now);
@@ -29,7 +27,8 @@ export type RetentionResult = { readonly anonymised: number };
  * is gone.
  */
 export async function runRetentionCron(now: Date = new Date()): Promise<RetentionResult> {
-  const cutoff = monthsAgo(CV_RETENTION_MONTHS, now);
+  const { cvRetentionMonths } = await readFormsSettings();
+  const cutoff = monthsAgo(cvRetentionMonths, now);
 
   const rows = await db.candidateApplication.findMany({
     where: { createdAt: { lt: cutoff }, cvFileId: { not: "" } },

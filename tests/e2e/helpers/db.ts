@@ -251,6 +251,29 @@ export async function deletePostsTitled(prefix: string): Promise<void> {
   await query("DELETE FROM posts WHERE title LIKE ?", [`${prefix}%`]);
 }
 
+/**
+ * Write a `SiteSetting` row directly — Phase 9a's e2e specs use this to flip
+ * `maintenance.enabled` without going through the save form, and to restore
+ * it afterwards. Raw SQL rather than Prisma for the same reason every other
+ * helper here is: the generated client is ESM-only and Playwright's support
+ * files are transpiled to CommonJS.
+ */
+export async function upsertSiteSetting(
+  group: string,
+  data: Record<string, unknown>,
+): Promise<void> {
+  await query(
+    "INSERT INTO site_settings (`group`, data, updatedAt) VALUES (?, ?, NOW()) " +
+      "ON DUPLICATE KEY UPDATE data = ?, updatedAt = NOW()",
+    [group, JSON.stringify(data), JSON.stringify(data)],
+  );
+}
+
+/** Delete a `SiteSetting` row, so a group falls back to its schema defaults. */
+export async function clearSiteSetting(group: string): Promise<void> {
+  await query("DELETE FROM site_settings WHERE `group` = ?", [group]);
+}
+
 /** And for a scratch menu item — matched by label, since a test names those too. */
 export async function deleteMenuItemsLabelled(prefix: string): Promise<void> {
   await query("DELETE FROM menu_items WHERE label LIKE ?", [`${prefix}%`]);

@@ -31,7 +31,9 @@ import {
 } from "@/server/mail/templates/leads";
 import { readSmtpSettings, sendMail } from "@/server/mail/transport";
 import { generateJobOrderPdf, type JobOrderPdfManpowerItem } from "@/server/pdf/job-order";
-import { verifyFormToken } from "@/server/security/anti-spam";
+import { verifySpamCheck } from "@/server/security/anti-spam";
+import { readFormsSettings } from "@/server/settings/forms";
+import { readIntegrationsSettings } from "@/server/settings/integrations";
 import { consume, type RateLimitName } from "@/server/security/rate-limit";
 import { clientIp, clientIpHash, clientUserAgent } from "@/server/security/request";
 import { datePrefix, writeStored } from "@/server/storage/files";
@@ -87,13 +89,35 @@ async function withinRateLimit(name: RateLimitName, ip: string): Promise<string 
   return `Too many attempts from this network. Try again in ${Math.ceil(limit.retryAfter / 60)} minutes.`;
 }
 
-/** docs/10 section 3 step 8: there is no per-form recipient setting yet, so every
- * admin notification falls back to the SMTP "from" address. `null` when SMTP
- * is not configured at all — the admin email is then simply not sent; the
- * lead itself is already saved by the time this runs. */
+/** docs/10 section 3 step 8, closed by Phase 9a's `forms` settings group:
+ * every admin notification uses `notificationEmail` when one is set, and
+ * falls back to the SMTP "from" address otherwise — still a single address
+ * for every form, not a per-form-type map, since nothing has asked for one
+ * yet. `null` when neither is configured — the admin email is then simply
+ * not sent; the lead itself is already saved by the time this runs. */
 async function adminEmailAddress(): Promise<string | null> {
-  const settings = await readSmtpSettings();
-  return settings?.fromEmail ?? null;
+  const [forms, smtp] = await Promise.all([readFormsSettings(), readSmtpSettings()]);
+  return forms.notificationEmail ?? smtp?.fromEmail ?? null;
+}
+
+/** The provider-aware spam check (docs/10 section 3, D-112), wired into all
+ * six forms from one place rather than six — `captchaProvider` and the
+ * Turnstile secret both live in the database now, so every call site reads
+ * them the same way `adminEmailAddress` above reads its own two settings. */
+async function spamCheckOk(data: {
+  readonly formToken: string;
+  readonly captchaAnswer: string;
+}): Promise<boolean> {
+  const [forms, integrations] = await Promise.all([
+    readFormsSettings(),
+    readIntegrationsSettings(),
+  ]);
+  return verifySpamCheck(
+    data.formToken,
+    data.captchaAnswer,
+    forms.captchaProvider,
+    integrations.turnstileSecret,
+  );
 }
 
 export type UploadedFile = { readonly name: string; readonly blob: Blob };
@@ -118,7 +142,7 @@ const contactAction = createAction<typeof contactSchemaStrict, null>({
   access: "public",
   schema: contactSchemaStrict,
   handler: async ({ input: data }) => {
-    if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+    if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
     const limited = await withinRateLimit("form:contact:ip", await ipOrUnknown());
     if (limited) return fail(limited);
@@ -168,7 +192,7 @@ const consultationAction = createAction<typeof consultationSchemaStrict, null>({
   access: "public",
   schema: consultationSchemaStrict,
   handler: async ({ input: data }) => {
-    if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+    if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
     const limited = await withinRateLimit("form:consultation:ip", await ipOrUnknown());
     if (limited) return fail(limited);
@@ -227,7 +251,7 @@ export async function submitQuickJobDemand(
     access: "public",
     schema: quickJobDemandSchemaStrict,
     handler: async ({ input: data }) => {
-      if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+      if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
       const limited = await withinRateLimit("form:job_order:ip", await ipOrUnknown());
       if (limited) return fail(limited);
@@ -338,7 +362,7 @@ export async function submitQuickCv(input: unknown, cv: UploadedFile): Promise<R
     access: "public",
     schema: quickCvSchemaStrict,
     handler: async ({ input: data }) => {
-      if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+      if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
       const limited = await withinRateLimit("form:candidate:ip", await ipOrUnknown());
       if (limited) return fail(limited);
@@ -388,7 +412,7 @@ export async function submitCandidateCv(input: unknown, cv: UploadedFile): Promi
     access: "public",
     schema: candidateCvSchemaStrict,
     handler: async ({ input: data }) => {
-      if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+      if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
       const limited = await withinRateLimit("form:candidate:ip", await ipOrUnknown());
       if (limited) return fail(limited);
@@ -474,7 +498,7 @@ export async function submitJobOrder(
     access: "public",
     schema: jobOrderSchemaStrict,
     handler: async ({ input: data }) => {
-      if (!verifyFormToken(data.formToken, data.captchaAnswer)) return fail(GENERIC_SPAM_FAIL);
+      if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
 
       const limited = await withinRateLimit("form:job_order:ip", await ipOrUnknown());
       if (limited) return fail(limited);

@@ -47,8 +47,23 @@ const out = join(root, "out");
 const backup = join(root, ".static-build-backup");
 const zip = join(root, "deploy", "mehman-static.zip");
 
-/** Routes that cannot exist in an export, moved aside while it runs. */
-const MOVED = ["src/app/robots.ts", "src/app/sitemap.ts"];
+/**
+ * Routes that cannot exist in an export, moved aside while it runs.
+ *
+ * `icon.tsx`, `apple-icon.tsx` and `manifest.ts` joined this list in
+ * Phase 9a, once all three started reading settings: a generator route and
+ * a static file cannot both occupy the same Next convention slot, so there
+ * is no static fallback left in `public/`/`app/` for this build to fall
+ * back to — it ships with no favicon, Apple touch icon or manifest at all,
+ * the same way it already ships with no sitemap.
+ */
+const MOVED = [
+  "src/app/robots.ts",
+  "src/app/sitemap.ts",
+  "src/app/icon.tsx",
+  "src/app/apple-icon.tsx",
+  "src/app/manifest.ts",
+];
 
 function fail(message) {
   console.error(`\n  ${message}\n`);

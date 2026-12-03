@@ -96,26 +96,38 @@ export const footerSchema = z.object({
 });
 
 export const popupsSchema = z.object({
-  jobOrder: z.object({
-    title: z.string().min(1).max(120).default("Submit a job demand"),
-    description: z
-      .string()
-      .min(1)
-      .max(300)
-      .default(
+  jobOrder: z
+    .object({
+      title: z.string().min(1).max(120).default("Submit a job demand"),
+      description: z
+        .string()
+        .min(1)
+        .max(300)
+        .default(
+          "Tell us the trades, the headcount and the dates. A coordinator replies within one working day.",
+        ),
+    })
+    .default({
+      title: "Submit a job demand",
+      description:
         "Tell us the trades, the headcount and the dates. A coordinator replies within one working day.",
-      ),
-  }),
-  cv: z.object({
-    title: z.string().min(1).max(120).default("Submit your CV"),
-    description: z
-      .string()
-      .min(1)
-      .max(300)
-      .default(
+    }),
+  cv: z
+    .object({
+      title: z.string().min(1).max(120).default("Submit your CV"),
+      description: z
+        .string()
+        .min(1)
+        .max(300)
+        .default(
+          "Send your details once. We match them against live demands and call you when there is a test date.",
+        ),
+    })
+    .default({
+      title: "Submit your CV",
+      description:
         "Send your details once. We match them against live demands and call you when there is a test date.",
-      ),
-  }),
+    }),
 });
 
 /** `enabled`/`message` only. Read through the same cached `loadSettings()`

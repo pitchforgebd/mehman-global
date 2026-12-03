@@ -17,7 +17,7 @@ import { db } from "@/server/db";
  * their own site behind a phone they have not set up yet is not a safe default,
  * it is a support call.
  */
-const securitySettingsSchema = z.object({
+export const securitySettingsSchema = z.object({
   /** Role names that must complete a second factor. Names, not ids: a role can
       be renamed in Phase 6 and the id would then say nothing to a reader. */
   twoFactorRequiredRoles: z.array(z.string()).default([]),
@@ -49,4 +49,26 @@ export async function readSecuritySettings(): Promise<SecuritySettings> {
 export async function twoFactorRequiredFor(roleName: string): Promise<boolean> {
   const settings = await readSecuritySettings();
   return settings.twoFactorRequiredRoles.includes(roleName);
+}
+
+/**
+ * Save the group — Phase 9a gives this screen a writer; the reader and the
+ * defaults above are untouched, so an existing row and every role that
+ * predates this phase keep behaving exactly as they did.
+ *
+ * Not routed through `src/server/settings/repo.ts`'s generic helper: this
+ * file's own `readSecuritySettings` deliberately stays uncached and
+ * independent (it runs on every sign-in), and duplicating that one write
+ * call here keeps the two functions beside each other rather than splitting
+ * this group's logic across two files.
+ */
+export async function writeSecuritySettings(
+  data: SecuritySettings,
+  updatedById: string | null,
+): Promise<void> {
+  await db.siteSetting.upsert({
+    where: { group: "security" },
+    create: { group: "security", data: data, updatedById },
+    update: { data: data, updatedById },
+  });
 }

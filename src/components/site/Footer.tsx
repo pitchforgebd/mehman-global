@@ -31,13 +31,26 @@ import { popupProps } from "@/lib/popup-props";
  * `data-theme="inverse"` is what flips the focus ring and the brand colour to
  * the shades that pass contrast on ink.
  */
-const socials = [
-  { name: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/" },
-  { name: "Facebook", icon: "facebook", href: "https://www.facebook.com/" },
-  { name: "YouTube", icon: "youtube", href: "https://www.youtube.com/" },
-] as const;
+const SOCIAL_NAME: Record<string, string> = {
+  facebook: "Facebook",
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  youtube: "YouTube",
+  whatsapp: "WhatsApp",
+  x: "X",
+};
 
-export async function Footer({ nav, settings }: { nav: SiteNav; settings: PublicSettings }) {
+export async function Footer({
+  nav,
+  settings,
+  logoSrc,
+  companyProfileHref,
+}: {
+  nav: SiteNav;
+  settings: PublicSettings;
+  logoSrc?: string | undefined;
+  companyProfileHref?: string | undefined;
+}) {
   const year = await getCopyrightYear();
   const head = settings.offices.find((office) => office.isHeadOffice) ?? settings.offices[0];
   const phone = head?.phones[0] ?? settings.contact.phone;
@@ -55,11 +68,9 @@ export async function Footer({ nav, settings }: { nav: SiteNav; settings: Public
         >
           <div className="flex flex-col gap-2">
             <h2 className="max-w-[24ch] text-h2 text-balance text-paper">
-              Have a requirement to fill?
+              {settings.footer.ctaTitle}
             </h2>
-            <p className="max-w-[52ch] text-paper/75">
-              Send the trades and headcount and a coordinator replies within one working day.
-            </p>
+            <p className="max-w-[52ch] text-paper/75">{settings.footer.ctaDescription}</p>
           </div>
           <div className="flex flex-shrink-0 flex-col gap-3 sm:flex-row">
             <ButtonLink href="/job-order-form" icon="arrowRight" data-popup="job-order">
@@ -75,7 +86,12 @@ export async function Footer({ nav, settings }: { nav: SiteNav; settings: Public
           {/* The identity block. Twice the width of a link column, because it
               is what a visitor reads first and the rest is navigation. */}
           <div className="flex flex-col gap-5 lg:col-span-4">
-            <Logo size="lg" />
+            <Logo
+              size="lg"
+              logoSrc={logoSrc}
+              siteName={settings.siteName}
+              licenceNumber={settings.licenceNumber}
+            />
 
             <p className="max-w-xs leading-relaxed text-paper/75">
               {settings.siteName} recruits, trade-tests and documents workers in Bangladesh and
@@ -83,19 +99,35 @@ export async function Footer({ nav, settings }: { nav: SiteNav; settings: Public
             </p>
 
             <ul className="flex items-center gap-2">
-              {socials.map((social) => (
-                <li key={social.name}>
+              {settings.social.map((social) => (
+                <li key={social.network}>
                   <a
-                    href={social.href}
+                    href={social.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex size-10 items-center justify-center rounded-sm border border-paper/20 text-paper/75 transition-colors duration-(--dur-fast) hover:border-paper/50 hover:bg-paper/10 hover:text-paper"
                   >
-                    <Icon name={social.icon} size="md" label={social.name} />
+                    <Icon
+                      name={social.network}
+                      size="md"
+                      label={SOCIAL_NAME[social.network] ?? social.network}
+                    />
                   </a>
                 </li>
               ))}
             </ul>
+
+            {companyProfileHref ? (
+              <a
+                href={companyProfileHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm text-paper/75 underline-offset-4 transition-colors duration-(--dur-fast) hover:text-paper hover:underline"
+              >
+                <Icon name="pdf" size="sm" decorative />
+                Download our company profile
+              </a>
+            ) : null}
           </div>
 
           <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-4">

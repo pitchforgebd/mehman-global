@@ -1,0 +1,120 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import {
+  saveHeaderFooterSettingsFormAction,
+  type FormState,
+} from "@/actions/settings-header-footer";
+import { AuthNotice } from "@/components/admin/AuthSheet";
+import { LinkValuePicker } from "@/components/admin/LinkValuePicker";
+import { MediaPicker } from "@/components/admin/MediaPicker";
+import { Button } from "@/components/ui/Button";
+import { Field, Input, Textarea } from "@/components/ui/Field";
+import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import type { LinkValue } from "@/sections/link";
+
+export type HeaderFooterSettingsValues = {
+  readonly primary: LinkValue;
+  readonly secondary: LinkValue;
+  readonly ctaTitle: string;
+  readonly ctaDescription: string;
+  readonly companyProfileMediaId: string | null;
+};
+
+/**
+ * The header & footer settings form — docs/06 section 1.
+ *
+ * `LinkValuePicker` is a controlled component with no native form field of
+ * its own, so each CTA is carried as one JSON-stringified hidden input,
+ * parsed back by `src/actions/settings-header-footer.ts`.
+ */
+export function HeaderFooterSettingsForm({ values }: { values: HeaderFooterSettingsValues }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    saveHeaderFooterSettingsFormAction,
+    null,
+  );
+
+  const [primary, setPrimary] = useState<LinkValue>(values.primary);
+  const [secondary, setSecondary] = useState<LinkValue>(values.secondary);
+  const [companyProfileMediaId, setCompanyProfileMediaId] = useState(values.companyProfileMediaId);
+
+  const tabs: TabItem[] = [
+    {
+      id: "header",
+      label: "Header",
+      content: (
+        <div className="flex flex-col gap-6 pt-4">
+          <input type="hidden" name="primary" value={JSON.stringify(primary)} />
+          <Field id="primary-cta" label="Primary button">
+            {() => <LinkValuePicker id="primary-cta" value={primary} onChange={setPrimary} />}
+          </Field>
+
+          <input type="hidden" name="secondary" value={JSON.stringify(secondary)} />
+          <Field id="secondary-cta" label="Secondary button">
+            {() => <LinkValuePicker id="secondary-cta" value={secondary} onChange={setSecondary} />}
+          </Field>
+        </div>
+      ),
+    },
+    {
+      id: "footer",
+      label: "Footer",
+      content: (
+        <div className="flex flex-col gap-4 pt-4">
+          <Field
+            id="ctaTitle"
+            label="Call-to-action band title"
+            {...(state?.fieldErrors?.ctaTitle?.[0] ? { error: state.fieldErrors.ctaTitle[0] } : {})}
+            required
+          >
+            {(props) => (
+              <Input {...props} name="ctaTitle" defaultValue={values.ctaTitle} maxLength={160} />
+            )}
+          </Field>
+
+          <Field
+            id="ctaDescription"
+            label="Call-to-action band description"
+            {...(state?.fieldErrors?.ctaDescription?.[0]
+              ? { error: state.fieldErrors.ctaDescription[0] }
+              : {})}
+            required
+          >
+            {(props) => (
+              <Textarea
+                {...props}
+                name="ctaDescription"
+                defaultValue={values.ctaDescription}
+                maxLength={300}
+                rows={3}
+              />
+            )}
+          </Field>
+
+          <input type="hidden" name="companyProfileMediaId" value={companyProfileMediaId ?? ""} />
+          <MediaPicker
+            id="companyProfile"
+            label="Company profile document"
+            help="Optional — a PDF linked from the footer, once supplied."
+            value={companyProfileMediaId}
+            onChange={setCompanyProfileMediaId}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <form action={action} className="flex max-w-2xl flex-col gap-6">
+      {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
+      {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
+
+      <Tabs items={tabs} label="Header and footer settings" />
+
+      <Button type="submit" variant="primary" size="sm" disabled={pending} className="self-start">
+        {pending ? "Saving…" : "Save settings"}
+      </Button>
+    </form>
+  );
+}

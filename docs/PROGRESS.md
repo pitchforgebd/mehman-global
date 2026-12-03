@@ -15,7 +15,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 6 — Admin shell, dashboard, users & media | 🟦 In review (Cmd+K palette, where-used index, file replace, bulk delete deferred to 6.5 — owner's call) | 2026-12-01 | 2026-12-01 | |
 | 7 — CMS: pages, sections, menus, blog | 🟦 In review (both halves done — 7a split from 7b, owner's call) | 2026-12-02 | 2026-12-03 | |
 | 8 — Forms backend, leads & email | 🟦 In review (8a + 8b both done) | 2026-12-03 | 2026-12-04 | |
-| 9 — Site settings & SEO module | ⬜ | | | |
+| 9 — Site settings & SEO module | 🟦 In review (9a done — settings module; 9b, the SEO toolset, proposed separately) | 2026-12-04 | 2026-12-04 | |
 | 10 — Hardening, performance & QA | ⬜ | | | |
 | 11 — Production launch & handover | ⬜ | | | |
 
@@ -718,5 +718,39 @@ Everything 8a's own plan deferred to "everything that reads what 8a wrote": the 
 **Not run:** the four new e2e specs (`leads-inquiries`, `leads-job-orders`, `leads-candidates`, `cron`) — the local MySQL instance (Laragon) was not running during integration and attempting to start `mysqld.exe` directly outside Laragon's own launcher failed on a missing plugin DLL dependency, so this needs a `pnpm test:e2e` run once Laragon is up, by whoever picks this up for review.
 
 **Decisions:** D-119 (private download route's ownerType→permission map, three kinds not two) · D-120 (EmailLog retry architecture — the rendered body now lives in `payload`, not a template registry) · D-121 (the cleanup/retention/scheduled-posts cron's exact thresholds).
+
+---
+
+## Phase 9a — Site settings module · done 2026-12-04
+
+**Agreed before planning:** docs/14's Phase 9 ("Site settings & SEO module") splits the same way 7 and 8 did — 9a is this work, ten settings groups each becoming a real, admin-editable screen actually wired into what the public site and admin already read (or, in two cases, bypassed entirely); 9b (redirects, the 404 monitor, sitemap/robots richness, `/api/og`) is proposed separately once 9a is reviewed. Built in three stages: a foundation (mine — the nested per-group schema convention, the generic settings repo, all ten nav links, the static CSP allow-list, the maintenance-gate design), two agents in parallel (Agent A: general/branding/header-footer/maintenance/popups; Agent B: contact/social/forms/integrations/security), then integration (mine).
+
+**What exists now**
+
+| | |
+|---|---|
+| `src/server/settings/repo.ts`: `readSettingsGroup`/`writeSettingsGroup`, the two generic halves of the read-with-fallback/upsert shape `smtp`/`security` already hand-rolled | every group's own `src/server/settings/<group>.ts` owns its secrets, validation and cache-bump decision on top of these two |
+| Ten settings screens, each gated on `settings:view` to open and its own finer permission to save (`settings:manage` for most, `settings.email/integrations/security:manage`, `system:maintenance` for maintenance alone) | `src/app/(admin)/admin/(shell)/settings/{general,branding,header-footer,popups,maintenance,contact,social,forms,integrations,security}/`, matching `src/actions/settings-*.ts` and `src/components/admin/settings/*SettingsForm.tsx` |
+| `settingsSchema` (`src/content/contract.ts`) extended with six nested public groups (D-122): `branding`, `headerCtas`, `footer`, `popups`, `maintenance`, and the public half of `integrations` | `src/content/sources/database.ts`'s `loadSettings()` reads all six, `publicIntegrationsOf()` picking only the public fields out of the `integrations` row (R8) |
+| The public frontend actually wired to these settings: `Header.tsx`'s utility strip, `Footer.tsx`'s social links/CTA band/company-profile link, `Logo.tsx`'s optional uploaded image (SVG mark stays the default until one is configured), `PopupHost.tsx`'s copy, a new `Analytics.tsx` (conditional GA4/GTM/Meta Pixel `<Script>` tags) | `src/app/(site)/site-layout.tsx`, `src/components/site/{Header,Footer,Logo,PopupHost,Analytics}.tsx` |
+| The maintenance gate (D-124): `site-layout.tsx` renders a new `<MaintenancePage>` instead of the real chrome when `maintenance.enabled` and the visitor is not a signed-in admin | `src/components/site/MaintenancePage.tsx` |
+| Dynamic, branding-driven `manifest.ts`/`icon.tsx`/`apple-icon.tsx` (D-126), added to `scripts/build-static.mjs`'s existing move-aside/restore list alongside `robots.ts`/`sitemap.ts` | `src/app/{manifest.ts,icon.tsx,apple-icon.tsx}`, `tsconfig.static.json` (new) |
+| The static CSP allow-list for every analytics/verification/Turnstile host (D-123) | `src/proxy.ts`'s `publicCsp()` |
+| A real Turnstile branch in anti-spam, wired into all six public form actions (D-128) | `src/server/security/anti-spam.ts`, `src/actions/public-forms.ts` |
+| `cron/retention.ts`'s `CV_RETENTION_MONTHS` constant replaced by a real `forms.cvRetentionMonths` settings read, closing out D-121's own note that this was shaped for exactly this | `src/server/cron/retention.ts` |
+
+**No new dependency, no schema migration** — `SiteSetting`/`ContentVersion` already existed.
+
+**Two pre-existing bugs this phase's own "make every setting real" scope closed (D-127):** `Header.tsx`'s utility strip was reading hardcoded literals instead of `settings.licenceNumber`/`.associations`/`.contact`, which already existed and were already correct; `site-layout.tsx` imported `headerCtaLinks` straight from a fixture file *even in the database build*, so a header CTA could never be admin-edited no matter what got saved. Both fixed; both behaviour-preserving the moment this phase ships, since the new schemas' defaults are today's exact literal/fixture values.
+
+**One real bug found integrating against a freshly seeded database, not a fixture (D-125):** `popupsSchema`'s `jobOrder`/`cv` sub-objects had their own fields `.default()`-ed but not the objects themselves, so a `SiteSetting("popups")` row that does not exist yet (the seed script correctly does not create one) made the public home page throw a `ZodError` instead of falling back to the default copy — zod4 only substitutes a schema's own `.default()` for a missing key, never for a present-but-empty `{}`. Fixed by giving both sub-objects their own full-object default, the same typing zod4 already required of `headerCtas`/`footer`/`maintenance`.
+
+**Two pre-existing, out-of-scope e2e failures found, neither caused by this phase (D-129, D-130):** `pnpm build:static` fails with Next's own "Server Actions are not supported with static export," reproduced identically on the pre-Phase-9a tree via `git stash` + `git checkout 7a55f90 -- .`. The three lead-admin specs (`leads-inquiries`/`leads-job-orders`/`leads-candidates`) — never actually run since Phase 8b, per that phase's own note that Laragon's MySQL was not up during its integration — fail the first time anyone runs them, with the same "the session a test just created is not the one it ends up with" signature `users.spec.ts`'s already-recorded D-118 failure has; confirmed pre-existing the same way. Both recorded, neither investigated — out of this phase's settings-module scope.
+
+**Verified:** `pnpm verify` green, **559 unit tests**, `pnpm build` and `CONTENT_SOURCE=database pnpm build` both clean (every existing public route renders exactly as before; the ten new settings screens come up dynamic (`ƒ`), the three new metadata routes dynamic under the database source and static under fixtures). `tests/e2e/settings.spec.ts` (new, database-only beyond its first test — a Viewer can open a settings screen but not save it; saving general settings reflects on the public home page within the documented cache-bump window; the maintenance gate hides the site from an anonymous visitor, still shows it to the admin who just enabled it, and restores cleanly after) — all passing. The full existing e2e suite re-run under `CONTENT_SOURCE=database` at `--workers=1`: **207 passing**, with exactly D-118's/D-129's/D-130's known pre-existing failures and nothing new.
+
+**Not delivered, and why:** Phase 9b (redirects, the 404 monitor, sitemap/robots richness, `/api/og`) is explicitly deferred, to be proposed as its own plan once this stops for review.
+
+**Decisions:** D-122 (nested per-group settings schemas; which groups bump the cache; the integrations public/secret split) · D-123 (the CSP allow-list is static, only the script tags are settings-driven) · D-124 (the maintenance gate's placement and dynamic-boundary resolution) · D-125 (popups: text yes, options no — and the zod4 default-semantics bug this surfaced) · D-126 (manifest/icon/apple-icon dual-build handling, including the static build's own `tsconfig`) · D-127 (two pre-existing bugs this phase's scope closed: the header utility strip, the `headerCtaLinks` bypass) · D-128 (the Turnstile branch wired into the six public form actions) · D-129 (a pre-existing `pnpm build:static` failure, found, left open) · D-130 (three lead-admin e2e specs showing D-118's same pre-existing session failure, found, left open).
 
 <!-- Copy the block above for each phase as it starts -->

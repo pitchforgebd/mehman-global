@@ -7,6 +7,11 @@ const { db } = vi.hoisted(() => ({
     candidateApplication: { findMany: vi.fn(), update: vi.fn() },
     privateFile: { findUnique: vi.fn(), deleteMany: vi.fn() },
     leadActivity: { create: vi.fn() },
+    // Phase 9a: `runRetentionCron` now reads `cvRetentionMonths` from the
+    // `forms` settings group instead of a hardcoded constant. No row yet —
+    // `readFormsSettings` falls back to its own default of 24, matching
+    // every assertion below.
+    siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 

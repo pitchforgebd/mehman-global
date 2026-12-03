@@ -11,6 +11,7 @@ import { Logo } from "@/components/site/Logo";
 import { MobileNav } from "@/components/site/MobileNav";
 import { ServicesPanel } from "@/components/site/ServicesPanel";
 import type { NavItem, SiteNav } from "@/components/site/nav-data";
+import type { PublicSettings } from "@/content/contract";
 import { popupProps } from "@/lib/popup-props";
 import { cx } from "@/lib/cx";
 
@@ -34,7 +35,7 @@ import { cx } from "@/lib/cx";
  * both docs/08 section A1 and one of the reference-site defects docs/00
  * section 6 tells us not to reproduce.
  */
-export function Header({ nav }: { nav: SiteNav }) {
+export function Header({ nav, settings }: { nav: SiteNav; settings: PublicSettings }) {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -99,23 +100,25 @@ export function Header({ nav }: { nav: SiteNav }) {
       <div className="hidden bg-brand-band lg:block" data-theme="inverse">
         <Container className="flex h-9 items-center justify-between gap-6">
           <span className="text-xs text-paper/70">
-            Govt. licence <span className="text-code text-paper">RL-2337</span> &middot; BAIRA
-            member
+            Govt. licence <span className="text-code text-paper">{settings.licenceNumber}</span>
+            {settings.associations.length ? (
+              <> &middot; {settings.associations.join(", ")} member</>
+            ) : null}
           </span>
           <div className="flex items-center gap-5">
             <a
-              href="tel:+8801700000000"
+              href={`tel:${settings.contact.phone.replace(/[^+\d]/g, "")}`}
               className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
             >
               <Icon name="phone" size="sm" decorative />
-              +880 1700 000000
+              {settings.contact.phone}
             </a>
             <a
-              href="mailto:info@mehmanglobal.com"
+              href={`mailto:${settings.contact.email}`}
               className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
             >
               <Icon name="email" size="sm" decorative />
-              info@mehmanglobal.com
+              {settings.contact.email}
             </a>
           </div>
         </Container>
@@ -149,7 +152,11 @@ export function Header({ nav }: { nav: SiteNav }) {
           // bar sits 12px down and the solid one does not.
           className="mx-auto flex h-18 w-full max-w-(--container-site) items-center justify-between gap-6 bg-paper px-4 transition-[margin,border-radius,box-shadow] duration-(--dur-slow) ease-(--ease-out-soft) md:px-6"
         >
-          <Logo showWordmark={false} />
+          <Logo
+            showWordmark={false}
+            siteName={settings.siteName}
+            licenceNumber={settings.licenceNumber}
+          />
 
           <nav
             ref={navRef}

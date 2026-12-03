@@ -36,21 +36,14 @@ const HASHES: Record<string, Popup> = {
   "#submit-cv": "cv",
 };
 
-const COPY = {
-  "job-order": {
-    title: "Submit a job demand",
-    description:
-      "Tell us the trades, the headcount and the dates. A coordinator replies within one working day.",
-  },
-  cv: {
-    title: "Submit your CV",
-    description:
-      "Send your details once. We match them against live demands and call you when there is a test date.",
-  },
-} as const;
+export type PopupCopy = {
+  jobOrder: { title: string; description: string };
+  cv: { title: string; description: string };
+};
 
-export function PopupHost() {
+export function PopupHost({ popups }: { popups: PopupCopy }) {
   const [open, setOpen] = useState<Popup | null>(null);
+  const copy = { "job-order": popups.jobOrder, cv: popups.cv } as const;
 
   const close = useCallback(() => {
     setOpen(null);
@@ -96,7 +89,7 @@ export function PopupHost() {
   if (!open) return null;
 
   return (
-    <Dialog open onClose={close} title={COPY[open].title} description={COPY[open].description}>
+    <Dialog open onClose={close} title={copy[open].title} description={copy[open].description}>
       <Suspense fallback={<p className="py-6 text-sm text-ink-3">Loading the form…</p>}>
         {open === "job-order" ? <QuickJobDemandForm /> : <QuickCvForm />}
       </Suspense>

@@ -43,6 +43,50 @@ function signaturesMatch(expected: string, given: string): boolean {
   return timingSafeEqual(Buffer.from(expected), Buffer.from(given));
 }
 
+/**
+ * Cloudflare's siteverify endpoint — the Turnstile branch D-112 reserved.
+ *
+ * `token` is what the client posts back in the *same* `captchaAnswer` field
+ * every form already carries (`src/forms/schemas.ts`'s `antiSpam.captchaAnswer`):
+ * D-112 is explicit that turning this provider on must not re-architect the
+ * six form actions, so the field is repurposed rather than added to.
+ */
+async function verifyTurnstileToken(token: string, secret: string): Promise<boolean> {
+  try {
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ secret, response: token }),
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { success?: boolean };
+    return data.success === true;
+  } catch (error) {
+    console.error("[anti-spam] Turnstile verification failed", error);
+    return false;
+  }
+}
+
+/**
+ * The one spam check every public form calls, provider-aware — docs/10
+ * section 3, D-112. `formToken` is still checked unconditionally: the
+ * time-trap it carries catches a scripted instant submit whichever captcha
+ * provider is active, and only the second half (the typed/returned answer)
+ * branches on the setting.
+ */
+export async function verifySpamCheck(
+  formToken: string,
+  captchaAnswer: string,
+  provider: "builtin" | "turnstile",
+  turnstileSecret: string | undefined,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (provider === "turnstile" && turnstileSecret) {
+    return verifyTurnstileToken(captchaAnswer, turnstileSecret);
+  }
+  return verifyFormToken(formToken, captchaAnswer, now);
+}
+
 export function issueFormToken(): FormToken {
   const issuedAtMs = Date.now();
   const a = randomInt(2, 10);

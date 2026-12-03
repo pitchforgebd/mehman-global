@@ -111,7 +111,19 @@ const nextConfig: NextConfig = {
 
   // Next 16 removed `next lint` (docs/02 section 5), so there is no `eslint`
   // config key any more: linting is its own CI step via the ESLint CLI.
-  typescript: { ignoreBuildErrors: false },
+  //
+  // The static export points `next build`'s own type check at a second
+  // tsconfig that excludes `tests/` (Phase 9a). That check walks every file
+  // tsconfig's `include` reaches, tests included, and `tests/unit/manifest.test.ts`
+  // imports `@/app/manifest` directly — a file `scripts/build-static.mjs`'s
+  // own `MOVED` list has just renamed out of the tree for the duration of
+  // this one build. `pnpm typecheck` and the standalone build are
+  // untouched: both still check every test, since only the static export
+  // ever makes a route file briefly not exist on disk.
+  typescript: {
+    ignoreBuildErrors: false,
+    ...(staticExport ? { tsconfigPath: "tsconfig.static.json" } : {}),
+  },
 
   /* docs/11 section 3 — public media URLs stay clean; the route handler lands in Phase 4. */
   ...(staticExport
