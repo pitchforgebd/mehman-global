@@ -29,13 +29,17 @@ const consent = z.boolean().refine((value) => value, "Please agree before sendin
 /**
  * Anti-spam fields every form carries — docs/10 section 3.
  *
- * The honeypot must stay empty and the timestamp is issued when the form
- * renders. Both are checked on the server in Phase 8; they are declared here
- * so the browser sends them and the shape is settled now.
+ * `website` is the honeypot and must stay empty. `formToken` is the signed
+ * value `issueFormTokenAction` hands the form on mount — it carries both the
+ * time-trap and the expected captcha answer (`@/server/security/anti-spam`)
+ * and is opaque to the browser, which only ever echoes it back.
+ * `captchaAnswer` is what the visitor typed for the question that came with
+ * it.
  */
 const antiSpam = {
   website: z.string().max(0, "This field must be left empty").optional(),
-  issuedAt: z.string().optional(),
+  formToken: z.string().min(1, "Reload the page and try again"),
+  captchaAnswer: z.string().trim().min(1, "Answer the question above").max(10),
 };
 
 /**

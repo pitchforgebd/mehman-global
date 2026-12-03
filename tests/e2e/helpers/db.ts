@@ -256,6 +256,58 @@ export async function deleteMenuItemsLabelled(prefix: string): Promise<void> {
   await query("DELETE FROM menu_items WHERE label LIKE ?", [`${prefix}%`]);
 }
 
+/** A Phase 8 lead and everything it owns — a `PrivateFile`, a `LeadActivity`,
+ * and for a job order its items — none of which cascades on delete, since
+ * `ownerId`/`leadId` are plain indexed columns, not foreign keys. */
+export async function deleteInquiriesFrom(email: string): Promise<void> {
+  const rows = await query("SELECT id FROM inquiries WHERE email = ?", [email]);
+  const ids = rows.map((row) => row.id as string);
+  if (ids.length === 0) return;
+  const marks = ids.map(() => "?").join(", ");
+  await query(
+    `DELETE FROM private_files WHERE ownerType = 'inquiry' AND ownerId IN (${marks})`,
+    ids,
+  );
+  await query(
+    `DELETE FROM lead_activities WHERE leadType = 'inquiry' AND leadId IN (${marks})`,
+    ids,
+  );
+  await query(`DELETE FROM inquiries WHERE id IN (${marks})`, ids);
+}
+
+export async function deleteCandidatesFrom(email: string): Promise<void> {
+  const rows = await query("SELECT id FROM candidate_applications WHERE email = ?", [email]);
+  const ids = rows.map((row) => row.id as string);
+  if (ids.length === 0) return;
+  const marks = ids.map(() => "?").join(", ");
+  await query(
+    `DELETE FROM private_files WHERE ownerType = 'candidate' AND ownerId IN (${marks})`,
+    ids,
+  );
+  await query(
+    `DELETE FROM lead_activities WHERE leadType = 'candidate' AND leadId IN (${marks})`,
+    ids,
+  );
+  await query(`DELETE FROM candidate_applications WHERE id IN (${marks})`, ids);
+}
+
+export async function deleteJobOrdersFor(companyName: string): Promise<void> {
+  const rows = await query("SELECT id FROM job_orders WHERE companyName = ?", [companyName]);
+  const ids = rows.map((row) => row.id as string);
+  if (ids.length === 0) return;
+  const marks = ids.map(() => "?").join(", ");
+  await query(
+    `DELETE FROM private_files WHERE ownerType = 'job_order' AND ownerId IN (${marks})`,
+    ids,
+  );
+  await query(
+    `DELETE FROM lead_activities WHERE leadType = 'job_order' AND leadId IN (${marks})`,
+    ids,
+  );
+  await query(`DELETE FROM job_order_items WHERE jobOrderId IN (${marks})`, ids);
+  await query(`DELETE FROM job_orders WHERE id IN (${marks})`, ids);
+}
+
 export async function userByEmail(
   email: string,
 ): Promise<{ id: string; failedLoginCount: number; lockedUntil: Date | null } | null> {

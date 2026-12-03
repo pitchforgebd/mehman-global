@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-/** The forms — docs/10 section 2. Submission is a stub until Phase 8. */
+import { deleteInquiriesFrom, deleteJobOrdersFor } from "./helpers/db";
+import { answerCaptcha } from "./helpers/forms";
+
+/** The forms — docs/10 sections 2 and 3. Submission is real as of Phase 8a. */
 
 test.describe("short forms", () => {
   test.describe("without JavaScript", () => {
@@ -24,16 +27,22 @@ test.describe("short forms", () => {
     await expect(page.getByLabel(/Full name/)).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("a valid contact form says plainly that nothing was sent", async ({ page }) => {
-    await page.goto("/contact-us");
-    await page.getByLabel(/Full name/).fill("Rafiqul Islam");
-    await page.getByLabel(/^Email/).fill("rafiq@example.com");
-    await page.getByLabel(/Subject/).fill("Welders");
-    await page.getByLabel(/^Message/).fill("We need forty welders in March.");
-    await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Send message" }).click();
+  test("a valid contact form sends and shows a thank-you", async ({ page }) => {
+    const email = `e2e-contact-${Date.now()}@example.com`;
+    try {
+      await page.goto("/contact-us");
+      await page.getByLabel(/Full name/).fill("Rafiqul Islam");
+      await page.getByLabel(/^Email/).fill(email);
+      await page.getByLabel(/Subject/).fill("Welders");
+      await page.getByLabel(/^Message/).fill("We need forty welders in March.");
+      await answerCaptcha(page);
+      await page.getByRole("checkbox").check();
+      await page.getByRole("button", { name: "Send message" }).click();
 
-    await expect(page.getByText("Nothing has been sent")).toBeVisible();
+      await expect(page.getByText("Thank you — this has been sent")).toBeVisible();
+    } finally {
+      await deleteInquiriesFrom(email);
+    }
   });
 
   test("the CV form requires a file and refuses the wrong kind", async ({ page }) => {
@@ -61,28 +70,34 @@ test.describe("short forms", () => {
 test("the home page consultation form stays readable on the dark band", async ({ page }) => {
   // The card is paper inside an inverse section: the states after submitting
   // are where the dark-band colours would leak back in.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const form = page.locator("#consultation");
-  await form.getByLabel(/Full name/).fill("Rafiqul Islam");
-  await form.getByLabel(/Business email/).fill("rafiq@example.com");
-  await form.getByLabel(/Phone or WhatsApp/).fill("+880 1700 000000");
-  await form.getByLabel(/Service needed/).selectOption("Overseas recruitment");
-  await form.getByLabel(/Requirement/).fill("Forty welders for March.");
-  await form.getByRole("checkbox").check();
-  await form.getByRole("button", { name: "Request a consultation" }).click();
-  await expect(form.getByText("Nothing has been sent")).toBeVisible();
-  await page.waitForTimeout(400);
+  const email = `e2e-consultation-${Date.now()}@example.com`;
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const form = page.locator("#consultation");
+    await form.getByLabel(/Full name/).fill("Rafiqul Islam");
+    await form.getByLabel(/Business email/).fill(email);
+    await form.getByLabel(/Phone or WhatsApp/).fill("+880 1700 000000");
+    await form.getByLabel(/Service needed/).selectOption("Overseas recruitment");
+    await form.getByLabel(/Requirement/).fill("Forty welders for March.");
+    await answerCaptcha(form);
+    await form.getByRole("checkbox").check();
+    await form.getByRole("button", { name: "Request a consultation" }).click();
+    await expect(form.getByText("Thank you — this has been sent")).toBeVisible();
+    await page.waitForTimeout(400);
 
-  const results = await new AxeBuilder({ page })
-    .include("#consultation")
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    const results = await new AxeBuilder({ page })
+      .include("#consultation")
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  } finally {
+    await deleteInquiriesFrom(email);
+  }
 });
 
-async function fillEmployer(page: Page) {
-  await page.getByLabel(/Company name/).fill("Al Noor Contracting");
+async function fillEmployer(page: Page, company = "Al Noor Contracting") {
+  await page.getByLabel(/Company name/).fill(company);
   await page.getByLabel(/Country of deployment/).selectOption("Saudi Arabia");
   await page.getByLabel(/Contact person/).fill("Rafiqul Islam");
   await page.getByLabel(/Business email/).fill("rafiq@example.com");
@@ -156,22 +171,29 @@ test.describe("job order", () => {
     await expect(page.getByTestId("job-order-total")).toHaveText("7");
   });
 
-  test("reaches review and submits, saying nothing was sent", async ({ page }) => {
-    await fillEmployer(page);
-    await next(page);
-    await fillRow(page, 0, "3");
-    await next(page);
-    await next(page);
-    await next(page);
+  test("reaches review and submits, showing the real reference number", async ({ page }) => {
+    const company = `E2E Job Order Co ${Date.now()}`;
+    try {
+      await fillEmployer(page, company);
+      await next(page);
+      await fillRow(page, 0, "3");
+      await next(page);
+      await next(page);
+      await next(page);
 
-    await expect(page.getByRole("heading", { name: /Manpower — 3 in total/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Manpower — 3 in total/ })).toBeVisible();
 
-    await page.getByRole("button", { name: "Submit job order" }).click();
-    await expect(page.getByText("Please agree before sending this")).toBeVisible();
+      await page.getByRole("button", { name: "Submit job order" }).click();
+      await expect(page.getByText("Please agree before sending this")).toBeVisible();
 
-    await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Submit job order" }).click();
-    await expect(page.getByText("Nothing has been sent")).toBeVisible();
+      await answerCaptcha(page);
+      await page.getByRole("checkbox").check();
+      await page.getByRole("button", { name: "Submit job order" }).click();
+      await expect(page.getByText("Thank you — this has been sent")).toBeVisible();
+      await expect(page.getByText(/^JO-\d{4}-\d{6}$/)).toBeVisible();
+    } finally {
+      await deleteJobOrdersFor(company);
+    }
   });
 
   test("refuses the wrong kind of document and keeps files out of the draft", async ({ page }) => {

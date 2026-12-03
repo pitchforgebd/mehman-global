@@ -4,15 +4,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useFieldArray, useForm, type FieldPath } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 
+import { submitJobOrder } from "@/actions/public-forms";
 import { Button } from "@/components/ui/Button";
 import {
+  CaptchaField,
   ConsentField,
   Honeypot,
+  PENDING_FORM_TOKEN,
   SelectField,
-  StubNotice,
   SubmittedNotice,
   TextField,
   TextareaField,
+  useFormToken,
 } from "@/forms/FormShell";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
@@ -43,11 +46,13 @@ import {
  *    minutes of typing. It is session storage rather than local: a demand
  *    letter left in a shared browser for a week is a data problem.
  *  - **A live total.** The headcount is summed as rows are added, and
- *    recomputed on the server in Phase 8, because the number is the thing the
- *    whole demand is priced on.
+ *    recomputed on the server (`src/actions/public-forms.ts`), because the
+ *    number is the thing the whole demand is priced on and a client-sent
+ *    total is never trusted.
  *
- * Files are collected in step four but not uploaded: the submission pipeline
- * is Phase 8, and this form says so rather than pretending.
+ * Step four's files are kept as real `File[]` in local state, outside both
+ * RHF and `sessionStorage`, and uploaded only once step five actually
+ * submits — see `onValid` below.
  */
 const STEPS = [
   "Employer details",
@@ -95,16 +100,23 @@ export function JobOrderForm() {
   const prefix = useId();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
-  const [files, setFiles] = useState<string[]>([]);
+  const [reference, setReference] = useState<string | undefined>(undefined);
+  // The real `File` objects, not just their names — step 5's submit needs
+  // the bytes, and these never go through RHF or `sessionStorage` (a demand
+  // letter left in a shared browser's storage for a week is a data problem).
+  const [files, setFiles] = useState<File[]>([]);
   const [filesError, setFilesError] = useState<string | null>(null);
   const restored = useRef(false);
+  const captcha = useFormToken();
 
   const form = useForm<JobOrderValues>({
     resolver: standardSchemaResolver(jobOrderSchema),
     // `date` starts empty and is filled on mount: calling `new Date()` while
     // rendering makes the output unstable, and Next refuses to prerender a
-    // client component that does it.
-    defaultValues: { date: "", rows: [{ ...emptyRow }] },
+    // client component that does it. `formToken` starts as a non-empty
+    // placeholder so client-side validation passes; the real token from
+    // `useFormToken` is merged in at submit time (see `FormShell.tsx`).
+    defaultValues: { date: "", rows: [{ ...emptyRow }], formToken: PENDING_FORM_TOKEN },
   });
 
   const {
@@ -114,7 +126,8 @@ export function JobOrderForm() {
     trigger,
     watch,
     reset,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = form;
 
   const rows = useFieldArray({ control, name: "rows" });
@@ -153,7 +166,7 @@ export function JobOrderForm() {
         ? "Attach up to three files"
         : (chosen.map((file) => fileProblem(file, "jobOrder")).find(Boolean) ?? null);
     setFilesError(problem);
-    setFiles(problem ? [] : chosen.map((file) => file.name));
+    setFiles(problem ? [] : chosen);
   }
 
   async function next() {
@@ -173,31 +186,48 @@ export function JobOrderForm() {
   if (submitted) {
     return (
       <SubmittedNotice
-        reference="JO-2026-000123"
+        {...(reference ? { reference } : {})}
         onReset={() => {
           clearDraft();
           reset();
           setFiles([]);
           setStep(0);
           setSubmitted(false);
+          setReference(undefined);
         }}
       />
     );
   }
 
+  async function onValid(values: JobOrderValues) {
+    const result = await submitJobOrder(
+      { ...values, formToken: captcha.token ?? "" },
+      files.map((file) => ({ name: file.name, blob: file })),
+    );
+
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      return;
+    }
+
+    clearDraft();
+    setReference(result.data.reference);
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) =>
-        void handleSubmit(() => {
-          clearDraft();
-          setSubmitted(true);
-        })(event)
-      }
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-8"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <StepRail current={step} onSelect={setStep} />
 
@@ -526,29 +556,36 @@ export function JobOrderForm() {
             {files.length > 0 ? (
               <ul className="flex flex-col gap-2">
                 {files.map((file) => (
-                  <li key={file} className="flex items-center gap-2 text-sm text-ink-2">
+                  <li key={file.name} className="flex items-center gap-2 text-sm text-ink-2">
                     <Icon name="pdf" size="sm" decorative className="text-ink-3" />
-                    {file}
+                    {file.name}
                   </li>
                 ))}
               </ul>
             ) : null}
-
-            <p className="text-sm text-ink-3">
-              Files are listed here but not uploaded: the upload and virus checks are built with the
-              submission pipeline in Phase 8.
-            </p>
           </div>
         ) : null}
 
         {step === 4 ? (
           <div className="flex flex-col gap-6">
-            <Summary files={files} values={watched} total={total} onEdit={setStep} />
+            <Summary
+              files={files.map((file) => file.name)}
+              values={watched}
+              total={total}
+              onEdit={setStep}
+            />
 
             <p className="measure text-sm text-ink-2">
               By submitting this order you confirm that the terms above are the terms you will
               offer, and that they comply with the labour law of the country of deployment.
             </p>
+
+            <CaptchaField
+              id={`${prefix}-captcha`}
+              question={captcha.question}
+              error={errors.captchaAnswer}
+              register={register("captchaAnswer")}
+            />
 
             <ConsentField
               id={`${prefix}-consent`}
@@ -573,8 +610,8 @@ export function JobOrderForm() {
             Continue
           </Button>
         ) : (
-          <Button key="submit" type="submit" icon="arrowRight">
-            Submit job order
+          <Button key="submit" type="submit" icon="arrowRight" disabled={isSubmitting}>
+            {isSubmitting ? "Submitting…" : "Submit job order"}
           </Button>
         )}
 

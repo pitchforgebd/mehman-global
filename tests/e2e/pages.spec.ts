@@ -54,7 +54,7 @@ test.describe("the pages list", () => {
     await expect(page.getByRole("heading", { name: "About Us", level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: "Content" })).toBeVisible();
     await expect(page.getByRole("link", { name: "SEO" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
   });
 
   test("a Viewer sees the list with no way to create or delete", async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe("the Settings tab", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/pages");
     await page.getByRole("link", { name: "About Us" }).click();
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
 
     const summary = page.getByLabel("Service summary");
     const original = await summary.inputValue();
@@ -92,7 +92,7 @@ test.describe("the Settings tab", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/pages");
     await page.getByRole("link", { name: "Home", exact: true }).click();
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
 
     const slug = page.getByLabel("Address");
     await expect(slug).toBeDisabled();

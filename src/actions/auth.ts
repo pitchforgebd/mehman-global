@@ -37,7 +37,7 @@ import {
   totpSecretFor,
   verifyTotp,
 } from "@/server/auth/totp";
-import { inviteEmail, passwordResetEmail } from "@/server/mail/templates";
+import { inviteEmail, passwordResetEmail } from "@/server/mail/templates/auth";
 import { sendMail } from "@/server/mail/transport";
 import { consume, forget } from "@/server/security/rate-limit";
 import { clientIp, clientIpHash, clientUserAgent } from "@/server/security/request";

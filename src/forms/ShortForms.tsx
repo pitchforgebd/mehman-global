@@ -4,17 +4,26 @@ import { Controller, useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useId, useState } from "react";
 
+import {
+  submitCandidateCv,
+  submitContact,
+  submitConsultation,
+  submitQuickCv,
+  submitQuickJobDemand,
+} from "@/actions/public-forms";
 import { Button } from "@/components/ui/Button";
 import {
+  CaptchaField,
   ConsentField,
   FileField,
   fileError,
   Honeypot,
+  PENDING_FORM_TOKEN,
   SelectField,
-  StubNotice,
   SubmittedNotice,
   TextField,
   TextareaField,
+  useFormToken,
   useHydrated,
 } from "@/forms/FormShell";
 import {
@@ -41,45 +50,72 @@ import {
  * you want, consent. Splitting them into five files would mean five copies of
  * the same twelve lines of wiring.
  *
- * Validation is `react-hook-form` with the same zod schemas Phase 8's Server
- * Actions will use, so the browser and the server cannot disagree about what
- * counts as valid.
+ * Validation is `react-hook-form` with the same zod schemas
+ * `src/actions/public-forms.ts` re-validates with (each `.strict()`'d there),
+ * so the browser and the server cannot disagree about what counts as valid.
+ *
+ * **`QuickJobDemandForm`, `QuickCvForm` and `CandidateCvForm` pass
+ * `{ raw: true }` to the resolver.** Without it, a successful validation
+ * replaces `values` in the submit callback with the *parsed* output —
+ * reconstructed plain `{ name, size }` objects for the file field, with the
+ * real `File` gone. `raw: true` keeps the actual `File` the browser put there
+ * so it can be read into bytes and sent to the matching Server Action as its
+ * own argument (see the module comment in `public-forms.ts`).
  */
-function useStubSubmit() {
-  const [submitted, setSubmitted] = useState(false);
-  return { submitted, submit: () => setSubmitted(true), reset: () => setSubmitted(false) };
+function useCaptchaField(prefix: string) {
+  const { token, question } = useFormToken();
+  return { token, question, id: `${prefix}-captcha` };
 }
 
 export function ContactForm() {
   const prefix = useId();
-  const { submitted, submit, reset } = useStubSubmit();
+  const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
+  const captcha = useCaptchaField(prefix);
   const {
     register,
     handleSubmit,
     reset: resetFields,
-    formState: { errors },
-  } = useForm<ContactValues>({ resolver: standardSchemaResolver(contactSchema) });
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ContactValues>({
+    resolver: standardSchemaResolver(contactSchema),
+    defaultValues: { formToken: PENDING_FORM_TOKEN },
+  });
 
   if (submitted) {
     return (
       <SubmittedNotice
         onReset={() => {
           resetFields();
-          reset();
+          setSubmitted(false);
         }}
       />
     );
   }
 
+  async function onValid(values: ContactValues) {
+    const result = await submitContact({ ...values, formToken: captcha.token ?? "" });
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -127,14 +163,26 @@ export function ContactForm() {
         register={register("message")}
       />
 
+      <CaptchaField
+        id={captcha.id}
+        question={captcha.question}
+        error={errors.captchaAnswer}
+        register={register("captchaAnswer")}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
         register={register("consent")}
       />
 
-      <Button type="submit" disabled={!hydrated} icon="arrowRight" className="w-fit">
-        Send message
+      <Button
+        type="submit"
+        disabled={!hydrated || isSubmitting}
+        icon="arrowRight"
+        className="w-fit"
+      >
+        {isSubmitting ? "Sending…" : "Send message"}
       </Button>
     </form>
   );
@@ -142,34 +190,53 @@ export function ContactForm() {
 
 export function ConsultationForm() {
   const prefix = useId();
-  const { submitted, submit, reset } = useStubSubmit();
+  const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
+  const captcha = useCaptchaField(prefix);
   const {
     register,
     handleSubmit,
     reset: resetFields,
-    formState: { errors },
-  } = useForm<ConsultationValues>({ resolver: standardSchemaResolver(consultationSchema) });
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ConsultationValues>({
+    resolver: standardSchemaResolver(consultationSchema),
+    defaultValues: { formToken: PENDING_FORM_TOKEN },
+  });
 
   if (submitted) {
     return (
       <SubmittedNotice
         onReset={() => {
           resetFields();
-          reset();
+          setSubmitted(false);
         }}
       />
     );
   }
 
+  async function onValid(values: ConsultationValues) {
+    const result = await submitConsultation({ ...values, formToken: captcha.token ?? "" });
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -230,14 +297,26 @@ export function ConsultationForm() {
         register={register("message")}
       />
 
+      <CaptchaField
+        id={captcha.id}
+        question={captcha.question}
+        error={errors.captchaAnswer}
+        register={register("captchaAnswer")}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
         register={register("consent")}
       />
 
-      <Button type="submit" disabled={!hydrated} icon="arrowRight" className="w-fit">
-        Request a consultation
+      <Button
+        type="submit"
+        disabled={!hydrated || isSubmitting}
+        icon="arrowRight"
+        className="w-fit"
+      >
+        {isSubmitting ? "Sending…" : "Request a consultation"}
       </Button>
     </form>
   );
@@ -245,35 +324,69 @@ export function ConsultationForm() {
 
 export function QuickJobDemandForm() {
   const prefix = useId();
-  const { submitted, submit, reset } = useStubSubmit();
+  const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
+  const captcha = useCaptchaField(prefix);
   const {
     control,
     register,
     handleSubmit,
     reset: resetFields,
-    formState: { errors },
-  } = useForm<QuickJobDemandValues>({ resolver: standardSchemaResolver(quickJobDemandSchema) });
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<QuickJobDemandValues>({
+    resolver: standardSchemaResolver(quickJobDemandSchema, undefined, { raw: true }),
+    defaultValues: { formToken: PENDING_FORM_TOKEN },
+  });
 
   if (submitted) {
     return (
       <SubmittedNotice
         onReset={() => {
           resetFields();
-          reset();
+          setSubmitted(false);
         }}
       />
     );
   }
 
+  async function onValid(values: QuickJobDemandValues) {
+    // A real `File`, not the `{ name, size }` shape `QuickJobDemandValues`
+    // claims — see the module comment above.
+    const file = values.attachment?.[0] as unknown as File | undefined;
+
+    const result = await submitQuickJobDemand(
+      {
+        ...values,
+        attachment: file ? [{ name: file.name, size: file.size }] : undefined,
+        formToken: captcha.token ?? "",
+      },
+      file ? { name: file.name, blob: file } : null,
+    );
+
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      if (result.fieldErrors?.attachment?.[0]) {
+        setError("attachment", { type: "server", message: result.fieldErrors.attachment[0] });
+      }
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-5"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -347,14 +460,21 @@ export function QuickJobDemandForm() {
         )}
       />
 
+      <CaptchaField
+        id={captcha.id}
+        question={captcha.question}
+        error={errors.captchaAnswer}
+        register={register("captchaAnswer")}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
         register={register("consent")}
       />
 
-      <Button type="submit" disabled={!hydrated} icon="arrowRight" block>
-        Submit job demand
+      <Button type="submit" disabled={!hydrated || isSubmitting} icon="arrowRight" block>
+        {isSubmitting ? "Sending…" : "Submit job demand"}
       </Button>
     </form>
   );
@@ -362,35 +482,63 @@ export function QuickJobDemandForm() {
 
 export function QuickCvForm() {
   const prefix = useId();
-  const { submitted, submit, reset } = useStubSubmit();
+  const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
+  const captcha = useCaptchaField(prefix);
   const {
     control,
     register,
     handleSubmit,
     reset: resetFields,
-    formState: { errors },
-  } = useForm<QuickCvValues>({ resolver: standardSchemaResolver(quickCvSchema) });
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<QuickCvValues>({
+    resolver: standardSchemaResolver(quickCvSchema, undefined, { raw: true }),
+    defaultValues: { formToken: PENDING_FORM_TOKEN },
+  });
 
   if (submitted) {
     return (
       <SubmittedNotice
         onReset={() => {
           resetFields();
-          reset();
+          setSubmitted(false);
         }}
       />
     );
   }
 
+  async function onValid(values: QuickCvValues) {
+    const file = values.cv[0] as unknown as File;
+
+    const result = await submitQuickCv(
+      { ...values, cv: [{ name: file.name, size: file.size }], formToken: captcha.token ?? "" },
+      { name: file.name, blob: file },
+    );
+
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      if (result.fieldErrors?.cv?.[0]) {
+        setError("cv", { type: "server", message: result.fieldErrors.cv[0] });
+      }
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-5"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <TextField
         id={`${prefix}-name`}
@@ -457,14 +605,21 @@ export function QuickCvForm() {
         )}
       />
 
+      <CaptchaField
+        id={captcha.id}
+        question={captcha.question}
+        error={errors.captchaAnswer}
+        register={register("captchaAnswer")}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
         register={register("consent")}
       />
 
-      <Button type="submit" disabled={!hydrated} icon="arrowRight" block>
-        Submit CV
+      <Button type="submit" disabled={!hydrated || isSubmitting} icon="arrowRight" block>
+        {isSubmitting ? "Sending…" : "Submit CV"}
       </Button>
     </form>
   );
@@ -472,35 +627,63 @@ export function QuickCvForm() {
 
 export function CandidateCvForm() {
   const prefix = useId();
-  const { submitted, submit, reset } = useStubSubmit();
+  const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
+  const captcha = useCaptchaField(prefix);
   const {
     control,
     register,
     handleSubmit,
     reset: resetFields,
-    formState: { errors },
-  } = useForm<CandidateCvValues>({ resolver: standardSchemaResolver(candidateCvSchema) });
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<CandidateCvValues>({
+    resolver: standardSchemaResolver(candidateCvSchema, undefined, { raw: true }),
+    defaultValues: { formToken: PENDING_FORM_TOKEN },
+  });
 
   if (submitted) {
     return (
       <SubmittedNotice
         onReset={() => {
           resetFields();
-          reset();
+          setSubmitted(false);
         }}
       />
     );
   }
 
+  async function onValid(values: CandidateCvValues) {
+    const file = values.cv[0] as unknown as File;
+
+    const result = await submitCandidateCv(
+      { ...values, cv: [{ name: file.name, size: file.size }], formToken: captcha.token ?? "" },
+      { name: file.name, blob: file },
+    );
+
+    if (!result.ok) {
+      setError("root", { type: "server", message: result.error });
+      if (result.fieldErrors?.cv?.[0]) {
+        setError("cv", { type: "server", message: result.fieldErrors.cv[0] });
+      }
+      return;
+    }
+    setSubmitted(true);
+  }
+
   return (
     <form
       noValidate
-      onSubmit={(event) => void handleSubmit(submit)(event)}
+      onSubmit={(event) => void handleSubmit(onValid)(event)}
       className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
     >
       <Honeypot register={register("website")} />
-      <StubNotice />
+
+      {errors.root?.message ? (
+        <p className="text-sm text-danger" role="alert">
+          {errors.root.message}
+        </p>
+      ) : null}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -586,14 +769,26 @@ export function CandidateCvForm() {
         )}
       />
 
+      <CaptchaField
+        id={captcha.id}
+        question={captcha.question}
+        error={errors.captchaAnswer}
+        register={register("captchaAnswer")}
+      />
+
       <ConsentField
         id={`${prefix}-consent`}
         error={errors.consent}
         register={register("consent")}
       />
 
-      <Button type="submit" disabled={!hydrated} icon="arrowRight" className="w-fit">
-        Submit CV
+      <Button
+        type="submit"
+        disabled={!hydrated || isSubmitting}
+        icon="arrowRight"
+        className="w-fit"
+      >
+        {isSubmitting ? "Sending…" : "Submit CV"}
       </Button>
     </form>
   );

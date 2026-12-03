@@ -76,7 +76,22 @@ export type OutgoingMail = {
   readonly payload?: Record<string, unknown>;
   readonly relatedType?: string;
   readonly relatedId?: string;
+  /** The job order PDF, a CV, or a job-demand attachment — docs/10 section 4. */
+  readonly attachments?: { filename: string; content: Buffer }[];
+  /**
+   * Overrides the SMTP settings' own static reply-to — docs/10 section 4: "a
+   * lead's admin notification replies to the submitter, not to the agency's
+   * own inbox," so staff can hit reply and reach the person who asked.
+   */
+  readonly replyTo?: string;
 };
+
+/**
+ * The retry schedule docs/10 section 4 specifies: 5 min, 15 min, 1 h, 6 h,
+ * then give up. Index 0 is the delay before the *second* attempt — the first
+ * attempt already happened inline, in `sendMail` itself.
+ */
+const RETRY_DELAYS_MS = [5, 15, 60, 6 * 60].map((minutes) => minutes * 60_000);
 
 export type SendOutcome = {
   readonly sent: boolean;
@@ -147,11 +162,16 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
   try {
     await transport.sendMail({
       from: { name: settings.fromName, address: settings.fromEmail },
-      ...(settings.replyTo ? { replyTo: settings.replyTo } : {}),
+      ...(mail.replyTo
+        ? { replyTo: mail.replyTo }
+        : settings.replyTo
+          ? { replyTo: settings.replyTo }
+          : {}),
       to: mail.to,
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
+      ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
     });
 
     await db.emailLog.update({
@@ -161,13 +181,37 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
     return { sent: true, logId: log.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    await db.emailLog.update({
-      where: { id: log.id },
-      data: { status: "FAILED", attempts: 1, lastError: message.slice(0, 500) },
-    });
     console.error("[mail] send failed", mail.template, message);
+    await recordFailure(log.id, 1, message);
     return { sent: false, logId: log.id, error: message };
   } finally {
     transport.close();
   }
+}
+
+/**
+ * One attempt failed — decide whether there is another one coming.
+ *
+ * `attempts` is the number that just failed, 1-based. Staying `QUEUED` with a
+ * `nextAttemptAt` is what makes the row visible to the retry cron (docs/13
+ * section 7's `emails` job, built in Phase 8b); `GAVE_UP` on the fifth is what
+ * stops it polling a message that will never go. `FAILED` is left unused here
+ * — nothing in this pipeline can yet tell a transient SMTP error from a
+ * permanently bad address, so every failure is treated as retryable until the
+ * attempt count says otherwise.
+ */
+async function recordFailure(logId: string, attempts: number, message: string): Promise<void> {
+  const delay = RETRY_DELAYS_MS[attempts - 1];
+  await db.emailLog.update({
+    where: { id: logId },
+    data:
+      delay !== undefined
+        ? {
+            status: "QUEUED",
+            attempts,
+            lastError: message.slice(0, 500),
+            nextAttemptAt: new Date(Date.now() + delay),
+          }
+        : { status: "GAVE_UP", attempts, lastError: message.slice(0, 500) },
+  });
 }

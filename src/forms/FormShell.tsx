@@ -1,23 +1,24 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { issueFormTokenAction } from "@/actions/form-token";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
 import { TextLink } from "@/components/ui/Link";
-import { cx } from "@/lib/cx";
 import { FILE_KINDS, type FileKind } from "@/forms/schemas";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 
 /**
  * The parts every form on this site shares — docs/10 sections 2 and 3.
  *
- * Submission is a stub in Phase 3 and says so on screen. The real pipeline
- * (honeypot checked, time-trap, captcha, rate limit, storage, email) is
- * Phase 8. A form that looks like it sent and did not is worse than one that
- * admits it, especially on a site where the thing being sent is someone's
- * job application.
+ * The real submission pipeline (honeypot checked, time-trap, captcha, rate
+ * limit, storage, email) is Phase 8a, in `src/actions/public-forms.ts`. Every
+ * form calls `useFormToken()` once on mount for its time-trap/captcha token,
+ * shows the question through `CaptchaField`, and merges the token into its
+ * payload at submit time — see the comment on `useFormToken` for why that is
+ * not a registered field.
  */
 /**
  * The forms are paper cards, even on the dark band. `TextLink` and `Button`
@@ -238,6 +239,70 @@ export function fileError(error: unknown): string | undefined {
   return value?.message ?? value?.[0]?.message;
 }
 
+/**
+ * The time-trap/captcha token every form needs — docs/10 section 3 b and c.
+ *
+ * Fetched once on mount through `issueFormTokenAction` (a public Server
+ * Action — reading the clock inside the page's own render has broken static
+ * prerendering twice already in this project, per that action's own
+ * comment). Kept in plain `useState`, **not** written into the form via
+ * `register`/`setValue`: the token is opaque to the visitor, there is
+ * nothing for them to correct if it is missing, and syncing an async value
+ * into a field that react-hook-form also validates is exactly the kind of
+ * race a late-arriving fetch creates. The schema's `formToken` field is
+ * instead given a non-empty placeholder as its default value — enough for
+ * `useForm`'s own validation to pass — and every submit handler overwrites
+ * it with the real token from here right before calling the Server Action.
+ */
+export function useFormToken(): {
+  readonly token: string | null;
+  readonly question: string | null;
+} {
+  const [state, setState] = useState<{ token: string; question: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void issueFormTokenAction().then((result) => {
+      if (active && result.ok) setState(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { token: state?.token ?? null, question: state?.question ?? null };
+}
+
+/** The placeholder every form's `formToken` default value starts as — see `useFormToken`. */
+export const PENDING_FORM_TOKEN = "pending";
+
+/** The question from `useFormToken`, and a text field for the typed answer. */
+export function CaptchaField({
+  id,
+  question,
+  error,
+  register,
+}: {
+  id: string;
+  question: string | null;
+  error?: FieldError | undefined;
+  register: UseFormRegisterReturn;
+}) {
+  return (
+    <Field
+      id={id}
+      label={question ? `Quick check: what is ${question}?` : "Loading a quick check…"}
+      help="This keeps automated spam out — it is not shared or stored."
+      {...(error?.message ? { error: error.message } : {})}
+      required
+    >
+      {(props) => (
+        <Input {...props} type="text" inputMode="numeric" autoComplete="off" {...register} />
+      )}
+    </Field>
+  );
+}
+
 export function ConsentField({
   error,
   register,
@@ -272,48 +337,31 @@ export function ConsentField({
   );
 }
 
-/** The banner every form carries until Phase 8 wires the pipeline. */
-export function StubNotice({ className }: { className?: string }) {
-  return (
-    <p
-      className={cx(
-        "flex items-start gap-2 rounded-sm border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-ink-2",
-        className,
-      )}
-    >
-      <Icon name="info" size="sm" decorative className="mt-0.5 shrink-0 text-warning" />
-      <span>
-        This form is not connected yet. Validation works; sending starts in the next phase. Use the
-        phone number or email on this page in the meantime.
-      </span>
-    </p>
-  );
-}
-
-/** What a form shows once it has "sent" — honest about what happened. */
+/** What a form shows once it has actually been sent — docs/10 section 3. */
 export function SubmittedNotice({
   onReset,
   reference,
 }: {
   onReset: () => void;
+  /** The job order's own reference — the only one of the six forms with a
+   * human-meaningful number to show (docs/10 section 5). */
   reference?: string;
 }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-lg border border-rule bg-paper-2 p-6 text-ink">
       <Icon name="checkCircle" size="lg" decorative className="text-brand" />
       <div className="flex flex-col gap-2">
-        <p className="font-medium text-ink">Everything you entered was valid</p>
+        <p className="font-medium text-ink">Thank you — this has been sent</p>
         {reference ? (
           <p className="text-sm text-ink-2">
-            A real submission would be filed as{" "}
-            <span className="tabular text-code text-ink">{reference}</span> and a PDF sent to your
-            email.
+            Your reference number is <span className="tabular text-code text-ink">{reference}</span>
+            . A PDF copy has been emailed to you, and our team will follow up shortly.
           </p>
-        ) : null}
-        <p className="measure text-sm text-ink-2">
-          Nothing has been sent: the submission pipeline is built in Phase 8. Please call or email
-          us with the details in the meantime.
-        </p>
+        ) : (
+          <p className="text-sm text-ink-2">
+            A confirmation has been emailed to you, and our team will follow up shortly.
+          </p>
+        )}
       </div>
       <Button variant="secondary" onClick={onReset} className={SECONDARY_ON_PAPER}>
         Start again

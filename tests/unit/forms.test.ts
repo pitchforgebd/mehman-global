@@ -19,7 +19,13 @@ import {
  * Phase 8's Server Actions will parse with these same objects, so what they
  * accept and reject now is what the server will accept and reject then.
  */
-const person = { name: "Rafiqul Islam", email: "rafiq@example.com", phone: "+880 1700 000000" };
+const person = {
+  name: "Rafiqul Islam",
+  email: "rafiq@example.com",
+  phone: "+880 1700 000000",
+  formToken: "test-token",
+  captchaAnswer: "7",
+};
 
 const cv = [{ name: "cv.pdf", size: 120_000 }];
 
@@ -55,6 +61,8 @@ const good = {
     phone: person.phone,
     rows: [{ category: "Construction", profession: "Welder", quantity: 4, salary: "SAR 1800" }],
     consent: true,
+    formToken: person.formToken,
+    captchaAnswer: person.captchaAnswer,
   },
 };
 
