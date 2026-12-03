@@ -95,6 +95,12 @@ export const contactSchema = z.object({
   ...antiSpam,
 });
 
+// Deliberately not admin-editable (Phase 9a). These arrays are both the
+// dropdown options and the `z.enum(...)` the client and server validate
+// against — making them dynamic would make form validation itself dynamic,
+// which is a materially bigger and riskier change than anything else in that
+// phase. Phase 9a's popup *text* (titles/descriptions) is settings-driven;
+// these lists are not, and that is a scope decision, not an oversight.
 export const SERVICE_TYPES = [
   "Overseas recruitment",
   "Local recruitment",

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { linkValueSchema } from "@/sections/link";
-import type { LinkIndex } from "@/sections/link";
+import type { LinkIndex, LinkValue } from "@/sections/link";
 import type { Section } from "@/sections/section";
 
 /**
@@ -42,6 +42,104 @@ export const socialSchema = z.object({
   url: z.url(),
 });
 
+/**
+ * Branding, header/footer chrome, popups, maintenance and the public half of
+ * integrations — Phase 9a.
+ *
+ * Each is its own nested sub-schema rather than a flat run of fields on
+ * `settingsSchema`, and each is `.extend()`-ed by the write side of its own
+ * admin screen (`src/server/settings/<group>.ts`) rather than redeclared —
+ * `settingsSchema.parse()` only checks shape, so a renamed field would
+ * otherwise just keep serving its `.default()` forever instead of failing to
+ * compile. Sharing the object is what turns that into a compile error.
+ */
+export const brandingSchema = z.object({
+  logoMediaId: z.string().min(1).optional(),
+  faviconMediaId: z.string().min(1).optional(),
+  appIconMediaId: z.string().min(1).optional(),
+  /** CSS colour values, validated for WCAG contrast on the write side only
+      (`src/lib/contrast.ts`) — the public read trusts what was saved. */
+  primaryColor: z.string().min(1).max(20).optional(),
+  accentColor: z.string().min(1).max(20).optional(),
+});
+
+export type Branding = z.infer<typeof brandingSchema>;
+
+/** Today's `headerCtaLinks` fixture values, kept as the default so making
+    this real is behaviour-preserving until someone saves the screen. */
+const DEFAULT_PRIMARY_CTA: LinkValue = {
+  kind: "popup",
+  popup: "job-order",
+  label: "Submit Job Demand",
+  style: "primary",
+};
+const DEFAULT_SECONDARY_CTA: LinkValue = {
+  kind: "popup",
+  popup: "cv",
+  label: "Submit CV",
+  style: "secondary",
+};
+
+export const headerCtasSchema = z.object({
+  primary: linkValueSchema.default(DEFAULT_PRIMARY_CTA),
+  secondary: linkValueSchema.default(DEFAULT_SECONDARY_CTA),
+});
+
+export const footerSchema = z.object({
+  ctaTitle: z.string().min(1).max(160).default("Have a requirement to fill?"),
+  ctaDescription: z
+    .string()
+    .min(1)
+    .max(300)
+    .default("Send the trades and headcount and a coordinator replies within one working day."),
+  companyProfileMediaId: z.string().min(1).optional(),
+});
+
+export const popupsSchema = z.object({
+  jobOrder: z.object({
+    title: z.string().min(1).max(120).default("Submit a job demand"),
+    description: z
+      .string()
+      .min(1)
+      .max(300)
+      .default(
+        "Tell us the trades, the headcount and the dates. A coordinator replies within one working day.",
+      ),
+  }),
+  cv: z.object({
+    title: z.string().min(1).max(120).default("Submit your CV"),
+    description: z
+      .string()
+      .min(1)
+      .max(300)
+      .default(
+        "Send your details once. We match them against live demands and call you when there is a test date.",
+      ),
+  }),
+});
+
+/** `enabled`/`message` only. Read through the same cached `loadSettings()`
+    as everything else — `proxy.ts` makes no database call (docs/15 section
+    2, D-095), so the gate lives in the site layout, not the proxy. */
+export const maintenanceSchema = z.object({
+  enabled: z.boolean().default(false),
+  message: z.string().max(500).default(""),
+});
+
+/**
+ * The public half of `integrations` only — IDs and verification codes, never
+ * a secret. The Turnstile *secret* and anything else private to that group
+ * stay in `src/server/settings/integrations.ts`'s own admin-only schema and
+ * must never be parsed into this one.
+ */
+export const integrationsPublicSchema = z.object({
+  ga4Id: z.string().max(40).optional(),
+  gtmId: z.string().max(40).optional(),
+  metaPixelId: z.string().max(40).optional(),
+  searchConsoleVerification: z.string().max(200).optional(),
+  turnstileSiteKey: z.string().max(200).optional(),
+});
+
 export const settingsSchema = z.object({
   siteName: z.string().min(1).max(80),
   legalName: z.string().min(1).max(120),
@@ -62,6 +160,30 @@ export const settingsSchema = z.object({
     defaultDescription: z.string().min(1).max(200),
     ogImage: z.string().min(1).optional(),
   }),
+  branding: brandingSchema.default({}),
+  headerCtas: headerCtasSchema.default({
+    primary: DEFAULT_PRIMARY_CTA,
+    secondary: DEFAULT_SECONDARY_CTA,
+  }),
+  footer: footerSchema.default({
+    ctaTitle: "Have a requirement to fill?",
+    ctaDescription:
+      "Send the trades and headcount and a coordinator replies within one working day.",
+  }),
+  popups: popupsSchema.default({
+    jobOrder: {
+      title: "Submit a job demand",
+      description:
+        "Tell us the trades, the headcount and the dates. A coordinator replies within one working day.",
+    },
+    cv: {
+      title: "Submit your CV",
+      description:
+        "Send your details once. We match them against live demands and call you when there is a test date.",
+    },
+  }),
+  maintenance: maintenanceSchema.default({ enabled: false, message: "" }),
+  integrations: integrationsPublicSchema.default({}),
 });
 
 export type PublicSettings = z.infer<typeof settingsSchema>;

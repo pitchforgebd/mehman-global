@@ -39,11 +39,21 @@ import { env } from "@/env";
  * admin renders the 2FA QR code as a data URL.
  *
  * Integration hosts (analytics, Turnstile) are listed as the ones docs/07
- * names. Phase 9 makes them conditional on the corresponding ID being set, at
- * which point this stops being a constant.
+ * names, and the allow-list is **static, not conditional on the setting
+ * being filled in** (Phase 9a). `publicCsp()` must stay a pure function with
+ * no database access, for the same reason `proxy.ts` makes none at all
+ * (docs/15 section 2, D-095) — reading `src/content`'s settings here to
+ * decide the policy would break that. An unused host in an allow-list is not
+ * a vulnerability; what is conditional is the `<script>` tag itself, which
+ * `src/components/site/Analytics.tsx` renders only once the corresponding
+ * ID is actually configured.
  */
 const YOUTUBE = "https://www.youtube-nocookie.com";
 const TURNSTILE = "https://challenges.cloudflare.com";
+const GTM = "https://www.googletagmanager.com";
+const GOOGLE_ANALYTICS = "https://*.google-analytics.com";
+const META_PIXEL_SCRIPT = "https://connect.facebook.net";
+const META_PIXEL_BEACON = "https://www.facebook.com";
 
 /**
  * Development needs `'unsafe-eval'`, and finding that out cost an afternoon.
@@ -64,16 +74,21 @@ const TURNSTILE = "https://challenges.cloudflare.com";
 const RELAXED_FOR_DEV = process.env.NODE_ENV !== "production";
 
 function publicCsp(https: boolean): string {
+  const scriptHosts = `${TURNSTILE} ${GTM} ${META_PIXEL_SCRIPT}`;
+  const connectHosts = `${GOOGLE_ANALYTICS} ${GTM} ${META_PIXEL_BEACON}`;
+
   return [
     "default-src 'self'",
     RELAXED_FOR_DEV
-      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${TURNSTILE}`
-      : `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${scriptHosts}`
+      : `script-src 'self' 'unsafe-inline' ${scriptHosts}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://i.ytimg.com",
+    `img-src 'self' data: blob: https://i.ytimg.com ${META_PIXEL_BEACON}`,
     `frame-src ${YOUTUBE} ${TURNSTILE} https://www.google.com`,
     // `ws:` for Turbopack's hot-reload socket, development only.
-    RELAXED_FOR_DEV ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
+    RELAXED_FOR_DEV
+      ? `connect-src 'self' ws: wss: ${connectHosts}`
+      : `connect-src 'self' ${connectHosts}`,
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

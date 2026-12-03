@@ -86,6 +86,20 @@ async function client() {
 
 /* ── settings ───────────────────────────────────────────────────────────── */
 
+/**
+ * The public subset of the `integrations` row — never the whole thing.
+ *
+ * That row also holds the encrypted Turnstile secret
+ * (`src/server/settings/integrations.ts`), and `settingsSchema.parse()`
+ * only checks shape — it has no way to notice an extra field smuggled
+ * through. Picking by name here is what keeps the secret out of the
+ * cached public object (R8, Phase 9a).
+ */
+function publicIntegrationsOf(data: Record<string, unknown>): Record<string, unknown> {
+  const { ga4Id, gtmId, metaPixelId, searchConsoleVerification, turnstileSiteKey } = data;
+  return { ga4Id, gtmId, metaPixelId, searchConsoleVerification, turnstileSiteKey };
+}
+
 async function loadSettings(version: number): Promise<PublicSettings> {
   "use cache";
   cacheTag("settings", `v:${version}`);
@@ -98,15 +112,22 @@ async function loadSettings(version: number): Promise<PublicSettings> {
 
   const contact = group("contact");
   const { offices, ...rest } = contact;
+  const headerFooter = group("header-footer");
 
-  // Parsed, not cast: the admin writes these groups in Phase 9, and a setting
-  // that has drifted should name itself here rather than reach a template.
+  // Parsed, not cast: the admin writes these groups, and a setting that has
+  // drifted should name itself here rather than reach a template.
   return settingsSchema.parse({
     ...group("general"),
     contact: rest,
     offices,
     social: group("social").profiles ?? [],
     seo: group("seo"),
+    branding: group("branding"),
+    headerCtas: headerFooter.headerCtas ?? {},
+    footer: headerFooter.footer ?? {},
+    popups: group("popups"),
+    maintenance: group("maintenance"),
+    integrations: publicIntegrationsOf(group("integrations")),
   });
 }
 
