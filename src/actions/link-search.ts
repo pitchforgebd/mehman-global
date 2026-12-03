@@ -4,8 +4,13 @@ import { z } from "zod";
 
 import type { Result } from "@/lib/result";
 import { createAction } from "@/server/actions/create-action";
-import { searchPosts, type PostOption } from "@/server/repositories/link-search";
-import { searchPages, type PageOption } from "@/server/repositories/pages";
+import {
+  searchCategories,
+  searchPosts,
+  type CategoryOption,
+  type PostOption,
+} from "@/server/repositories/link-search";
+import { listServicePages, searchPages, type PageOption } from "@/server/repositories/pages";
 import { listMedia, type MediaRow } from "@/server/repositories/media";
 
 /**
@@ -53,4 +58,38 @@ const searchMediaAction = createAction<typeof querySchema, MediaRow[]>({
 /** Files to link to directly — a document, a logo, anything not an image gallery. */
 export async function searchMediaForLink(input: unknown): Promise<Result<MediaRow[]>> {
   return await searchMediaAction(input);
+}
+
+const searchCategoriesAction = createAction<typeof querySchema, CategoryOption[]>({
+  access: "signed-in",
+  schema: querySchema,
+  handler: async ({ input }) => await searchCategories(input.q),
+});
+
+/** Blog categories, for the `reference: "category"` field type (`blog-feed`). */
+export async function searchCategoriesForLink(input: unknown): Promise<Result<CategoryOption[]>> {
+  return await searchCategoriesAction(input);
+}
+
+export type ServiceOption = { readonly id: string; readonly title: string; readonly slug: string };
+
+const searchServicesAction = createAction<typeof querySchema, ServiceOption[]>({
+  access: "signed-in",
+  schema: querySchema,
+  // Services are pages with `isServicePage: true`, not a table of their own
+  // (docs/06 section 1), so there is no `searchServices` in a repository to
+  // reuse — `listServicePages` already reads the handful that exist, and
+  // filtering that small list in memory is simpler than a second query shape
+  // for what is, site-wide, well under a hundred rows.
+  handler: async ({ input }) => {
+    const rows = await listServicePages();
+    const q = input.q?.toLowerCase();
+    const matched = q ? rows.filter((row) => row.title.toLowerCase().includes(q)) : rows;
+    return matched.slice(0, 20).map((row) => ({ id: row.id, title: row.title, slug: row.slug }));
+  },
+});
+
+/** Service pages, for the `reference: "service"` field type (`related-services`). */
+export async function searchServicesForLink(input: unknown): Promise<Result<ServiceOption[]>> {
+  return await searchServicesAction(input);
 }

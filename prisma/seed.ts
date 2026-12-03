@@ -328,6 +328,16 @@ async function seedSectionsAndRevisions(ids: IdMap): Promise<void> {
     await db.pageSection.createMany({ data: stored });
     sectionCount += stored.length;
 
+    // Read back what `createMany` just wrote, ids and all: `createMany` does
+    // not return the generated rows, and the initial revision below needs the
+    // real section ids, not the fixture's own (already discarded above) and
+    // not the absence of one that broke `loadPageByPath`'s snapshot branch
+    // the moment D-108 made it read a seeded revision for the first time.
+    const createdSections = await db.pageSection.findMany({
+      where: { pageId },
+      orderBy: { sortOrder: "asc" },
+    });
+
     await db.seoMeta.upsert({
       where: { pageId },
       update: { metaTitle: page.seo.title, metaDescription: page.seo.description },
@@ -351,7 +361,24 @@ async function seedSectionsAndRevisions(ids: IdMap): Promise<void> {
         data: {
           pageId,
           note: "Seeded from the Phase 1–3 fixtures",
-          snapshot: { title: page.title, sections: stored, seo: page.seo },
+          // The exact per-section dict shape `loadPageByPath` and
+          // `getPageDetail` both build from live `PageSection` rows — not
+          // `stored` above, which has no section `id` (discarded from the
+          // fixture on the way in) and keeps `envelope` nested rather than
+          // flattened, neither of which `parseSections` accepts.
+          snapshot: {
+            title: page.title,
+            sections: createdSections.map((section) => ({
+              id: section.id,
+              type: section.type,
+              variant: section.variant,
+              isVisible: section.isVisible,
+              ...(section.anchor ? { anchor: section.anchor } : {}),
+              ...(section.envelope as object),
+              data: section.data,
+            })),
+            seo: page.seo,
+          },
         },
       });
       await db.page.update({

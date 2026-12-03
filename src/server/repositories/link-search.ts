@@ -24,3 +24,23 @@ export async function searchPosts(q?: string, limit = 20): Promise<PostOption[]>
   });
   return rows;
 }
+
+/**
+ * Blog categories, for the `reference: "category"` field type (docs/04
+ * section 4, `blog-feed`'s `categoryId`).
+ *
+ * `PostCategory` has no admin screen of its own yet either — same story as
+ * `searchPosts` above, and the same answer: a category a fixture or a seed
+ * already created is still something a section should be able to point at.
+ */
+export type CategoryOption = { readonly id: string; readonly name: string; readonly slug: string };
+
+export async function searchCategories(q?: string, limit = 20): Promise<CategoryOption[]> {
+  const rows = await db.postCategory.findMany({
+    where: q ? { name: { contains: q } } : {},
+    orderBy: { sortOrder: "asc" },
+    take: limit,
+    select: { id: true, name: true, slug: true },
+  });
+  return rows;
+}

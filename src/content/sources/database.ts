@@ -166,6 +166,22 @@ async function loadMenus(version: number): Promise<PublicMenus> {
 
 /* ── pages ──────────────────────────────────────────────────────────────── */
 
+/**
+ * The sections array out of a `PageRevision.snapshot` — `{ title, sections[],
+ * seo }` per that model's own comment. Thrown rather than defaulted to `[]`:
+ * a snapshot only ever gets here by way of `publishPage`, which always writes
+ * a `sections` array, so one missing means the row is corrupt, and a page
+ * that corrupt should fail loudly the same way a bad `PageSection` row does
+ * in `parseSections`, not render blank in front of a visitor.
+ */
+function snapshotSections(snapshot: unknown): unknown[] {
+  const sections = (snapshot as { sections?: unknown } | null)?.sections;
+  if (!Array.isArray(sections)) {
+    throw new Error("A published revision's snapshot has no sections array");
+  }
+  return sections;
+}
+
 async function loadPageByPath(path: string, version: number): Promise<PublicPage | null> {
   "use cache";
   cacheTag("pages", `page:${path}`, `v:${version}`);
@@ -176,12 +192,38 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
 
   const page = await db.page.findUnique({
     where: { slug },
-    include: { sections: { orderBy: { sortOrder: "asc" } }, seo: true },
+    include: {
+      sections: { orderBy: { sortOrder: "asc" } },
+      seo: true,
+      publishedRevision: { select: { snapshot: true } },
+    },
   });
 
   // A missing page is null, never an empty page: an unfinished route should
   // 404 rather than render a blank frame.
   if (!page || page.status !== "PUBLISHED") return null;
+
+  // D-108: a page publishes a revision the first time it goes through this
+  // flow, so a page nobody has published yet (all 18 seeded pages, until an
+  // editor publishes them) has `publishedRevisionId: null` and falls back to
+  // the live rows exactly as this always read them — nothing published
+  // through the old, direct-write path regresses. Once `publishedRevisionId`
+  // is set, this is the one thing that makes Publish real: a draft edit is
+  // no longer live the moment any page's cache tag happens to bump.
+  const sections =
+    page.publishedRevisionId && page.publishedRevision
+      ? parseSections(snapshotSections(page.publishedRevision.snapshot))
+      : parseSections(
+          page.sections.map((section) => ({
+            id: section.id,
+            type: section.type,
+            variant: section.variant,
+            isVisible: section.isVisible,
+            ...(section.anchor ? { anchor: section.anchor } : {}),
+            ...(section.envelope as Record<string, unknown>),
+            data: section.data,
+          })),
+        );
 
   return {
     id: page.id,
@@ -189,17 +231,7 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
     title: page.title,
     template: TEMPLATE[page.template],
     ...(page.parentId ? { parentId: page.parentId } : {}),
-    sections: parseSections(
-      page.sections.map((section) => ({
-        id: section.id,
-        type: section.type,
-        variant: section.variant,
-        isVisible: section.isVisible,
-        ...(section.anchor ? { anchor: section.anchor } : {}),
-        ...(section.envelope as Record<string, unknown>),
-        data: section.data,
-      })),
-    ),
+    sections,
     seo: seoOf(page.seo, page.title),
     updatedAt: day(page.updatedAt),
     showInSitemap: page.includeInSitemap,

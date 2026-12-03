@@ -104,8 +104,10 @@ export default async function PageEditorPage({
         ))}
       </nav>
 
-      {tab === "content" ? <ContentTab sections={page.sections} /> : null}
-      {tab === "seo" ? <SeoTab seo={page.seo} /> : null}
+      {tab === "content" ? (
+        <ContentTab pageId={page.id} initialSections={page.sections} canEdit={canEdit} />
+      ) : null}
+      {tab === "seo" ? <SeoTab seo={page.seo} pageId={page.id} canEdit={canEdit} /> : null}
       {tab === "settings" ? (
         <SettingsTab page={page} parentOptions={parentOptions} canEdit={canEdit} />
       ) : null}

@@ -145,3 +145,19 @@ test.describe("create, duplicate and delete", () => {
     }
   });
 });
+
+test.describe("the services manager", () => {
+  test("lists the seeded service pages and links each to its Settings tab", async ({ page }) => {
+    await signIn(page, users.super);
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.goto("/admin/services");
+    await expect(page.getByRole("heading", { name: "Services", level: 1 })).toBeVisible();
+
+    const link = page.getByRole("link", { name: /Executive Search/ });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page).toHaveURL(/\/admin\/pages\/.+\?tab=settings$/);
+    await expect(page.getByRole("heading", { name: "Executive Search", level: 1 })).toBeVisible();
+  });
+});

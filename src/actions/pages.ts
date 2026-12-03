@@ -9,6 +9,7 @@ import {
   createPage,
   deletePage,
   duplicatePage,
+  reorderServices,
   updatePageSettings,
   type CreatedPage,
   type DeletedPage,
@@ -129,6 +130,26 @@ const deletePageAction = createAction<typeof idSchema, DeletedPage>({
 /** docs/06 section 1: the home page and the system pages cannot reach this. */
 export async function removePage(input: unknown): Promise<Result<DeletedPage>> {
   return await deletePageAction(input);
+}
+
+const reorderSchema = z.strictObject({
+  ids: z.array(z.string().trim().min(1).max(30)).min(1).max(100),
+});
+
+const reorderServicesAction = createAction<typeof reorderSchema, { count: number }>({
+  access: "pages:edit",
+  schema: reorderSchema,
+  audit: ({ data }) => ({
+    action: "page.services_reorder",
+    entityType: "page",
+    summary: `${data.count} service page(s) reordered`,
+  }),
+  handler: async ({ input }) => await reorderServices(input.ids),
+});
+
+/** The services manager's drag order — docs/06 section 1. */
+export async function saveServiceOrder(input: unknown): Promise<Result<{ count: number }>> {
+  return await reorderServicesAction(input);
 }
 
 /* ── the Settings tab's form ───────────────────────────────────────────── */

@@ -13,7 +13,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 4 — Database, data layer & seed | 🟦 In review (redirects + 404 log moved to Phase 9 — D-095) | 2026-11-29 | 2026-11-30 | |
 | 5 — Auth, RBAC & security core | 🟦 In review (2FA off by default — D-096) | 2026-11-30 | 2026-12-01 | |
 | 6 — Admin shell, dashboard, users & media | 🟦 In review (Cmd+K palette, where-used index, file replace, bulk delete deferred to 6.5 — owner's call) | 2026-12-01 | 2026-12-01 | |
-| 7 — CMS: pages, sections, menus, blog | 🟨 In progress (7a Stage 1 done, Stage 2 in progress — split into 7a/7b, owner's call) | 2026-12-02 | | |
+| 7 — CMS: pages, sections, menus, blog | 🟦 In review (7a done — split into 7a/7b, owner's call; 7b — menus, blog — not started) | 2026-12-02 | 2026-12-02 | |
 | 8 — Forms backend, leads & email | ⬜ | | | |
 | 9 — Site settings & SEO module | ⬜ | | | |
 | 10 — Hardening, performance & QA | ⬜ | | | |
@@ -597,25 +597,34 @@ Of the `createAction` tests, every access and validation case asserts **that the
 
 ---
 
-## Phase 7a — Pages and the section editor (Stage 1 of 3) · in progress
+## Phase 7a — Pages and the section editor · done 2026-12-02
 
-**Agreed with the owner before planning:** docs/14's "Phase 7" splits into 7a (pages + the section editor, this work) and 7b (menus, blog, taxonomy) once 7a's shared pieces exist to build on. Rich text matches `RichText.tsx`'s whitelist exactly; the SEO tab is fields, not the full docs/08 audit panel.
+**Agreed with the owner before planning:** docs/14's "Phase 7" splits into 7a (pages + the section editor, this work) and 7b (menus, blog, taxonomy) once 7a's shared pieces exist to build on. Rich text matches `RichText.tsx`'s whitelist exactly; the SEO tab is fields, not the full docs/08 audit panel. Built in three stages: a foundation (mine), the section editor and publish/revisions/SEO/preview in parallel (two agents), then integration (mine).
 
-**Stage 1 (foundation) is done.** `src/sections/fields.ts`/`registry.ts` already held the complete, unit-tested field system Phase 2–3 built the public site from — this stage is everything *around* it that the generic section editor (Stage 2) and the publish/SEO/preview work (also Stage 2) both need, built once rather than invented twice by two people working in parallel.
+**What exists now**
 
 | | |
 |---|---|
-| `src/server/repositories/pages.ts`: `listPages`, `getPageDetail` (draft sections through `parseSections`, same shape `database.ts` builds — D-090), `listServicePages`, `slugAvailable`, `searchPages`, `listRevisions` | this phase's version of `audit.ts` |
-| `src/server/services/pages.ts`: `createPage` (auto-slug), `duplicatePage` (never auto-publishes the copy), `updatePageSettings` (slug change on a **published** page writes a `Redirect` row, same transaction — D-095's write half), `deletePage` | — |
-| `src/lib/protected-pages.ts`: the home page and the two form pages (`contact-us`, `job-order-form`, `candidate-cv-form`) cannot be deleted or have their address changed — one list, read by both the service and the client form, not kept in step by hand | docs/06 §1 |
-| `SortableList` (`dnd-kit`, keyboard-reachable), `LinkValuePicker` (all 6 `LinkValue` kinds, debounced search for page/post/file) | shared with Phase 7b's menu tree |
-| The pages list (`/admin/pages`) and the editor shell (`/admin/pages/[id]`: top bar, status pill, three tabs) — the list was Stage 3's on paper, built now instead so Stage 1 had something to verify end to end and the sidebar's new "Pages" link had somewhere real to go | `src/app/(admin)/admin/(shell)/pages/` |
-| Settings tab — title, slug, template, parent, sitemap, service flags — fully working now; Content and SEO tabs are placeholders reading real data, which Stage 2 replaces wholesale | `src/components/admin/pages/` |
+| `src/server/repositories/pages.ts` / `services/pages.ts`: `listPages`, `getPageDetail` (draft sections through `parseSections`, same shape `database.ts` builds — D-090), `listServicePages`, `slugAvailable`, `searchPages`, `listRevisions`; `createPage`, `duplicatePage` (never auto-publishes the copy), `updatePageSettings` (slug change on a **published** page writes a `Redirect` row — D-095's write half), `deletePage`, `publishPage`/`unpublishPage`/`restoreRevision`, `updatePageSeo`, `reorderServices` | this phase's version of `audit.ts` |
+| `src/lib/protected-pages.ts`: the home page and the two form pages (`contact-us`, `job-order-form`, `candidate-cv-form`) cannot be deleted or have their address changed | docs/06 §1 |
+| `SortableList` (`dnd-kit`, keyboard-reachable), `LinkValuePicker` (all 6 `LinkValue` kinds, debounced search for page/post/file/service/category) | shared with Phase 7b's menu tree |
+| `/admin/pages` (list, filters, create/duplicate/delete) and the editor shell `/admin/pages/[id]` (top bar, status pill, three tabs: Content, SEO, Settings) | `src/app/(admin)/admin/(shell)/pages/` |
+| The generic, descriptor-driven `SectionEditor` — every one of the 27 section types, from its own `fields.ts` and the exact zod member `parseSections` uses, including recursive `list`/`group`, `showWhen`, and pickers for `image`/`reference`/`link`/`icon`/`youtube` | `src/components/admin/pages/SectionEditor.tsx` |
+| The `RichTextField` (Tiptap), restricted to exactly `RichText.tsx`'s whitelist | `src/components/admin/pages/RichTextField.tsx` |
+| The section list: add/remove/duplicate/show-hide/reorder, 3s-debounced autosave + Ctrl/Cmd+S, draft-only (`saveSectionsAction`) | `src/components/admin/pages/ContentTab.tsx`, `src/actions/page-sections.ts` |
+| Publish/Unpublish, the Revisions disclosure with restore (never auto-publishes), the SEO tab (meta title/description with counters, focus keyword, canonical, robots, OG + image picker), the preview route (`/admin/pages/[id]/preview`, draft data through the real `PageTemplate`/`SectionRenderer`) | `src/components/admin/pages/PublishControls.tsx`, `RevisionsPanel.tsx`, `SeoTab.tsx`; `src/actions/page-publish.ts`; `src/app/(admin)/admin/(shell)/pages/[id]/preview/` |
+| `/admin/services` — service order, icon, summary, drag to reorder; a service *is* a page (`isServicePage`), so this is a filtered, reorderable view of the same list, not a second content type | `src/app/(admin)/admin/(shell)/services/`, `src/components/admin/ServiceOrderList.tsx` |
 
-**Deliberately not wired yet, and why:** `loadPageByPath` in `src/content/sources/database.ts` still reads `PageSection` rows live rather than `publishedRevision.snapshot` — so right now a draft edit is already what the public site shows the moment the version bumps for any reason, not only on Publish. Stage 2 (publish/revisions) has to fix this as part of making Publish real, not as a follow-on: the draft/publish separation the rest of this phase is built around does not exist until that read path changes.
+**Two bugs this phase's own fix exposed, both pre-existing and dormant until something finally read the data they were wrong in:**
 
-**Verified:** `pnpm verify` green; **189 of 190 e2e passing** at `--workers=4` (the one failure, `users.spec.ts`'s suspend test timing out waiting on a dialog button, is the same resource-contention-under-full-parallelism signature Phase 6 already named in D-107 — confirmed passing in 5.3s standalone at `--workers=1`, where CI runs); the new `tests/e2e/pages.spec.ts` (list, editor shell, Settings save, the home page's address genuinely locked, create → duplicate → delete) passes on its own and inside the full run alike.
+- **D-108 (`loadPageByPath` reading live rows, not the published snapshot)** was found and recorded during the foundation stage, closed during the parallel stage: the public reader now branches on `publishedRevisionId`, falling back to the live rows for a page that predates real publishing. Closing it immediately surfaced the next one —
+- **The seed script's initial revisions were in the wrong shape.** `prisma/seed.ts` already wrote one `PageRevision` per seeded page "so a page has a history from the first day," but its snapshot had no section `id` at all and kept `envelope` nested rather than flattened — wrong since Phase 4, invisible because nothing had ever read a `publishedRevision.snapshot` before D-108's fix made the public site do exactly that. Every seeded page 404ed under `CONTENT_SOURCE=database` the moment the branch went live. Fixed in the seed script (reads the rows `createMany` just wrote back out by id, builds the snapshot in the one shape the readers already use) and, for data already seeded, by republishing all 19 then-published pages once through the real `publishPage`.
+- **D-109: the proxy's known-paths list was fixture-only.** `src/proxy.ts` rewrote anything outside a fixed, fixture-derived set to `/_404` *before* the request ever reached the page component — a gap its own Phase-3 comment already named this phase as responsible for closing, found by the phase's own acceptance test (a page created and published entirely through the admin, still 404ing with a correct revision and a correct reader). Fixed with a memoised, database-backed check under `CONTENT_SOURCE=database` only — zero cost and no Prisma import under `fixtures`, including the static export.
 
-**Next:** Stage 2, two pieces in parallel — the generic section editor + Tiptap rich text (Agent A), and publish/revisions/SEO/preview including the `database.ts` fix above (Agent B) — then Stage 3 (mine): integration, the services manager, the full gate, and the phase's own acceptance line (an Editor-role edit going live within 5 s of Publish).
+**Verified:** `pnpm verify` green on both content sources. **443 unit tests** and the full e2e suite — **195 passing + 1 correctly skipped** on `fixtures`, **196 passing** on `CONTENT_SOURCE=database` — at `--workers=4`, zero failures, including the phase's own acceptance line written as a test (`tests/e2e/pages-publish.spec.ts`, database-only): an edit goes live within the documented version-bump window after Publish, a later draft edit does **not** leak to a visitor on its own (the exact scenario D-108 was for), a second publish updates what is live, and restoring a revision changes the draft without publishing it. `tests/e2e/pages.spec.ts` covers the list, the editor shell, Settings saves, the home page's address being genuinely locked, create → duplicate → delete, and the services manager.
+
+**Not delivered, and why:** the live-preview iframe docs/04 section 5 describes inside the editor itself (a separate route exists and works; it is not embedded in the Content tab) and pruning revisions past the last 30 — both named in docs as later/cron work, not this phase's acceptance bar. Phase 7b (menus, blog, taxonomy) has not started.
+
+**Decisions:** D-108 (closed — the public reader now uses the published snapshot) · D-109 (the proxy's known-paths check is database-aware under `CONTENT_SOURCE=database`).
 
 <!-- Copy the block above for each phase as it starts -->

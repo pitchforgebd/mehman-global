@@ -19,7 +19,10 @@ export default defineConfig({
   test: {
     environment: "node",
     // Playwright specs live in tests/e2e and are run by `pnpm test:e2e`.
-    include: ["tests/unit/**/*.test.ts"],
+    // `.tsx` as well as `.ts`: `tests/unit/section-editor.test.tsx` renders
+    // `SectionEditor` with `react-dom/server` to catch a per-type crash
+    // before it reaches a browser (docs/14, Phase 7a Stage 2 acceptance).
+    include: ["tests/unit/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

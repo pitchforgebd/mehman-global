@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { categories, posts } from "@/content/fixtures/posts";
 import { routes } from "@/content/fixtures/routes";
+import { env } from "@/env";
 
 /**
  * Proxy — Next 16's replacement for middleware.ts (docs/01 section 5).
@@ -177,7 +178,7 @@ const ADMIN_PUBLIC = [
   /^\/admin\/accept-invite\//,
 ];
 
-export function proxy(request: NextRequest): NextResponse {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
 
   /* docs/08 section A1 — one canonical URL per page. Lowercase, no trailing
@@ -208,8 +209,10 @@ export function proxy(request: NextRequest): NextResponse {
   // discards a rewrite's status and takes the destination's, so `/_404` has to
   // be the thing that says 404.
   //
-  // Phase 7 replaces this list with one read from the published routes, since
-  // the CMS can create a page at any slug.
+  // Phase 7a is the phase this comment named: under `CONTENT_SOURCE=database`,
+  // `isKnownPath` also checks a memoised set of published pages' slugs
+  // (`knownPagePaths`, below) — the CMS can create a page at any address, and
+  // the fixture-derived `PUBLIC_PATHS` set has no way to know about one.
   /**
    * The admin's optimistic redirect — docs/07 section 4.
    *
@@ -233,7 +236,7 @@ export function proxy(request: NextRequest): NextResponse {
     }
   }
 
-  if (!isKnownPath(pathname)) {
+  if (!(await isKnownPath(pathname))) {
     const url = request.nextUrl.clone();
     url.pathname = "/_404";
     return applySecurityHeaders(NextResponse.rewrite(url), request);
@@ -290,12 +293,40 @@ const PASSTHROUGH = [
  */
 const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|woff2?|mp4|webm)$/i;
 
-function isKnownPath(pathname: string): boolean {
+/**
+ * Published pages' paths, under `CONTENT_SOURCE=database` — the half of
+ * `isKnownPath` the fixture-derived `PUBLIC_PATHS` set cannot cover, since the
+ * CMS creates pages at addresses no fixture ever listed.
+ *
+ * Memoised the same way `getContentVersion` is (`src/server/cache/version.ts`):
+ * a plain module-level variable with a five-second TTL, not a Next cache
+ * construct, because the proxy's own docstring rules out keeping a database
+ * call off this file's cost per request and docs/15 section 2 only budgets
+ * for *infrequent* ones. `@/server/db` is imported lazily, inside the
+ * function, so a `CONTENT_SOURCE=fixtures` build — including the static
+ * export, which has no database at all (D-082, D-084) — never touches it.
+ */
+let pagePathsMemo = { paths: new Set<string>(), at: 0 };
+const PAGE_PATHS_MEMO_MS = 5_000;
+
+async function knownPagePaths(): Promise<Set<string>> {
+  if (Date.now() - pagePathsMemo.at < PAGE_PATHS_MEMO_MS) return pagePathsMemo.paths;
+
+  const { db } = await import("@/server/db");
+  const rows = await db.page.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } });
+  const paths = new Set(rows.map((row) => (row.slug === "" ? "/" : `/${row.slug}`)));
+  pagePathsMemo = { paths, at: Date.now() };
+  return paths;
+}
+
+async function isKnownPath(pathname: string): Promise<boolean> {
   if (PUBLIC_PATHS.has(pathname)) return true;
   if (PASSTHROUGH.some((pattern) => pattern.test(pathname))) return true;
   // A dotfile is never a public asset, whatever it ends in.
   if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;
-  return STATIC_FILE.test(pathname);
+  if (STATIC_FILE.test(pathname)) return true;
+  if (env.CONTENT_SOURCE === "database" && (await knownPagePaths()).has(pathname)) return true;
+  return false;
 }
 
 export const config = {
