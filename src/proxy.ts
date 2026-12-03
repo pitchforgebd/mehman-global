@@ -294,9 +294,13 @@ const PASSTHROUGH = [
 const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|woff2?|mp4|webm)$/i;
 
 /**
- * Published pages' paths, under `CONTENT_SOURCE=database` — the half of
- * `isKnownPath` the fixture-derived `PUBLIC_PATHS` set cannot cover, since the
- * CMS creates pages at addresses no fixture ever listed.
+ * Published pages', posts' and categories' paths, under
+ * `CONTENT_SOURCE=database` — the half of `isKnownPath` the fixture-derived
+ * `PUBLIC_PATHS` set cannot cover, since the CMS creates each of these at an
+ * address no fixture ever listed. Phase 7a found this for pages; Phase 7b's
+ * own acceptance test found it again for posts the moment one was published
+ * through the admin rather than seeded — the identical gap, reachable a
+ * second way, so it is fixed here once for all three rather than per table.
  *
  * Memoised the same way `getContentVersion` is (`src/server/cache/version.ts`):
  * a plain module-level variable with a five-second TTL, not a Next cache
@@ -305,17 +309,35 @@ const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|wo
  * for *infrequent* ones. `@/server/db` is imported lazily, inside the
  * function, so a `CONTENT_SOURCE=fixtures` build — including the static
  * export, which has no database at all (D-082, D-084) — never touches it.
+ * Unlike `database.ts`'s own version of the `SCHEDULED` cutoff, this is
+ * plain middleware rather than a `"use cache"` render, so reading the clock
+ * directly here needs none of that file's bucketing.
  */
-let pagePathsMemo = { paths: new Set<string>(), at: 0 };
-const PAGE_PATHS_MEMO_MS = 5_000;
+let dynamicPathsMemo = { paths: new Set<string>(), at: 0 };
+const DYNAMIC_PATHS_MEMO_MS = 5_000;
 
-async function knownPagePaths(): Promise<Set<string>> {
-  if (Date.now() - pagePathsMemo.at < PAGE_PATHS_MEMO_MS) return pagePathsMemo.paths;
+async function knownDynamicPaths(): Promise<Set<string>> {
+  if (Date.now() - dynamicPathsMemo.at < DYNAMIC_PATHS_MEMO_MS) return dynamicPathsMemo.paths;
 
   const { db } = await import("@/server/db");
-  const rows = await db.page.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } });
-  const paths = new Set(rows.map((row) => (row.slug === "" ? "/" : `/${row.slug}`)));
-  pagePathsMemo = { paths, at: Date.now() };
+  const now = new Date();
+  const [pages, posts, categories] = await Promise.all([
+    db.page.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } }),
+    db.post.findMany({
+      where: {
+        OR: [{ status: "PUBLISHED" }, { status: "SCHEDULED", publishedAt: { lte: now } }],
+      },
+      select: { slug: true },
+    }),
+    db.postCategory.findMany({ select: { slug: true } }),
+  ]);
+
+  const paths = new Set([
+    ...pages.map((row) => (row.slug === "" ? "/" : `/${row.slug}`)),
+    ...posts.map((row) => `/blog/${row.slug}`),
+    ...categories.map((row) => `/blog/category/${row.slug}`),
+  ]);
+  dynamicPathsMemo = { paths, at: Date.now() };
   return paths;
 }
 
@@ -325,7 +347,7 @@ async function isKnownPath(pathname: string): Promise<boolean> {
   // A dotfile is never a public asset, whatever it ends in.
   if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;
   if (STATIC_FILE.test(pathname)) return true;
-  if (env.CONTENT_SOURCE === "database" && (await knownPagePaths()).has(pathname)) return true;
+  if (env.CONTENT_SOURCE === "database" && (await knownDynamicPaths()).has(pathname)) return true;
   return false;
 }
 

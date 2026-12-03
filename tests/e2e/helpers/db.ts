@@ -246,6 +246,16 @@ export async function deletePagesTitled(prefix: string): Promise<void> {
   await query("DELETE FROM pages WHERE title LIKE ?", [`${prefix}%`]);
 }
 
+/** Same idea as `deletePagesTitled`, for a test's own scratch posts. */
+export async function deletePostsTitled(prefix: string): Promise<void> {
+  await query("DELETE FROM posts WHERE title LIKE ?", [`${prefix}%`]);
+}
+
+/** And for a scratch menu item — matched by label, since a test names those too. */
+export async function deleteMenuItemsLabelled(prefix: string): Promise<void> {
+  await query("DELETE FROM menu_items WHERE label LIKE ?", [`${prefix}%`]);
+}
+
 export async function userByEmail(
   email: string,
 ): Promise<{ id: string; failedLoginCount: number; lockedUntil: Date | null } | null> {

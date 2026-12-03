@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 
 import {
   listPageRevisionsAction,
@@ -42,7 +42,6 @@ export function RevisionsPanel({ revisionCount }: { revisionCount: number }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [restoreId, setRestoreId] = useState<string | null>(null);
   const details = useRef<HTMLDetailsElement>(null);
-  const router = useRouter();
   const toast = useToast();
 
   const [state, action, pending] = useActionState<FormState, FormData>(
@@ -69,14 +68,18 @@ export function RevisionsPanel({ revisionCount }: { revisionCount: number }) {
     seen.current = state;
     if (state.notice) {
       toast(state.notice);
-      // Restoring copies sections into the draft; it does not add or remove
-      // a `PageRevision`, so the list this panel already fetched is still
-      // correct and does not need to be invalidated. The Content tab is what
-      // is stale, and a full refresh is what shows its restored sections —
-      // the same tradeoff `SettingsTab` makes after a slug change.
-      router.refresh();
+      // `router.refresh()` alone is not enough here, unlike `SettingsTab`'s
+      // slug change: it re-fetches this route's server-rendered props, but
+      // `ContentTab` is a mounted client component whose `sections` state is
+      // seeded from its `initialSections` prop only once, on mount — a
+      // refreshed prop an already-mounted component never reads again. Left
+      // that way, the editor's own next autosave would write the stale,
+      // pre-restore sections straight back over what was just restored. A
+      // full reload is what actually remounts it; delayed briefly so the
+      // toast above is still the thing the editor sees happen.
+      window.setTimeout(() => window.location.reload(), 1200);
     } else if (state.error) toast(state.error, "error");
-  }, [state, toast, router]);
+  }, [state, toast]);
 
   const chosen = revisions?.find((revision) => revision.id === restoreId) ?? null;
 

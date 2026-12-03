@@ -146,12 +146,20 @@ test("an edit goes live on Publish, a later draft edit does not leak, and restor
     page.getByText("Draft updated from that revision. Publish to make it live."),
   ).toBeVisible();
 
-  await page.goto(publicPath);
-  await expect(page.getByText(v2)).toBeVisible();
-
-  await page.goto(pageUrl);
+  // Deliberately no `page.goto` here: `RevisionsPanel` reloads the page
+  // itself a moment after the toast (its own comment explains why — the
+  // already-mounted editor's fields are seeded from props only on mount, so
+  // a plain `router.refresh()` leaves it showing the pre-restore draft, and
+  // its *next* autosave would silently write that stale draft straight back
+  // over what was just restored). This waits for that reload rather than
+  // triggering a fresh navigation by hand, so it is this behaviour being
+  // checked, not merely that visiting the page again works.
+  await page.waitForEvent("load", { timeout: 5_000 });
   await openPullQuote(page);
   await expect(page.getByLabel("Quote")).toHaveValue(v1);
+
+  await page.goto(publicPath);
+  await expect(page.getByText(v2)).toBeVisible();
 
   // Clean up: nothing about this page should outlive the test.
   await deletePagesTitled(title);
