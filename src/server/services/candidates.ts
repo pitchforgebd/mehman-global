@@ -1,6 +1,9 @@
 import "server-only";
 
-import { ok, type Result } from "@/lib/result";
+import type { CandidateStatus } from "@/generated/prisma/client";
+import { fail, ok, type Result } from "@/lib/result";
+import { leadReplyEmail } from "@/server/mail/templates/leads";
+import { sendMail } from "@/server/mail/transport";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertCandidateApplication } from "@/server/repositories/candidates";
@@ -73,4 +76,124 @@ export async function createCandidateApplication(
   });
 
   return ok({ id: created.id });
+}
+
+/* ── Phase 8b: the lead-admin actions ───────────────────────────────────── */
+
+export type UpdatedCandidate = { readonly id: string; readonly status: CandidateStatus };
+
+export async function updateCandidateStatus(input: {
+  readonly id: string;
+  readonly status: CandidateStatus;
+}): Promise<Result<UpdatedCandidate>> {
+  const updated = await db.candidateApplication.update({
+    where: { id: input.id },
+    data: { status: input.status },
+    select: { id: true, status: true },
+  });
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    action: "status_change",
+    body: `New status: ${input.status}`,
+  });
+  return ok(updated);
+}
+
+export async function assignCandidate(input: {
+  readonly id: string;
+  readonly userId: string | null;
+}): Promise<Result<{ id: string }>> {
+  await db.candidateApplication.update({
+    where: { id: input.id },
+    data: { assignedToId: input.userId },
+  });
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    userId: input.userId,
+    action: "assigned",
+  });
+  return ok({ id: input.id });
+}
+
+export async function addCandidateNote(input: {
+  readonly id: string;
+  readonly userId: string;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    userId: input.userId,
+    action: "note",
+    body: input.body,
+  });
+  return ok({ id: input.id });
+}
+
+export async function markCandidateSpam(input: {
+  readonly id: string;
+}): Promise<Result<{ id: string }>> {
+  await db.candidateApplication.update({ where: { id: input.id }, data: { status: "SPAM" } });
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    action: "status_change",
+    body: "Marked as spam",
+  });
+  return ok({ id: input.id });
+}
+
+export async function replyToCandidate(input: {
+  readonly id: string;
+  readonly userId: string;
+  readonly repliedBy: string;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  const candidate = await db.candidateApplication.findUnique({
+    where: { id: input.id },
+    select: { email: true, fullName: true },
+  });
+  if (!candidate) return fail("This application no longer exists.");
+
+  await sendMail(
+    leadReplyEmail({
+      to: candidate.email,
+      leadName: candidate.fullName,
+      replyBody: input.body,
+      repliedBy: input.repliedBy,
+      relatedType: "candidate",
+      relatedId: input.id,
+    }),
+  );
+
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    userId: input.userId,
+    action: "email_sent",
+    body: input.body,
+  });
+  return ok({ id: input.id });
+}
+
+/** `rating` is validated as 1-5 by the action's zod schema, not here. */
+export async function rateCandidate(input: {
+  readonly id: string;
+  readonly userId: string;
+  readonly rating: number;
+}): Promise<Result<{ id: string }>> {
+  await db.candidateApplication.update({
+    where: { id: input.id },
+    data: { rating: input.rating },
+  });
+  await recordLeadActivity({
+    leadType: "candidate",
+    leadId: input.id,
+    userId: input.userId,
+    action: "note",
+    body: `Rated ${input.rating}/5`,
+  });
+  return ok({ id: input.id });
 }

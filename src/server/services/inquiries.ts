@@ -1,6 +1,9 @@
 import "server-only";
 
-import { ok, type Result } from "@/lib/result";
+import type { LeadStatus } from "@/generated/prisma/client";
+import { fail, ok, type Result } from "@/lib/result";
+import { leadReplyEmail } from "@/server/mail/templates/leads";
+import { sendMail } from "@/server/mail/transport";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertInquiry, type NewInquiryRow } from "@/server/repositories/inquiries";
@@ -50,4 +53,101 @@ export async function createInquiry(input: CreateInquiryInput): Promise<Result<C
   });
 
   return ok({ id: created.id });
+}
+
+/* ── Phase 8b: the lead-admin actions ───────────────────────────────────── */
+
+export type UpdatedInquiry = { readonly id: string; readonly status: LeadStatus };
+
+export async function updateInquiryStatus(input: {
+  readonly id: string;
+  readonly status: LeadStatus;
+}): Promise<Result<UpdatedInquiry>> {
+  const updated = await db.inquiry.update({
+    where: { id: input.id },
+    data: { status: input.status },
+    select: { id: true, status: true },
+  });
+  await recordLeadActivity({
+    leadType: "inquiry",
+    leadId: input.id,
+    action: "status_change",
+    body: `New status: ${input.status}`,
+  });
+  return ok(updated);
+}
+
+export async function assignInquiry(input: {
+  readonly id: string;
+  readonly userId: string | null;
+}): Promise<Result<{ id: string }>> {
+  await db.inquiry.update({ where: { id: input.id }, data: { assignedToId: input.userId } });
+  await recordLeadActivity({
+    leadType: "inquiry",
+    leadId: input.id,
+    userId: input.userId,
+    action: "assigned",
+  });
+  return ok({ id: input.id });
+}
+
+export async function addInquiryNote(input: {
+  readonly id: string;
+  readonly userId: string | null;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  await recordLeadActivity({
+    leadType: "inquiry",
+    leadId: input.id,
+    userId: input.userId,
+    action: "note",
+    body: input.body,
+  });
+  return ok({ id: input.id });
+}
+
+export async function markInquirySpam(input: {
+  readonly id: string;
+}): Promise<Result<{ id: string }>> {
+  await db.inquiry.update({ where: { id: input.id }, data: { status: "SPAM" } });
+  await recordLeadActivity({
+    leadType: "inquiry",
+    leadId: input.id,
+    action: "status_change",
+    body: "Marked as spam",
+  });
+  return ok({ id: input.id });
+}
+
+export async function replyToInquiry(input: {
+  readonly id: string;
+  readonly userId: string | null;
+  readonly repliedBy: string;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  const inquiry = await db.inquiry.findUnique({
+    where: { id: input.id },
+    select: { email: true, name: true },
+  });
+  if (!inquiry) return fail("This inquiry no longer exists.");
+
+  await sendMail(
+    leadReplyEmail({
+      to: inquiry.email,
+      leadName: inquiry.name,
+      replyBody: input.body,
+      repliedBy: input.repliedBy,
+      relatedType: "inquiry",
+      relatedId: input.id,
+    }),
+  );
+
+  await recordLeadActivity({
+    leadType: "inquiry",
+    leadId: input.id,
+    userId: input.userId,
+    action: "email_sent",
+    body: input.body,
+  });
+  return ok({ id: input.id });
 }

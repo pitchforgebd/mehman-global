@@ -14,13 +14,16 @@ import { validEnv } from "../helpers/valid-env";
 const { db } = vi.hoisted(() => ({
   db: {
     privateFile: { create: vi.fn(), update: vi.fn() },
-    candidateApplication: { create: vi.fn() },
+    candidateApplication: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
     leadActivity: { create: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
 
+const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
+
 vi.mock("@/server/db", () => ({ db }));
+vi.mock("@/server/mail/transport", () => ({ sendMail }));
 
 let previousEnv: NodeJS.ProcessEnv;
 
@@ -136,5 +139,173 @@ describe("createCandidateApplication", () => {
         data: expect.objectContaining({ source: "cv-popup", country: null, experience: null }),
       }),
     );
+  });
+});
+
+describe("updateCandidateStatus", () => {
+  it("updates the row and records a status_change activity", async () => {
+    const { updateCandidateStatus } = await service();
+    db.candidateApplication.update.mockResolvedValue({ id: "cand_1", status: "SHORTLISTED" });
+
+    const result = await updateCandidateStatus({ id: "cand_1", status: "SHORTLISTED" });
+
+    expect(result).toEqual({ ok: true, data: { id: "cand_1", status: "SHORTLISTED" } });
+    expect(db.candidateApplication.update).toHaveBeenCalledWith({
+      where: { id: "cand_1" },
+      data: { status: "SHORTLISTED" },
+      select: { id: true, status: true },
+    });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: null,
+        action: "status_change",
+        body: "New status: SHORTLISTED",
+      },
+    });
+  });
+});
+
+describe("assignCandidate", () => {
+  it("sets assignedToId and records who it was assigned to", async () => {
+    const { assignCandidate } = await service();
+
+    await assignCandidate({ id: "cand_1", userId: "user_1" });
+
+    expect(db.candidateApplication.update).toHaveBeenCalledWith({
+      where: { id: "cand_1" },
+      data: { assignedToId: "user_1" },
+    });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: "user_1",
+        action: "assigned",
+        body: null,
+      },
+    });
+  });
+
+  it("unassigns with a null userId", async () => {
+    const { assignCandidate } = await service();
+
+    await assignCandidate({ id: "cand_1", userId: null });
+
+    expect(db.candidateApplication.update).toHaveBeenCalledWith({
+      where: { id: "cand_1" },
+      data: { assignedToId: null },
+    });
+  });
+});
+
+describe("addCandidateNote", () => {
+  it("records a note without touching the row", async () => {
+    const { addCandidateNote } = await service();
+
+    await addCandidateNote({ id: "cand_1", userId: "user_1", body: "Called, no answer." });
+
+    expect(db.candidateApplication.update).not.toHaveBeenCalled();
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: "user_1",
+        action: "note",
+        body: "Called, no answer.",
+      },
+    });
+  });
+});
+
+describe("markCandidateSpam", () => {
+  it("sets status SPAM and records it", async () => {
+    const { markCandidateSpam } = await service();
+
+    await markCandidateSpam({ id: "cand_1" });
+
+    expect(db.candidateApplication.update).toHaveBeenCalledWith({
+      where: { id: "cand_1" },
+      data: { status: "SPAM" },
+    });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: null,
+        action: "status_change",
+        body: "Marked as spam",
+      },
+    });
+  });
+});
+
+describe("rateCandidate", () => {
+  it("sets the rating and records it as a note", async () => {
+    const { rateCandidate } = await service();
+
+    await rateCandidate({ id: "cand_1", userId: "user_1", rating: 4 });
+
+    expect(db.candidateApplication.update).toHaveBeenCalledWith({
+      where: { id: "cand_1" },
+      data: { rating: 4 },
+    });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: "user_1",
+        action: "note",
+        body: "Rated 4/5",
+      },
+    });
+  });
+});
+
+describe("replyToCandidate", () => {
+  it("fails with a generic message when the candidate no longer exists", async () => {
+    const { replyToCandidate } = await service();
+    db.candidateApplication.findUnique.mockResolvedValue(null);
+
+    const result = await replyToCandidate({
+      id: "cand_404",
+      userId: "user_1",
+      repliedBy: "Admin User",
+      body: "Thanks for applying.",
+    });
+
+    expect(result).toEqual({ ok: false, error: "This application no longer exists." });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it("sends the reply by email and records it", async () => {
+    const { replyToCandidate } = await service();
+    db.candidateApplication.findUnique.mockResolvedValue({
+      email: "nusrat@example.com",
+      fullName: "Nusrat Jahan",
+    });
+    sendMail.mockResolvedValue({ sent: true, logId: "log_1" });
+
+    const result = await replyToCandidate({
+      id: "cand_1",
+      userId: "user_1",
+      repliedBy: "Admin User",
+      body: "Thanks for applying.",
+    });
+
+    expect(result).toEqual({ ok: true, data: { id: "cand_1" } });
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "nusrat@example.com", template: "lead-reply" }),
+    );
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "candidate",
+        leadId: "cand_1",
+        userId: "user_1",
+        action: "email_sent",
+        body: "Thanks for applying.",
+      },
+    });
   });
 });

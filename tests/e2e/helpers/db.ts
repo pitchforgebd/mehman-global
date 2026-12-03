@@ -308,6 +308,110 @@ export async function deleteJobOrdersFor(companyName: string): Promise<void> {
   await query(`DELETE FROM job_orders WHERE id IN (${marks})`, ids);
 }
 
+export type SeededCandidate = { readonly id: string; readonly email: string };
+
+/**
+ * Inserts a `CandidateApplication` (and a `PrivateFile` for its CV) directly
+ * — for a Phase 8b admin-screen test, which needs a row to already exist
+ * rather than going through the public submission pipeline. The id is
+ * deterministic from the email, the same `sha256Hex`-prefix idiom
+ * `resetTestUsers` uses, so re-running a test upserts the same row instead
+ * of accumulating duplicates.
+ */
+export async function seedCandidate(input: {
+  readonly email: string;
+  readonly fullName?: string;
+  readonly position?: string;
+  readonly status?: string;
+}): Promise<SeededCandidate> {
+  const id = `e2ecand${sha256Hex(input.email).slice(0, 23)}`;
+  const fileId = `e2efile${sha256Hex(`${input.email}:cv`).slice(0, 23)}`;
+
+  await query(
+    `INSERT INTO private_files (id, path, mime, sizeBytes, checksum, ownerType, ownerId, purpose, createdAt)
+     VALUES (?, ?, 'application/pdf', 9, ?, 'candidate', ?, 'cv', NOW(3))
+     ON DUPLICATE KEY UPDATE path = VALUES(path)`,
+    [fileId, `2026/01/${fileId}.pdf`, sha256Hex(fileId), id],
+  );
+
+  await query(
+    `INSERT INTO candidate_applications
+       (id, fullName, phone, email, position, country, cvFileId, status, source, createdAt, updatedAt)
+     VALUES (?, ?, '+8801000000000', ?, ?, 'Bangladesh', ?, ?, 'cv-form', NOW(3), NOW(3))
+     ON DUPLICATE KEY UPDATE status = VALUES(status), fullName = VALUES(fullName)`,
+    [
+      id,
+      input.fullName ?? "E2E Candidate",
+      input.email,
+      input.position ?? "Electrician",
+      fileId,
+      input.status ?? "NEW",
+    ],
+  );
+
+  return { id, email: input.email };
+}
+
+function testId(prefix: string): string {
+  return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** A minimal `Inquiry` row, seeded directly rather than through the public
+ * form — the submission pipeline itself is `forms-submission.spec.ts`'s
+ * subject; these admin specs are about what happens to a lead once it
+ * exists. */
+export async function insertTestInquiry(overrides: {
+  email: string;
+  name: string;
+}): Promise<string> {
+  const id = testId("e2einq");
+  await query(
+    `INSERT INTO inquiries (id, type, name, email, message, status, createdAt, updatedAt)
+     VALUES (?, 'CONTACT', ?, ?, 'Seeded by an e2e test.', 'NEW', NOW(3), NOW(3))`,
+    [id, overrides.name, overrides.email],
+  );
+  return id;
+}
+
+/** Same idea, for a minimal `JobOrder` row. */
+export async function insertTestJobOrder(overrides: {
+  email: string;
+  companyName: string;
+}): Promise<string> {
+  const id = testId("e2ejo");
+  await query(
+    `INSERT INTO job_orders
+       (id, referenceNo, companyName, orderDate, country, contactPerson, email, phone,
+        conditions, totalQuantity, status, createdAt, updatedAt)
+     VALUES (?, ?, ?, CURDATE(), 'Saudi Arabia', 'E2E Contact', ?, '+8801700000000',
+             '{}', 0, 'NEW', NOW(3), NOW(3))`,
+    [id, `JO-E2E-${id.slice(-6)}`, overrides.companyName, overrides.email],
+  );
+  return id;
+}
+
+/** The most recent `EmailLog` row queued/sent for a lead, if any — what a
+ * reply-by-email test checks for rather than a real inbox. */
+export async function findEmailLogFor(
+  relatedType: "inquiry" | "job_order" | "candidate",
+  relatedId: string,
+): Promise<{ id: string; status: string; toAddress: string; subject: string } | null> {
+  const rows = await query(
+    `SELECT id, status, toAddress, subject FROM email_logs
+      WHERE relatedType = ? AND relatedId = ?
+      ORDER BY createdAt DESC LIMIT 1`,
+    [relatedType, relatedId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    status: String(row.status),
+    toAddress: String(row.toAddress),
+    subject: String(row.subject),
+  };
+}
+
 export async function userByEmail(
   email: string,
 ): Promise<{ id: string; failedLoginCount: number; lockedUntil: Date | null } | null> {

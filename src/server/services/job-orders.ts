@@ -1,9 +1,14 @@
 import "server-only";
 
+import { createHash, randomBytes } from "node:crypto";
+
 import { totalQuantity, type ManpowerRow } from "@/forms/schemas";
 import { fail, ok, type Result } from "@/lib/result";
 import { jobOrderReference } from "@/lib/reference-number";
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type LeadStatus } from "@/generated/prisma/client";
+import { leadReplyEmail } from "@/server/mail/templates/leads";
+import { sendMail } from "@/server/mail/transport";
+import { generateJobOrderPdf, type JobOrderPdfInput } from "@/server/pdf/job-order";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import {
@@ -11,6 +16,7 @@ import {
   insertJobOrderItems,
   type NewJobOrderRow,
 } from "@/server/repositories/job-orders";
+import { datePrefix, deleteStored, writeStored } from "@/server/storage/files";
 import type { ReceivedFile } from "@/server/storage/private-files";
 
 /** The step-3 answers, stored as the `JobOrder.conditions` Json blob verbatim. */
@@ -190,4 +196,195 @@ export async function attachJobOrderPdf(
     await tx.jobOrder.update({ where: { id: jobOrderId }, data: { pdfFileId: pdf.id } });
     return pdf;
   });
+}
+
+/* ── Phase 8b: the lead-admin actions ───────────────────────────────────── */
+
+export type UpdatedJobOrder = { readonly id: string; readonly status: LeadStatus };
+
+export async function updateJobOrderStatus(input: {
+  readonly id: string;
+  readonly status: LeadStatus;
+}): Promise<Result<UpdatedJobOrder>> {
+  const updated = await db.jobOrder.update({
+    where: { id: input.id },
+    data: { status: input.status },
+    select: { id: true, status: true },
+  });
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    action: "status_change",
+    body: `New status: ${input.status}`,
+  });
+  return ok(updated);
+}
+
+export async function assignJobOrder(input: {
+  readonly id: string;
+  readonly userId: string | null;
+}): Promise<Result<{ id: string }>> {
+  await db.jobOrder.update({ where: { id: input.id }, data: { assignedToId: input.userId } });
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    userId: input.userId,
+    action: "assigned",
+  });
+  return ok({ id: input.id });
+}
+
+export async function addJobOrderNote(input: {
+  readonly id: string;
+  readonly userId: string | null;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    userId: input.userId,
+    action: "note",
+    body: input.body,
+  });
+  return ok({ id: input.id });
+}
+
+export async function markJobOrderSpam(input: {
+  readonly id: string;
+}): Promise<Result<{ id: string }>> {
+  await db.jobOrder.update({ where: { id: input.id }, data: { status: "SPAM" } });
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    action: "status_change",
+    body: "Marked as spam",
+  });
+  return ok({ id: input.id });
+}
+
+export async function replyToJobOrder(input: {
+  readonly id: string;
+  readonly userId: string | null;
+  readonly repliedBy: string;
+  readonly body: string;
+}): Promise<Result<{ id: string }>> {
+  const jobOrder = await db.jobOrder.findUnique({
+    where: { id: input.id },
+    select: { email: true, contactPerson: true },
+  });
+  if (!jobOrder) return fail("This job order no longer exists.");
+
+  await sendMail(
+    leadReplyEmail({
+      to: jobOrder.email,
+      leadName: jobOrder.contactPerson,
+      replyBody: input.body,
+      repliedBy: input.repliedBy,
+      relatedType: "job_order",
+      relatedId: input.id,
+    }),
+  );
+
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    userId: input.userId,
+    action: "email_sent",
+    body: input.body,
+  });
+  return ok({ id: input.id });
+}
+
+/**
+ * Re-renders the PDF from the job order's current row and items — e.g.
+ * after a status or item correction made from the admin rather than
+ * resubmitted by the employer. The old `PrivateFile` (and its bytes) is
+ * removed first so a regenerate does not leak the file it replaces.
+ */
+export async function regenerateJobOrderPdf(input: {
+  readonly id: string;
+}): Promise<Result<{ id: string }>> {
+  const jobOrder = await db.jobOrder.findUnique({
+    where: { id: input.id },
+    include: { items: { orderBy: { sortOrder: "asc" } } },
+  });
+  if (!jobOrder) return fail("This job order no longer exists.");
+
+  const conditions = (jobOrder.conditions ?? {}) as JobOrderConditions;
+  const pdfInput: JobOrderPdfInput = {
+    referenceNumber: jobOrder.referenceNo,
+    date: jobOrder.orderDate,
+    companyName: jobOrder.companyName,
+    clientReference: jobOrder.clientReference,
+    country: jobOrder.country,
+    city: jobOrder.city,
+    contactPerson: jobOrder.contactPerson,
+    email: jobOrder.email,
+    phone: jobOrder.phone,
+    items: jobOrder.items.map((item) => ({
+      category: item.category,
+      profession: item.profession,
+      quantity: item.quantity,
+      salary: item.salary,
+      ageRequirement: item.ageRequirement,
+      visaProfession: item.visaProfession,
+      projectReference: item.projectReference,
+      tradeTestCentre: item.tradeTestCentre,
+      experience: item.experience,
+      visaArrangement: item.visaArrangement,
+      deploymentPeriod: item.deploymentPeriod,
+      description: item.description,
+    })),
+    conditions: {
+      contractPeriod: conditions.contractPeriod,
+      workingHours: conditions.workingHours,
+      food: conditions.food,
+      transportation: conditions.transport,
+      accommodation: conditions.accommodation,
+      insurance: conditions.insurance,
+      joiningTicket: conditions.joiningTicket,
+      returnTicket: conditions.returnTicket,
+      serviceCharges: conditions.serviceCharges,
+      recruitmentMode: conditions.recruitmentMode,
+      benefits: conditions.benefits,
+      sponsorDetails: conditions.sponsor,
+      description: conditions.description,
+      notes: conditions.notes,
+    },
+  };
+
+  const pdfBytes = await generateJobOrderPdf(pdfInput);
+
+  // Written directly, not through `uploadProblem`/`receiveUpload` — those
+  // validate an *uploaded* file's extension and magic bytes, which is
+  // meaningless for bytes this server just generated (same idiom
+  // `public-forms.ts` uses for the original PDF).
+  const pdfPath = `${datePrefix()}/${randomBytes(16).toString("hex")}.pdf`;
+  await writeStored("private", pdfPath, pdfBytes);
+
+  if (jobOrder.pdfFileId) {
+    const oldFile = await db.privateFile.findUnique({
+      where: { id: jobOrder.pdfFileId },
+      select: { id: true, path: true },
+    });
+    if (oldFile) {
+      await deleteStored("private", oldFile.path);
+      await db.privateFile.delete({ where: { id: oldFile.id } });
+    }
+  }
+
+  await attachJobOrderPdf(input.id, {
+    path: pdfPath,
+    mime: "application/pdf",
+    sizeBytes: pdfBytes.byteLength,
+    checksum: createHash("sha256").update(pdfBytes).digest("hex"),
+  });
+
+  await recordLeadActivity({
+    leadType: "job_order",
+    leadId: input.id,
+    action: "note",
+    body: "PDF regenerated",
+  });
+  return ok({ id: input.id });
 }

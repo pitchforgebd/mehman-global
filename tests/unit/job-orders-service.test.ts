@@ -24,9 +24,9 @@ const { db, Prisma } = vi.hoisted(() => {
 
   return {
     db: {
-      jobOrder: { create: vi.fn(), update: vi.fn() },
+      jobOrder: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
       jobOrderItem: { createMany: vi.fn() },
-      privateFile: { create: vi.fn() },
+      privateFile: { create: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
       leadActivity: { create: vi.fn() },
       $transaction: vi.fn(),
     },
@@ -34,8 +34,22 @@ const { db, Prisma } = vi.hoisted(() => {
   };
 });
 
+const { sendMail, generateJobOrderPdf, writeStored, deleteStored } = vi.hoisted(() => ({
+  sendMail: vi.fn(),
+  generateJobOrderPdf: vi.fn(),
+  writeStored: vi.fn(),
+  deleteStored: vi.fn(),
+}));
+
 vi.mock("@/server/db", () => ({ db }));
 vi.mock("@/generated/prisma/client", () => ({ Prisma }));
+vi.mock("@/server/mail/transport", () => ({ sendMail }));
+vi.mock("@/server/pdf/job-order", () => ({ generateJobOrderPdf }));
+vi.mock("@/server/storage/files", () => ({
+  writeStored,
+  deleteStored,
+  datePrefix: () => "2026/03",
+}));
 
 let previousEnv: NodeJS.ProcessEnv;
 
@@ -220,5 +234,138 @@ describe("attachJobOrderPdf", () => {
       where: { id: "jo_1" },
       data: { pdfFileId: "file_pdf" },
     });
+  });
+});
+
+describe("the Phase 8b lead-admin actions", () => {
+  it("updateJobOrderStatus updates the row and records a status_change", async () => {
+    const { updateJobOrderStatus } = await service();
+    db.jobOrder.update.mockResolvedValue({ id: "jo_1", status: "WON" });
+
+    const result = await updateJobOrderStatus({ id: "jo_1", status: "WON" });
+
+    expect(result).toEqual({ ok: true, data: { id: "jo_1", status: "WON" } });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "job_order",
+        leadId: "jo_1",
+        userId: null,
+        action: "status_change",
+        body: "New status: WON",
+      },
+    });
+  });
+
+  it("assignJobOrder sets assignedToId and records who it was assigned to", async () => {
+    const { assignJobOrder } = await service();
+
+    await assignJobOrder({ id: "jo_1", userId: "user_1" });
+
+    expect(db.jobOrder.update).toHaveBeenCalledWith({
+      where: { id: "jo_1" },
+      data: { assignedToId: "user_1" },
+    });
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "job_order",
+        leadId: "jo_1",
+        userId: "user_1",
+        action: "assigned",
+        body: null,
+      },
+    });
+  });
+
+  it("markJobOrderSpam sets status SPAM and records why", async () => {
+    const { markJobOrderSpam } = await service();
+
+    await markJobOrderSpam({ id: "jo_1" });
+
+    expect(db.jobOrder.update).toHaveBeenCalledWith({
+      where: { id: "jo_1" },
+      data: { status: "SPAM" },
+    });
+  });
+
+  it("replyToJobOrder sends the reply to the job order's own contact and records email_sent", async () => {
+    const { replyToJobOrder } = await service();
+    db.jobOrder.findUnique.mockResolvedValue({
+      email: "client@example.com",
+      contactPerson: "Fahim Rahman",
+    });
+    sendMail.mockResolvedValue({ sent: true, logId: "log_1" });
+
+    const result = await replyToJobOrder({
+      id: "jo_1",
+      userId: "user_1",
+      repliedBy: "Admin User",
+      body: "Confirmed, thank you.",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "client@example.com",
+        relatedType: "job_order",
+        relatedId: "jo_1",
+      }),
+    );
+    expect(db.leadActivity.create).toHaveBeenCalledWith({
+      data: {
+        leadType: "job_order",
+        leadId: "jo_1",
+        userId: "user_1",
+        action: "email_sent",
+        body: "Confirmed, thank you.",
+      },
+    });
+  });
+
+  it("regenerateJobOrderPdf deletes the old PrivateFile before attaching the new one", async () => {
+    const { regenerateJobOrderPdf } = await service();
+    runTransactions();
+    db.jobOrder.findUnique.mockResolvedValue({
+      id: "jo_1",
+      referenceNo: "JO-2026-000001",
+      orderDate: new Date("2026-03-05T00:00:00Z"),
+      companyName: "Desert Build LLC",
+      clientReference: null,
+      country: "Saudi Arabia",
+      city: null,
+      contactPerson: "Fahim Rahman",
+      email: "client@example.com",
+      phone: "+8801700000000",
+      conditions: CONDITIONS,
+      pdfFileId: "file_old",
+      items: [],
+    });
+    db.privateFile.findUnique.mockResolvedValue({ id: "file_old", path: "2026/01/old.pdf" });
+    db.privateFile.create.mockResolvedValue({ id: "file_new" });
+    generateJobOrderPdf.mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]));
+
+    const result = await regenerateJobOrderPdf({ id: "jo_1" });
+
+    expect(result.ok).toBe(true);
+    expect(deleteStored).toHaveBeenCalledWith("private", "2026/01/old.pdf");
+    expect(db.privateFile.delete).toHaveBeenCalledWith({ where: { id: "file_old" } });
+    expect(writeStored).toHaveBeenCalledWith(
+      "private",
+      expect.stringContaining("2026/03/"),
+      expect.anything(),
+    );
+    expect(db.jobOrder.update).toHaveBeenCalledWith({
+      where: { id: "jo_1" },
+      data: { pdfFileId: "file_new" },
+    });
+  });
+
+  it("regenerateJobOrderPdf fails generically when the job order no longer exists", async () => {
+    const { regenerateJobOrderPdf } = await service();
+    db.jobOrder.findUnique.mockResolvedValue(null);
+
+    const result = await regenerateJobOrderPdf({ id: "jo_missing" });
+
+    expect(result.ok).toBe(false);
+    expect(generateJobOrderPdf).not.toHaveBeenCalled();
   });
 });

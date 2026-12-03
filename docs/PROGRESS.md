@@ -14,7 +14,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 5 — Auth, RBAC & security core | 🟦 In review (2FA off by default — D-096) | 2026-11-30 | 2026-12-01 | |
 | 6 — Admin shell, dashboard, users & media | 🟦 In review (Cmd+K palette, where-used index, file replace, bulk delete deferred to 6.5 — owner's call) | 2026-12-01 | 2026-12-01 | |
 | 7 — CMS: pages, sections, menus, blog | 🟦 In review (both halves done — 7a split from 7b, owner's call) | 2026-12-02 | 2026-12-03 | |
-| 8 — Forms backend, leads & email | 🟨 In progress (8a done — submission pipeline, PDF & email; 8b — lead admin & cron — not started, owner's call) | 2026-12-03 | | |
+| 8 — Forms backend, leads & email | 🟦 In review (8a + 8b both done) | 2026-12-03 | 2026-12-04 | |
 | 9 — Site settings & SEO module | ⬜ | | | |
 | 10 — Hardening, performance & QA | ⬜ | | | |
 | 11 — Production launch & handover | ⬜ | | | |
@@ -690,5 +690,33 @@ Of the `createAction` tests, every access and validation case asserts **that the
 **Not delivered, and why:** CV/attachment downloads have no route yet — a permission-checked download route is explicitly 8b's (the lead-admin screens are what link to one). The email retry cron that clears a `QUEUED`/backed-off row is also 8b's, named as such in the approved plan.
 
 **Decisions:** D-112 (captcha provider and Settings → Forms deferred to Phase 9) · D-113 (Settings → Email as its own screen) · D-114 (rate-limit bucket sharing, reference-number generation, email retry backoff) · D-115 (anti-spam token issued on mount, not at render; the e2e time-trap fix) · D-116 (Reply-To on admin notifications) · D-117 (two full-suite-only e2e regressions, both fixed) · D-118 (a pre-existing, out-of-scope `users.spec.ts` failure, found and recorded, not fixed).
+
+## Phase 8b — Lead admin, email retry, and the cleanup/retention crons · done 2026-12-04
+
+Everything 8a's own plan deferred to "everything that reads what 8a wrote": the three lead-admin modules, the email retry cron, and the cleanup/retention/scheduled-posts cron endpoints docs/13 §7 specifies. Built in three stages: a foundation (mine — cron auth, the private download route, the retry-capable email transport, the shared `LeadActivity` repository), two agents in parallel (Agent A: Inquiries + Job Orders; Agent B: Candidates + the entire cron subsystem), then integration (mine).
+
+**What exists now**
+
+| | |
+|---|---|
+| `/api/private/[id]/route.server.ts` — permission-checked download, `PrivateFile.ownerType` mapped to `leads.<type>:view` (D-119) | mirrors `/api/media`'s ETag/304 handling, no extension whitelist — `mime` is trusted since only server code ever writes a row |
+| `transport.ts`'s `EmailLog.payload` now also carries the rendered `{text, html}` body; new exported `retryQueuedEmails()` resends a `QUEUED` row past its `nextAttemptAt` **in place** rather than creating a second log row, re-reading a job order's current PDF from disk when one is attached (D-120) | `src/server/cron/emails.ts` is a five-line wrapper over it |
+| `src/server/repositories/lead-activity.ts`: `recordLeadActivity`/`listLeadActivity`, replacing three inline `tx.leadActivity.create` duplicates in 8a's own create-services | shared by all three lead-admin modules and the retention cron |
+| Inquiries + Job Orders admin: list/filter/search, status change, assign, notes timeline, reply-by-email, mark-as-spam; job orders also get the items table, conditions grid, PDF download + regenerate | `src/app/(admin)/admin/(shell)/leads/{inquiries,job-orders}/`, `src/actions/{inquiries,job-orders}.ts` |
+| Candidates admin: the same shape, plus a CV preview (`<iframe>` for a PDF, a plain link otherwise) and a 1-5 rating | `src/app/(admin)/admin/(shell)/leads/candidates/`, `src/actions/candidates.ts` |
+| CSV export per module, `leads:export`-gated, filter-respecting, capped at 5,000 rows | `src/app/api/leads/{inquiries,job-orders,candidates}/export/route.server.ts` |
+| Four cron jobs behind one dispatcher, `x-cron-secret` checked against `CRON_SECRET` (D-121 for the exact cleanup/retention thresholds) | `src/server/cron/{emails,cleanup,retention,scheduled-posts}.ts`, `src/app/api/cron/[job]/route.server.ts` |
+
+**No new dependency, no schema migration** — `CandidateApplication.rating` was already on the schema from Phase 4.
+
+**Caught during Stage 1, before either agent started:** the Prisma schema's own comment on `PrivateFile.ownerType` ("candidate, job_order") undersold it — 8a's own `createInquiry` already writes `ownerType: "inquiry"` for the quick-job-demand attachment. The private download route's permission map covers all three kinds; the schema comment is still wrong and worth fixing whenever that model is next touched.
+
+**Caught during integration:** both agents' detail-panel components hit the same latent bug independently — `Field.tsx`'s `Textarea` has no forwarded `ref`, so clearing one after a successful note/reply by `ref.current.reset()` on the `<textarea>` itself fails `tsc`. Each fixed it in their own files before finishing, by two different (both correct) routes: `CandidateDetailPanel` puts the `ref` on the enclosing `<form>` and calls `.reset()` there; `InquiryDetailPanel`/`JobOrderDetailPanel` bump a `key` on the form on a successful submit so the uncontrolled field remounts empty. Left as-is — both work, and unifying them is cosmetic, not a bug.
+
+**Verified:** `pnpm verify` green — **559 unit tests**, `pnpm build` prerenders every existing public route exactly as before; the new `/admin/leads/*`, `/api/leads/*/export` and `/api/cron/[job]` routes all come up dynamic (`ƒ`), excluded from the static export via their `route.server.ts` naming. Manually re-read every file both agents touched for house-style and permission consistency (the export routes, the cron jobs against D-121's exact rules, `regenerateJobOrderPdf`'s old-file cleanup, the three detail panels).
+
+**Not run:** the four new e2e specs (`leads-inquiries`, `leads-job-orders`, `leads-candidates`, `cron`) — the local MySQL instance (Laragon) was not running during integration and attempting to start `mysqld.exe` directly outside Laragon's own launcher failed on a missing plugin DLL dependency, so this needs a `pnpm test:e2e` run once Laragon is up, by whoever picks this up for review.
+
+**Decisions:** D-119 (private download route's ownerType→permission map, three kinds not two) · D-120 (EmailLog retry architecture — the rendered body now lives in `payload`, not a template registry) · D-121 (the cleanup/retention/scheduled-posts cron's exact thresholds).
 
 <!-- Copy the block above for each phase as it starts -->
