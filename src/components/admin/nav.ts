@@ -49,6 +49,8 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { href: "/admin/pages", label: "Pages", icon: "demandLetter", permission: "pages:view" },
       { href: "/admin/services", label: "Services", icon: "suitcase", permission: "pages:view" },
+      { href: "/admin/posts", label: "Posts", icon: "edit", permission: "posts:view" },
+      { href: "/admin/menus", label: "Menus", icon: "menu", permission: "menus:manage" },
     ],
   },
   {

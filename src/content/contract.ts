@@ -202,6 +202,20 @@ export type SitemapEntry = {
 export type ReadOptions = {
   /** Changes on publish, so cached reads are keyed to the content they hold. */
   version: number;
+  /**
+   * The current five-minute epoch bucket — docs/04 section 7, Phase 7b.
+   *
+   * A scheduled post becomes visible once its `publishedAt` has passed, which
+   * is a change nothing writes and no publish bumps `version` for. This is
+   * the one piece of "now" a cached loader may use: computed once per request
+   * (`readOptions()`, never inside a `"use cache"` function — reading the
+   * clock there is an unstable value Cache Components rejects), and coarse
+   * enough that it is a cheap addition to the cache key rather than a fresh
+   * query on every request. The bucket boundary is also the cutoff the
+   * `SCHEDULED` query condition compares `publishedAt` against, so the two
+   * stay in agreement by construction.
+   */
+  scheduleBucket: number;
   preview?: boolean;
 };
 

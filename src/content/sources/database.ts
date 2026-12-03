@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { parseSections } from "@/sections/section";
 import { settingsSchema, menusSchema } from "@/content/contract";
+import type { Prisma } from "@/generated/prisma/client";
 import type {
   Category,
   ContentSource,
@@ -240,6 +241,30 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
 
 /* ── posts ──────────────────────────────────────────────────────────────── */
 
+/** The bucket boundary a `SCHEDULED` post's `publishedAt` is compared against. */
+function scheduleCutoff(scheduleBucket: number): Date {
+  return new Date(scheduleBucket * 5 * 60 * 1000);
+}
+
+/**
+ * `PUBLISHED`, or `SCHEDULED` whose time has come — docs/04 section 7.
+ *
+ * The cron that proactively bumps `ContentVersion` every five minutes so a
+ * scheduled post appears without anyone else happening to publish something
+ * else first is Phase 8's (`cron endpoints: … scheduled-posts`). This is the
+ * other half, and the one that is a correctness bug without: the query
+ * itself has to know a `SCHEDULED` post can already be due, or it stays
+ * invisible forever rather than merely late.
+ */
+function visiblePostWhere(scheduleBucket: number): Prisma.PostWhereInput {
+  return {
+    OR: [
+      { status: "PUBLISHED" },
+      { status: "SCHEDULED", publishedAt: { lte: scheduleCutoff(scheduleBucket) } },
+    ],
+  };
+}
+
 type PostRow = {
   id: string;
   slug: string;
@@ -277,15 +302,18 @@ async function loadPosts(
   perPage: number,
   categoryId: string | undefined,
   version: number,
+  scheduleBucket: number,
 ): Promise<Paginated<PostSummary>> {
   "use cache";
-  cacheTag("posts", `v:${version}`);
+  cacheTag("posts", `v:${version}`, `sb:${scheduleBucket}`);
   cacheLife("max");
 
   const db = await client();
-  const where = {
-    status: "PUBLISHED" as const,
-    ...(categoryId ? { categories: { some: { categoryId } } } : {}),
+  const where: Prisma.PostWhereInput = {
+    AND: [
+      visiblePostWhere(scheduleBucket),
+      ...(categoryId ? [{ categories: { some: { categoryId } } }] : []),
+    ],
   };
 
   const [rows, total] = await Promise.all([
@@ -308,9 +336,13 @@ async function loadPosts(
   };
 }
 
-async function loadPostBySlug(slug: string, version: number): Promise<PublicPost | null> {
+async function loadPostBySlug(
+  slug: string,
+  version: number,
+  scheduleBucket: number,
+): Promise<PublicPost | null> {
   "use cache";
-  cacheTag("posts", `post:${slug}`, `v:${version}`);
+  cacheTag("posts", `post:${slug}`, `v:${version}`, `sb:${scheduleBucket}`);
   cacheLife("max");
 
   const db = await client();
@@ -319,7 +351,13 @@ async function loadPostBySlug(slug: string, version: number): Promise<PublicPost
     include: { ...POST_INCLUDE, seo: true },
   });
 
-  if (!post || post.status !== "PUBLISHED") return null;
+  if (!post) return null;
+  const visible =
+    post.status === "PUBLISHED" ||
+    (post.status === "SCHEDULED" &&
+      !!post.publishedAt &&
+      post.publishedAt <= scheduleCutoff(scheduleBucket));
+  if (!visible) return null;
 
   return {
     ...toSummary(post),
@@ -363,15 +401,15 @@ async function loadServices(version: number): Promise<ServiceLink[]> {
   }));
 }
 
-async function loadCategories(version: number): Promise<Category[]> {
+async function loadCategories(version: number, scheduleBucket: number): Promise<Category[]> {
   "use cache";
-  cacheTag("posts", `v:${version}`);
+  cacheTag("posts", `v:${version}`, `sb:${scheduleBucket}`);
   cacheLife("max");
 
   const db = await client();
   const rows = await db.postCategory.findMany({
     include: {
-      _count: { select: { posts: { where: { post: { status: "PUBLISHED" } } } } },
+      _count: { select: { posts: { where: { post: visiblePostWhere(scheduleBucket) } } } },
     },
     // Editorial order, not alphabetical (D-094): the fixtures put Corridors
     // first because that is the one a visitor is most likely to want, and the
@@ -389,9 +427,9 @@ async function loadCategories(version: number): Promise<Category[]> {
     .filter((category) => category.count > 0);
 }
 
-async function loadSitemap(version: number): Promise<SitemapEntry[]> {
+async function loadSitemap(version: number, scheduleBucket: number): Promise<SitemapEntry[]> {
   "use cache";
-  cacheTag("pages", "posts", `v:${version}`);
+  cacheTag("pages", "posts", `v:${version}`, `sb:${scheduleBucket}`);
   cacheLife("max");
 
   const db = await client();
@@ -401,12 +439,12 @@ async function loadSitemap(version: number): Promise<SitemapEntry[]> {
       select: { slug: true, updatedAt: true },
     }),
     db.post.findMany({
-      where: { status: "PUBLISHED" },
+      where: visiblePostWhere(scheduleBucket),
       select: { slug: true, publishedAt: true },
       orderBy: { publishedAt: "desc" },
     }),
     db.postCategory.findMany({
-      where: { posts: { some: { post: { status: "PUBLISHED" } } } },
+      where: { posts: { some: { post: visiblePostWhere(scheduleBucket) } } },
       select: { slug: true },
     }),
   ]);
@@ -501,18 +539,20 @@ export const databaseSource: ContentSource = {
   getMenus: (opts: ReadOptions) => loadMenus(opts.version),
   getPageByPath: (path: string, opts: ReadOptions) => loadPageByPath(path, opts.version),
 
-  getPostBySlug: (slug: string, opts: ReadOptions) => loadPostBySlug(slug, opts.version),
+  getPostBySlug: (slug: string, opts: ReadOptions) =>
+    loadPostBySlug(slug, opts.version, opts.scheduleBucket),
   listPosts: (query: PostQuery, opts: ReadOptions) =>
     loadPosts(
       Math.max(1, query.page ?? 1),
       query.perPage ?? DEFAULT_PER_PAGE,
       query.categoryId,
       opts.version,
+      opts.scheduleBucket,
     ),
 
   listServices: (opts: ReadOptions) => loadServices(opts.version),
-  listCategories: (opts: ReadOptions) => loadCategories(opts.version),
-  listSitemapEntries: (opts: ReadOptions) => loadSitemap(opts.version),
+  listCategories: (opts: ReadOptions) => loadCategories(opts.version, opts.scheduleBucket),
+  listSitemapEntries: (opts: ReadOptions) => loadSitemap(opts.version, opts.scheduleBucket),
   getBreadcrumbs: (pageId: string, opts: ReadOptions) => loadBreadcrumbs(pageId, opts.version),
   getLinkIndex: (opts: ReadOptions) => loadLinkIndex(opts.version),
 };
