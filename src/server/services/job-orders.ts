@@ -5,6 +5,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { jobOrderReference } from "@/lib/reference-number";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
+import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import {
   insertJobOrder,
   insertJobOrderItems,
@@ -142,9 +143,10 @@ export async function createJobOrder(input: CreateJobOrderInput): Promise<Result
           });
         }
 
-        await tx.leadActivity.create({
-          data: { leadType: "job_order", leadId: jobOrder.id, action: "created" },
-        });
+        await recordLeadActivity(
+          { leadType: "job_order", leadId: jobOrder.id, action: "created" },
+          tx,
+        );
 
         return { id: jobOrder.id, referenceNo, totalQuantity: total };
       });

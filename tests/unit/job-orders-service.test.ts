@@ -151,7 +151,7 @@ describe("createJobOrder", () => {
     await createJobOrder(BASE_INPUT);
 
     expect(db.leadActivity.create).toHaveBeenCalledWith({
-      data: { leadType: "job_order", leadId: "jo_4", action: "created" },
+      data: { leadType: "job_order", leadId: "jo_4", userId: null, action: "created", body: null },
     });
   });
 

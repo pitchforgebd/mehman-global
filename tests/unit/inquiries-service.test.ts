@@ -74,7 +74,7 @@ describe("createInquiry", () => {
     );
     expect(db.privateFile.create).not.toHaveBeenCalled();
     expect(db.leadActivity.create).toHaveBeenCalledWith({
-      data: { leadType: "inquiry", leadId: "inq_1", action: "created" },
+      data: { leadType: "inquiry", leadId: "inq_1", userId: null, action: "created", body: null },
     });
   });
 

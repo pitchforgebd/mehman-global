@@ -309,6 +309,18 @@ export async function superAdminContext(): Promise<SuperAdminContext> {
   return { superAdminRoleId: role.id, superAdminCount };
 }
 
+export type AssignableUser = { readonly id: string; readonly name: string };
+
+/** Active accounts, for a lead's assignee `<select>` — docs/10 section 6. */
+export async function listAssignableUsers(): Promise<AssignableUser[]> {
+  const rows = await db.user.findMany({
+    where: { status: "ACTIVE" },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+  return rows;
+}
+
 export type PendingInvite = {
   readonly email: string;
   readonly roleName: string | null;

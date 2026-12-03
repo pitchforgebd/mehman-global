@@ -2,6 +2,7 @@ import "server-only";
 
 import { ok, type Result } from "@/lib/result";
 import { db } from "@/server/db";
+import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertInquiry, type NewInquiryRow } from "@/server/repositories/inquiries";
 import type { ReceivedFile } from "@/server/storage/private-files";
 
@@ -43,9 +44,7 @@ export async function createInquiry(input: CreateInquiryInput): Promise<Result<C
       });
     }
 
-    await tx.leadActivity.create({
-      data: { leadType: "inquiry", leadId: inquiry.id, action: "created" },
-    });
+    await recordLeadActivity({ leadType: "inquiry", leadId: inquiry.id, action: "created" }, tx);
 
     return inquiry;
   });

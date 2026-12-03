@@ -108,7 +108,13 @@ describe("createCandidateApplication", () => {
     await createCandidateApplication(BASE_INPUT);
 
     expect(db.leadActivity.create).toHaveBeenCalledWith({
-      data: { leadType: "candidate", leadId: "cand_2", action: "created" },
+      data: {
+        leadType: "candidate",
+        leadId: "cand_2",
+        userId: null,
+        action: "created",
+        body: null,
+      },
     });
   });
 

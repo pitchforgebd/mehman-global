@@ -1,10 +1,13 @@
 import "server-only";
 
-import { createTransport } from "nodemailer";
+import { readFile } from "node:fs/promises";
+
+import { createTransport, type Transporter } from "nodemailer";
 import { z } from "zod";
 
 import { db } from "@/server/db";
 import { decryptSecret, isEncrypted } from "@/server/security/crypto";
+import { resolveWithin } from "@/server/storage/paths";
 
 /**
  * Sending email — docs/10 section 5.
@@ -106,27 +109,30 @@ export type SendOutcome = {
  * and a timer running, and CLAUDE.md non-negotiable 3 rules out in-process
  * timers on shared hosting. Email here is a handful of messages a day.
  */
-export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
-  const settings = await readSmtpSettings();
-
-  const log = await db.emailLog.create({
-    data: {
-      template: mail.template.slice(0, 60),
-      toAddress: mail.to.slice(0, 191),
-      subject: mail.subject.slice(0, 200),
-      status: "QUEUED",
-      payload: {
-        ...(mail.payload ?? {}),
-        // Recorded so the log screen does not report a message as delivered
-        // when it was only printed. Phase 9 shows this column.
-        transport: settings ? "smtp" : "console",
-      },
-      ...(mail.relatedType ? { relatedType: mail.relatedType } : {}),
-      ...(mail.relatedId ? { relatedId: mail.relatedId } : {}),
-    },
-    select: { id: true },
+function newTransport(settings: SmtpSettings): Transporter {
+  return createTransport({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    auth: { user: settings.user, pass: settings.password },
+    // A hung SMTP server must not hold a Passenger worker open.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
+}
 
+type RenderedMail = {
+  readonly to: string;
+  readonly subject: string;
+  readonly text: string;
+  readonly html: string;
+  readonly replyTo?: string;
+  readonly attachments?: { filename: string; content: Buffer }[];
+};
+
+/** One real attempt against the configured transport, or the console fallback. */
+async function attemptSend(settings: SmtpSettings | null, mail: RenderedMail): Promise<void> {
   if (!settings) {
     // The whole message, so a reset link can be copied out of it.
     console.warn(
@@ -141,24 +147,10 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
         "",
       ].join("\n"),
     );
-    await db.emailLog.update({
-      where: { id: log.id },
-      data: { status: "SENT", attempts: 1, sentAt: new Date() },
-    });
-    return { sent: true, logId: log.id };
+    return;
   }
 
-  const transport = createTransport({
-    host: settings.host,
-    port: settings.port,
-    secure: settings.secure,
-    auth: { user: settings.user, pass: settings.password },
-    // A hung SMTP server must not hold a Passenger worker open.
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  });
-
+  const transport = newTransport(settings);
   try {
     await transport.sendMail({
       from: { name: settings.fromName, address: settings.fromEmail },
@@ -173,7 +165,39 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
       html: mail.html,
       ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
     });
+  } finally {
+    transport.close();
+  }
+}
 
+export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
+  const settings = await readSmtpSettings();
+
+  const log = await db.emailLog.create({
+    data: {
+      template: mail.template.slice(0, 60),
+      toAddress: mail.to.slice(0, 191),
+      subject: mail.subject.slice(0, 200),
+      status: "QUEUED",
+      payload: {
+        ...(mail.payload ?? {}),
+        // The rendered body, so a retry days later does not need the
+        // original caller's input object — only the row (docs/10 section 4,
+        // the `emails` cron). Never a secret: this is the same text the
+        // console fallback already prints in full.
+        body: { text: mail.text, html: mail.html },
+        // Recorded so the log screen does not report a message as delivered
+        // when it was only printed. Phase 9 shows this column.
+        transport: settings ? "smtp" : "console",
+      },
+      ...(mail.relatedType ? { relatedType: mail.relatedType } : {}),
+      ...(mail.relatedId ? { relatedId: mail.relatedId } : {}),
+    },
+    select: { id: true },
+  });
+
+  try {
+    await attemptSend(settings, mail);
     await db.emailLog.update({
       where: { id: log.id },
       data: { status: "SENT", attempts: 1, sentAt: new Date() },
@@ -184,8 +208,6 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
     console.error("[mail] send failed", mail.template, message);
     await recordFailure(log.id, 1, message);
     return { sent: false, logId: log.id, error: message };
-  } finally {
-    transport.close();
   }
 }
 
@@ -193,12 +215,12 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
  * One attempt failed — decide whether there is another one coming.
  *
  * `attempts` is the number that just failed, 1-based. Staying `QUEUED` with a
- * `nextAttemptAt` is what makes the row visible to the retry cron (docs/13
- * section 7's `emails` job, built in Phase 8b); `GAVE_UP` on the fifth is what
- * stops it polling a message that will never go. `FAILED` is left unused here
- * — nothing in this pipeline can yet tell a transient SMTP error from a
- * permanently bad address, so every failure is treated as retryable until the
- * attempt count says otherwise.
+ * `nextAttemptAt` is what makes the row visible to the `emails` cron
+ * (docs/13 section 7, `retryQueuedEmails` below); `GAVE_UP` on the fifth is
+ * what stops it polling a message that will never go. `FAILED` is left
+ * unused here — nothing in this pipeline can yet tell a transient SMTP error
+ * from a permanently bad address, so every failure is treated as retryable
+ * until the attempt count says otherwise.
  */
 async function recordFailure(logId: string, attempts: number, message: string): Promise<void> {
   const delay = RETRY_DELAYS_MS[attempts - 1];
@@ -214,4 +236,114 @@ async function recordFailure(logId: string, attempts: number, message: string): 
           }
         : { status: "GAVE_UP", attempts, lastError: message.slice(0, 500) },
   });
+}
+
+/**
+ * The job order's current PDF, re-read from disk for a retry — docs/10
+ * section 4. Not persisted a second time on the `EmailLog` row: the PDF is
+ * already durable as a `PrivateFile` via `JobOrder.pdfFileId`, and a retry
+ * that re-reads it also picks up a PDF that was regenerated since the
+ * original send (Phase 8b's "regenerate" button).
+ */
+async function jobOrderPdfAttachment(
+  jobOrderId: string,
+): Promise<{ filename: string; content: Buffer }[] | undefined> {
+  const jobOrder = await db.jobOrder.findUnique({
+    where: { id: jobOrderId },
+    select: { referenceNo: true, pdfFileId: true },
+  });
+  if (!jobOrder?.pdfFileId) return undefined;
+
+  const file = await db.privateFile.findUnique({
+    where: { id: jobOrder.pdfFileId },
+    select: { path: true },
+  });
+  if (!file) return undefined;
+
+  const absolutePath = resolveWithin("private", file.path);
+  if (!absolutePath) return undefined;
+
+  try {
+    const content = await readFile(absolutePath);
+    return [{ filename: `${jobOrder.referenceNo}.pdf`, content }];
+  } catch {
+    return undefined;
+  }
+}
+
+export type RetryQueuedEmailsResult = {
+  readonly attempted: number;
+  readonly sent: number;
+  readonly gaveUp: number;
+};
+
+const emailLogPayload = z.object({
+  body: z.object({ text: z.string(), html: z.string() }).optional(),
+});
+
+/**
+ * The `emails` cron job (docs/13 section 7) — every `QUEUED` row whose
+ * `nextAttemptAt` has passed, resent from its own stored subject/body rather
+ * than a fresh `EmailLog` row, so the log stays one row per message end to
+ * end. A row with no stored body (written before this phase shipped) has
+ * nothing to resend and is given up on rather than retried forever.
+ */
+export async function retryQueuedEmails(now: Date = new Date()): Promise<RetryQueuedEmailsResult> {
+  const rows = await db.emailLog.findMany({
+    where: { status: "QUEUED", nextAttemptAt: { lte: now } },
+    select: {
+      id: true,
+      toAddress: true,
+      subject: true,
+      payload: true,
+      attempts: true,
+      relatedType: true,
+      relatedId: true,
+    },
+  });
+
+  let sent = 0;
+  let gaveUp = 0;
+
+  for (const row of rows) {
+    const parsed = emailLogPayload.safeParse(row.payload);
+    const body = parsed.success ? parsed.data.body : undefined;
+    if (!body) {
+      await db.emailLog.update({
+        where: { id: row.id },
+        data: { status: "GAVE_UP", lastError: "No stored body to retry" },
+      });
+      gaveUp++;
+      continue;
+    }
+
+    const attachments =
+      row.relatedType === "job_order" && row.relatedId
+        ? await jobOrderPdfAttachment(row.relatedId)
+        : undefined;
+
+    const settings = await readSmtpSettings();
+    const nextAttempt = row.attempts + 1;
+
+    try {
+      await attemptSend(settings, {
+        to: row.toAddress,
+        subject: row.subject,
+        text: body.text,
+        html: body.html,
+        ...(attachments ? { attachments } : {}),
+      });
+      await db.emailLog.update({
+        where: { id: row.id },
+        data: { status: "SENT", attempts: nextAttempt, sentAt: new Date() },
+      });
+      sent++;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await recordFailure(row.id, nextAttempt, message);
+      if (RETRY_DELAYS_MS[nextAttempt - 1] === undefined) gaveUp++;
+    }
+  }
+
+  return { attempted: rows.length, sent, gaveUp };
 }

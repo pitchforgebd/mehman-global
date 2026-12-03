@@ -2,6 +2,7 @@ import "server-only";
 
 import { ok, type Result } from "@/lib/result";
 import { db } from "@/server/db";
+import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertCandidateApplication } from "@/server/repositories/candidates";
 import type { ReceivedFile } from "@/server/storage/private-files";
 
@@ -63,9 +64,10 @@ export async function createCandidateApplication(
 
     await tx.privateFile.update({ where: { id: file.id }, data: { ownerId: candidate.id } });
 
-    await tx.leadActivity.create({
-      data: { leadType: "candidate", leadId: candidate.id, action: "created" },
-    });
+    await recordLeadActivity(
+      { leadType: "candidate", leadId: candidate.id, action: "created" },
+      tx,
+    );
 
     return candidate;
   });
