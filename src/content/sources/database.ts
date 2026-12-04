@@ -96,8 +96,24 @@ async function client() {
  * cached public object (R8, Phase 9a).
  */
 function publicIntegrationsOf(data: Record<string, unknown>): Record<string, unknown> {
-  const { ga4Id, gtmId, metaPixelId, searchConsoleVerification, turnstileSiteKey } = data;
-  return { ga4Id, gtmId, metaPixelId, searchConsoleVerification, turnstileSiteKey };
+  const {
+    ga4Id,
+    gtmId,
+    metaPixelId,
+    searchConsoleVerification,
+    turnstileSiteKey,
+    bingVerification,
+    indexNowKey,
+  } = data;
+  return {
+    ga4Id,
+    gtmId,
+    metaPixelId,
+    searchConsoleVerification,
+    turnstileSiteKey,
+    bingVerification,
+    indexNowKey,
+  };
 }
 
 async function loadSettings(version: number): Promise<PublicSettings> {
@@ -128,6 +144,7 @@ async function loadSettings(version: number): Promise<PublicSettings> {
     popups: group("popups"),
     maintenance: group("maintenance"),
     integrations: publicIntegrationsOf(group("integrations")),
+    crawl: group("crawl"),
   });
 }
 

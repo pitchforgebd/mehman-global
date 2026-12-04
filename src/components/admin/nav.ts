@@ -81,6 +81,29 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    label: "SEO",
+    items: [
+      {
+        href: "/admin/seo/redirects",
+        label: "Redirects",
+        icon: "link",
+        permission: "redirects:manage",
+      },
+      {
+        href: "/admin/seo/not-found",
+        label: "404 Monitor",
+        icon: "warning",
+        permission: "redirects:manage",
+      },
+      {
+        href: "/admin/seo/robots-sitemap",
+        label: "Robots & Sitemap",
+        icon: "globe",
+        permission: "seo:manage",
+      },
+    ],
+  },
+  {
     label: "Settings",
     items: [
       {

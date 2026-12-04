@@ -251,7 +251,39 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  // The redirects manager — Phase 9b-1, closing D-095. Checked only for
+  // non-admin, non-passthrough paths: a redirect is a public-content
+  // concern, so this skips both a wasted lookup on every admin/API request
+  // and the possibility of an admin route being overridden by a `Redirect`
+  // row (the admin screen also refuses to create one whose `fromPath`
+  // matches these, as defense in depth — see its own validation).
+  if (!pathname.startsWith("/admin") && !PASSTHROUGH.some((pattern) => pattern.test(pathname))) {
+    const redirect = await matchRedirect(pathname);
+    if (redirect) {
+      recordRedirectHit(redirect.id);
+      if (redirect.statusCode === 410) {
+        return applySecurityHeaders(
+          new NextResponse("Gone", {
+            status: 410,
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+          }),
+          request,
+        );
+      }
+      const destination = /^https?:\/\//.test(redirect.toPath)
+        ? redirect.toPath
+        : (() => {
+            const url = request.nextUrl.clone();
+            url.pathname = redirect.toPath;
+            url.search = "";
+            return url;
+          })();
+      return applySecurityHeaders(NextResponse.redirect(destination, redirect.statusCode), request);
+    }
+  }
+
   if (!(await isKnownPath(pathname))) {
+    recordNotFound(pathname, request.headers.get("referer"));
     const url = request.nextUrl.clone();
     url.pathname = "/_404";
     return applySecurityHeaders(NextResponse.rewrite(url), request);
@@ -364,6 +396,85 @@ async function isKnownPath(pathname: string): Promise<boolean> {
   if (STATIC_FILE.test(pathname)) return true;
   if (env.CONTENT_SOURCE === "database" && (await knownDynamicPaths()).has(pathname)) return true;
   return false;
+}
+
+/**
+ * Active redirects, by `fromPath` — Phase 9b-1, closing D-095.
+ *
+ * D-095 named two candidates for this: a cached loader consulted by
+ * whatever answers unknown paths, or writing redirects to `.htaccess` on
+ * save. This reuses `knownDynamicPaths()`'s own answer to the first —
+ * memoised the identical way, for the identical reason (the proxy's "no DB
+ * call" rule budgets for *infrequent* ones, not zero ever) — rather than a
+ * second, unrelated mechanism for a problem this file already solved once.
+ */
+type RedirectRule = { readonly id: string; readonly toPath: string; readonly statusCode: number };
+
+let redirectsMemo = { rules: new Map<string, RedirectRule>(), at: 0 };
+const REDIRECTS_MEMO_MS = 5_000;
+
+async function activeRedirects(): Promise<Map<string, RedirectRule>> {
+  if (Date.now() - redirectsMemo.at < REDIRECTS_MEMO_MS) return redirectsMemo.rules;
+
+  const { db } = await import("@/server/db");
+  const rows = await db.redirect.findMany({
+    where: { isActive: true },
+    select: { id: true, fromPath: true, toPath: true, statusCode: true },
+  });
+
+  const rules = new Map(rows.map((row) => [row.fromPath, row]));
+  redirectsMemo = { rules, at: Date.now() };
+  return rules;
+}
+
+async function matchRedirect(pathname: string): Promise<RedirectRule | null> {
+  if (env.CONTENT_SOURCE !== "database") return null;
+  return (await activeRedirects()).get(pathname) ?? null;
+}
+
+/**
+ * Hit-counting and 404-logging — both fire-and-forget, `.catch()`-swallowed.
+ *
+ * A deliberate, narrow exception to this file's own "no database call"
+ * rule, scoped to exactly the two features D-095 named as deferred here.
+ * Passenger is a long-running process, not serverless, so an un-awaited
+ * write has every real chance to finish before the response does; losing
+ * an occasional hit-count or 404 row is an acceptable loss for data that is
+ * advisory by nature, never blocking the redirect/404 response itself on a
+ * write neither visitor nor crawler is waiting on.
+ *
+ * 404-logging could not live in `/_404`'s own page instead: that page is
+ * deliberately synchronous so `notFound()`'s status survives (D-092) —
+ * making it async to log a visit would reintroduce the exact soft-404 bug
+ * D-092 exists to prevent.
+ */
+function recordRedirectHit(id: string): void {
+  if (env.CONTENT_SOURCE !== "database") return;
+  import("@/server/db")
+    .then(({ db }) =>
+      db.redirect.update({
+        where: { id },
+        data: { hits: { increment: 1 }, lastHitAt: new Date() },
+      }),
+    )
+    .catch(() => {});
+}
+
+function recordNotFound(path: string, referrer: string | null): void {
+  if (env.CONTENT_SOURCE !== "database") return;
+  import("@/server/db")
+    .then(({ db }) =>
+      db.notFoundLog.upsert({
+        where: { path },
+        create: { path, hits: 1, ...(referrer ? { referrer } : {}) },
+        update: {
+          hits: { increment: 1 },
+          lastSeenAt: new Date(),
+          ...(referrer ? { referrer } : {}),
+        },
+      }),
+    )
+    .catch(() => {});
 }
 
 export const config = {

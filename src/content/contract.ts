@@ -143,6 +143,12 @@ export const maintenanceSchema = z.object({
  * a secret. The Turnstile *secret* and anything else private to that group
  * stay in `src/server/settings/integrations.ts`'s own admin-only schema and
  * must never be parsed into this one.
+ *
+ * `bingVerification` and `indexNowKey` (Phase 9b-1) belong here, not in an
+ * encrypted admin-only schema, because neither is actually a secret: a
+ * verification code's whole purpose is to sit in public HTML, and an
+ * IndexNow key is published at `/<key>.txt` by design — unlike the Turnstile
+ * secret, nothing here needs `encryptSecret`/"blank keeps the stored value".
  */
 export const integrationsPublicSchema = z.object({
   ga4Id: z.string().max(40).optional(),
@@ -150,6 +156,26 @@ export const integrationsPublicSchema = z.object({
   metaPixelId: z.string().max(40).optional(),
   searchConsoleVerification: z.string().max(200).optional(),
   turnstileSiteKey: z.string().max(200).optional(),
+  bingVerification: z.string().max(200).optional(),
+  indexNowKey: z.string().max(200).optional(),
+});
+
+/**
+ * Crawl control — Phase 9b-1. Kept separate from the existing `seo` group
+ * below (titleTemplate/defaultDescription/ogImage, Phase 9's own per-site
+ * SEO defaults) rather than folded into it: the two groups are written by
+ * different screens and this keeps them from ever sharing a `SiteSetting`
+ * row or a write action.
+ */
+export const crawlSchema = z.object({
+  /** Appended to `robots.ts`'s own default rule set — validated for shape
+      on the write side only, same split as branding's contrast check. */
+  robotsExtraRules: z.string().max(2000).default(""),
+  /** The staging "discourage search engines" switch (docs/08 B6) — forces
+      `Disallow: /` in robots.ts and `noindex, nofollow` on every page. */
+  discourageIndexing: z.boolean().default(false),
+  llmsTxtEnabled: z.boolean().default(false),
+  llmsTxtIntro: z.string().max(500).default(""),
 });
 
 export const settingsSchema = z.object({
@@ -196,6 +222,12 @@ export const settingsSchema = z.object({
   }),
   maintenance: maintenanceSchema.default({ enabled: false, message: "" }),
   integrations: integrationsPublicSchema.default({}),
+  crawl: crawlSchema.default({
+    robotsExtraRules: "",
+    discourageIndexing: false,
+    llmsTxtEnabled: false,
+    llmsTxtIntro: "",
+  }),
 });
 
 export type PublicSettings = z.infer<typeof settingsSchema>;
