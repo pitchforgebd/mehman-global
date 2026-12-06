@@ -149,6 +149,25 @@ export function relativeFrom(value: Date, now: Date = new Date()): string {
   return value.toISOString().slice(0, 10);
 }
 
+/**
+ * The admin-wide "search engines are discouraged" notice — docs/08 B6,
+ * Phase 9b-2. `crawl.discourageIndexing` (built in 9b-1) already forces
+ * `Disallow: /` and `noindex` on every public page; this is the admin-side
+ * half that was missed then — a reminder that stays visible until the
+ * switch is turned off, so it is never discovered by accident after launch.
+ */
+export function DiscourageIndexingBanner() {
+  return (
+    <p
+      role="status"
+      className="border-b border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger sm:px-6"
+    >
+      Search engines are being discouraged site-wide. Turn this off in SEO → Robots &amp; Sitemap
+      before launch.
+    </p>
+  );
+}
+
 /** A status word, in the one colour that means it. */
 export function StatusPill({
   children,

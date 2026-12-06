@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
 
 import { AdminNav } from "@/components/admin/AdminNav";
+import { DiscourageIndexingBanner } from "@/components/admin/Shell";
 import { UserMenu } from "@/components/admin/UserMenu";
 import { Logo } from "@/components/site/Logo";
 import { NAV, type NavGroup } from "@/components/admin/nav";
 import { ToastProvider } from "@/components/ui/Toast";
+import { content, readOptions } from "@/content";
 import { can } from "@/server/rbac/roles";
 import { requireFullSession } from "@/server/auth/guards";
 
@@ -44,6 +46,9 @@ export default async function ShellLayout({ children }: { children: React.ReactN
     items: group.items.filter((item) => can(session.user, item.permission)),
   })).filter((group) => group.items.length > 0);
 
+  const opts = await readOptions();
+  const settings = await content.getSettings(opts);
+
   return (
     <ToastProvider>
       <div className="min-h-dvh bg-paper-2">
@@ -73,6 +78,8 @@ export default async function ShellLayout({ children }: { children: React.ReactN
                 role={session.user.role.name}
               />
             </header>
+
+            {settings.crawl.discourageIndexing ? <DiscourageIndexingBanner /> : null}
 
             <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8">
               {children}

@@ -134,6 +134,9 @@ export type SeoRow = {
   readonly ogTitle: string | null;
   readonly ogDescription: string | null;
   readonly ogImageId: string | null;
+  readonly twitterCard: string;
+  readonly schemaType: string | null;
+  readonly schemaExtra: Prisma.JsonValue | null;
 };
 
 export type PageDetail = {
@@ -211,6 +214,9 @@ export async function getPageDetail(id: string): Promise<PageDetail | null> {
           ogTitle: page.seo.ogTitle,
           ogDescription: page.seo.ogDescription,
           ogImageId: page.seo.ogImageId,
+          twitterCard: page.seo.twitterCard,
+          schemaType: page.seo.schemaType,
+          schemaExtra: page.seo.schemaExtra,
         }
       : null,
     revisionCount: page._count.revisions,

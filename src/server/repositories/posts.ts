@@ -128,6 +128,9 @@ export type PostSeoRow = {
   readonly ogTitle: string | null;
   readonly ogDescription: string | null;
   readonly ogImageId: string | null;
+  readonly twitterCard: string;
+  readonly schemaType: string | null;
+  readonly schemaExtra: Prisma.JsonValue | null;
 };
 
 export type PostDetail = {
@@ -190,6 +193,9 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
           ogTitle: post.seo.ogTitle,
           ogDescription: post.seo.ogDescription,
           ogImageId: post.seo.ogImageId,
+          twitterCard: post.seo.twitterCard,
+          schemaType: post.seo.schemaType,
+          schemaExtra: post.seo.schemaExtra,
         }
       : null,
     revisionCount: post._count.revisions,

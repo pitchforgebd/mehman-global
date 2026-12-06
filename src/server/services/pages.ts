@@ -335,6 +335,9 @@ function seoRowOf(
     ogTitle: string | null;
     ogDescription: string | null;
     ogImageId: string | null;
+    twitterCard: string;
+    schemaType: string | null;
+    schemaExtra: Prisma.JsonValue | null;
   } | null,
 ): SeoRow | null {
   if (!seo) return null;
@@ -348,6 +351,9 @@ function seoRowOf(
     ogTitle: seo.ogTitle,
     ogDescription: seo.ogDescription,
     ogImageId: seo.ogImageId,
+    twitterCard: seo.twitterCard,
+    schemaType: seo.schemaType,
+    schemaExtra: seo.schemaExtra,
   };
 }
 

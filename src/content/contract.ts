@@ -194,9 +194,23 @@ export const settingsSchema = z.object({
   offices: z.array(officeSchema).min(1),
   social: z.array(socialSchema).max(6).default([]),
   seo: z.object({
-    titleTemplate: z.string().min(1).max(60),
-    defaultDescription: z.string().min(1).max(200),
+    titleTemplate: z.string().min(1).max(60).default("%s | Mehman Global Services"),
+    defaultDescription: z
+      .string()
+      .min(1)
+      .max(200)
+      .default(
+        "Mehman Global Services recruits, trade-tests and documents workers in Dhaka and mobilises them to employers across the Gulf and Malaysia. Government licence RL-2337.",
+      ),
     ogImage: z.string().min(1).optional(),
+    /** `@handle`, used as `twitter:site` — Phase 9b-2, docs/08 B3. */
+    twitterHandle: z.string().max(40).optional(),
+    /** ISO date, feeds `Organization.foundingDate` in `schema.ts`. */
+    foundingDate: z.string().max(20).optional(),
+    /** Profile URLs for `Organization.sameAs` — distinct from `settings.social`,
+          which drives the header/footer icons, not JSON-LD. */
+    sameAs: z.array(z.string().max(300)).max(10).default([]),
+    defaultLocale: z.string().max(10).default("en_US"),
   }),
   branding: brandingSchema.default({}),
   headerCtas: headerCtasSchema.default({

@@ -6,7 +6,6 @@ import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
 import { pingIndexNow } from "@/server/seo/indexnow";
-import type { PostSeoRow } from "@/server/repositories/posts";
 import type { PostStatus, Prisma } from "@/generated/prisma/client";
 
 /**
@@ -392,7 +391,7 @@ export async function updatePostSeo(input: PostSeoInput): Promise<Result<SavedPo
   const post = await db.post.findUnique({ where: { id: input.postId }, select: { id: true } });
   if (!post) return fail("That post no longer exists.");
 
-  const data: PostSeoRow = {
+  const data = {
     metaTitle: input.metaTitle,
     metaDescription: input.metaDescription,
     focusKeyword: input.focusKeyword,
