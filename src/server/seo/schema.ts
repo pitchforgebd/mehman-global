@@ -42,7 +42,8 @@ export function organizationSchema(settings: PublicSettings, base: string): Json
       value: settings.licenceNumber,
     },
     ...(settings.associations.length ? { memberOf: settings.associations } : {}),
-    ...(settings.social.length ? { sameAs: settings.social.map((link) => link.url) } : {}),
+    ...(sameAsOf(settings).length ? { sameAs: sameAsOf(settings) } : {}),
+    ...(settings.seo.foundingDate ? { foundingDate: settings.seo.foundingDate } : {}),
     contactPoint: [
       {
         "@type": "ContactPoint",
@@ -54,6 +55,14 @@ export function organizationSchema(settings: PublicSettings, base: string): Json
     ],
     ...(head ? { address: postalAddress(head) } : {}),
   };
+}
+
+/** `settings.social`'s profile icons plus the Defaults screen's own
+    `seo.sameAs` list (Phase 9b-2, docs/08 B3) — two different admin screens
+    feeding the one JSON-LD property schema.org defines, deduplicated so a
+    URL entered in both places doesn't repeat. */
+function sameAsOf(settings: PublicSettings): string[] {
+  return [...new Set([...settings.social.map((link) => link.url), ...settings.seo.sameAs])];
 }
 
 function postalAddress(office: Office): JsonLd {

@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { PageTemplate } from "@/components/site/PageTemplate";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { ogImageFallbackUrl } from "@/lib/og-image";
 import { verificationOf } from "@/lib/seo-verification";
 import { pageGraph } from "@/server/seo/schema";
 import { routes } from "@/content/fixtures/routes";
@@ -51,6 +52,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!page) notFound();
 
   const canonical = page.path;
+  // The fallback chain, bottom rung last (docs/08 section A3): the page's
+  // own image, then the site-wide default, then a branded generated card.
+  const ogImage =
+    page.seo.ogImage ??
+    settings.seo.ogImage ??
+    ogImageFallbackUrl({ title: page.seo.title, type: "page", version: opts.version });
 
   return {
     title: page.seo.title,
@@ -61,7 +68,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       url: canonical,
       title: page.seo.title,
       description: page.seo.description,
-      ...(page.seo.ogImage ? { images: [page.seo.ogImage] } : {}),
+      images: [ogImage],
     },
     ...(page.seo.noIndex || settings.crawl.discourageIndexing
       ? { robots: { index: false, follow: false } }

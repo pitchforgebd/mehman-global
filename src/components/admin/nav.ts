@@ -84,6 +84,18 @@ export const NAV: readonly NavGroup[] = [
     label: "SEO",
     items: [
       {
+        href: "/admin/seo/overview",
+        label: "Overview",
+        icon: "metrics",
+        permission: "seo:manage",
+      },
+      {
+        href: "/admin/seo/defaults",
+        label: "Defaults",
+        icon: "settings",
+        permission: "seo:manage",
+      },
+      {
         href: "/admin/seo/redirects",
         label: "Redirects",
         icon: "link",

@@ -514,6 +514,8 @@ export type SeoInput = {
   readonly ogTitle: string | null;
   readonly ogDescription: string | null;
   readonly ogImageId: string | null;
+  readonly twitterCard: string;
+  readonly schemaType: string | null;
 };
 
 export type SavedSeo = { readonly pageId: string };
@@ -525,6 +527,13 @@ export type SavedSeo = { readonly pageId: string };
  * public read, `seoOf` in `database.ts`, already reads it straight off the
  * `Page` join, publish-gated only by `Page.status`), so there is nothing for
  * this to stage behind a Publish click.
+ *
+ * `schemaExtra` is not in `data`, deliberately: nothing writes it yet (Phase
+ * 9b-2 Stage 2's own scope note), and `Prisma.JsonNullValueInput`'s typing
+ * makes "pass the column through unchanged" awkward to spell for a field
+ * this upsert otherwise never touches — omitting the key from `data` already
+ * does that, for both `create` (where it is simply absent, same as before
+ * this field existed) and `update` (where Prisma only writes keys present).
  */
 export async function updatePageSeo(input: SeoInput): Promise<Result<SavedSeo>> {
   const page = await db.page.findUnique({ where: { id: input.pageId }, select: { id: true } });
@@ -540,6 +549,8 @@ export async function updatePageSeo(input: SeoInput): Promise<Result<SavedSeo>> 
     ogTitle: input.ogTitle,
     ogDescription: input.ogDescription,
     ogImageId: input.ogImageId,
+    twitterCard: input.twitterCard,
+    schemaType: input.schemaType,
   };
 
   await db.seoMeta.upsert({

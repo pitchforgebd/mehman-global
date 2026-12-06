@@ -17,6 +17,7 @@ import { RichText } from "@/components/site/RichText";
 import { Section } from "@/components/ui/Section";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { ogImageFallbackUrl } from "@/lib/og-image";
 import { headingsOf } from "@/lib/rich-text-toc";
 import { verificationOf } from "@/lib/seo-verification";
 import { posts } from "@/content/fixtures/posts";
@@ -44,6 +45,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   ]);
   if (!post) return {};
 
+  // Same fallback chain the page template uses (docs/08 section A3): an
+  // explicit OG override, then the post's own cover, then the site-wide
+  // default, then a branded generated card.
+  const ogImage =
+    post.seo.ogImage ??
+    post.cover ??
+    settings.seo.ogImage ??
+    ogImageFallbackUrl({ title: post.seo.title, type: "article", version: opts.version });
+
   return {
     title: post.seo.title,
     description: post.seo.description,
@@ -53,7 +63,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       title: post.seo.title,
       description: post.seo.description,
       publishedTime: post.publishedAt,
-      ...(post.cover ? { images: [post.cover] } : {}),
+      images: [ogImage],
     },
     ...(post.seo.noIndex || settings.crawl.discourageIndexing
       ? { robots: { index: false, follow: false } }

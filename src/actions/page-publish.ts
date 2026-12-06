@@ -130,6 +130,14 @@ const seoSchema = z.strictObject({
   ogTitle: nullable(z.string().trim().max(95)),
   ogDescription: nullable(z.string().trim().max(200)),
   ogImageId: nullable(z.string().trim().max(30)),
+  // `summary` | `summary_large_image` — the `SeoMeta.twitterCard` column's
+  // own two valid values (its default is the latter).
+  twitterCard: z.enum(["summary", "summary_large_image"]),
+  // Free-text-but-suggested (docs/08 B1): `SeoTab.tsx`'s datalist offers the
+  // strings `src/server/seo/schema.ts` already branches on, but blank/null
+  // is a real value here too — "keep today's fully-automatic type" — so this
+  // is not an enum.
+  schemaType: nullable(z.string().trim().max(40)),
 });
 
 const updateSeoActionInner = createAction<typeof seoSchema, SavedSeo>({
@@ -245,6 +253,8 @@ export async function updateSeoFormAction(
     ogTitle: optionalText(form, "ogTitle"),
     ogDescription: optionalText(form, "ogDescription"),
     ogImageId: optionalText(form, "ogImageId"),
+    twitterCard: text(form, "twitterCard") || "summary_large_image",
+    schemaType: optionalText(form, "schemaType"),
   });
   return stateFrom(result, result.ok ? "SEO saved." : undefined);
 }

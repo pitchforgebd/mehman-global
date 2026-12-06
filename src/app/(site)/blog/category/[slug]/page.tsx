@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { categories } from "@/content/fixtures/posts";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { ogImageFallbackUrl } from "@/lib/og-image";
 import { verificationOf } from "@/lib/seo-verification";
 import { breadcrumbSchema, graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
 
@@ -27,11 +28,20 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
   const opts = await readOptions();
   const settings = await content.getSettings(opts);
+  const title = `${category.name} — insights and news`;
+  const ogImage =
+    settings.seo.ogImage ?? ogImageFallbackUrl({ title, type: "category", version: opts.version });
 
   return {
-    title: `${category.name} — insights and news`,
+    title,
     description: `Posts about ${category.name.toLowerCase()} from Mehman Global Services.`,
     alternates: { canonical: `/blog/category/${category.slug}` },
+    openGraph: {
+      type: "website",
+      title,
+      description: `Posts about ${category.name.toLowerCase()} from Mehman Global Services.`,
+      images: [ogImage],
+    },
     ...(settings.crawl.discourageIndexing ? { robots: { index: false, follow: false } } : {}),
     ...verificationOf(settings),
   };

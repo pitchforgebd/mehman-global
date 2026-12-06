@@ -204,6 +204,10 @@ const seoSchema = z.strictObject({
   ogTitle: nullableString(95),
   ogDescription: nullableString(200),
   ogImageId: z.string().trim().max(30).nullable(),
+  // Same two fields and the same reasoning as `page-publish.ts`'s own
+  // `seoSchema` — see that file's comment.
+  twitterCard: z.enum(["summary", "summary_large_image"]),
+  schemaType: nullableString(40),
 });
 
 const updateSeoActionInner = createAction<typeof seoSchema, SavedPostSeo>({
@@ -317,6 +321,8 @@ export async function updatePostSeoFormAction(
     ogTitle: optionalText(form, "ogTitle"),
     ogDescription: optionalText(form, "ogDescription"),
     ogImageId: optionalText(form, "ogImageId"),
+    twitterCard: text(form, "twitterCard") || "summary_large_image",
+    schemaType: optionalText(form, "schemaType"),
   });
   return stateFrom(result, result.ok ? "SEO saved." : undefined);
 }

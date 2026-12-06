@@ -69,6 +69,13 @@ export function PostEditorForm({
   const [addingTag, setAddingTag] = useState(false);
   const [status, setStatus] = useState(post.status);
   const [publishedAt, setPublishedAt] = useState(dateInputValue(post.publishedAt));
+  const [slug, setSlug] = useState(post.slug);
+
+  // Purely informational, same as the page editor's own Settings tab —
+  // `updatePost`'s own comment is what actually creates the `Redirect` row,
+  // keyed on the post having already been published, not on today's status.
+  const slugChanged = slug.trim() !== post.slug;
+  const showRedirectNotice = slugChanged && post.status === "PUBLISHED";
 
   const seen = useRef<FormState>(null);
   useEffect(() => {
@@ -151,12 +158,20 @@ export function PostEditorForm({
           <Input
             {...props}
             name="slug"
-            defaultValue={post.slug}
+            value={slug}
             maxLength={191}
             disabled={!canEdit}
+            onChange={(event) => setSlug(event.target.value)}
           />
         )}
       </Field>
+
+      {showRedirectNotice ? (
+        <AuthNotice tone="info">
+          Saving will redirect /blog/{post.slug} → /blog/{slug.trim()} — visitors and search engines
+          who still use the old address will land on the new one.
+        </AuthNotice>
+      ) : null}
 
       <Field id="excerpt" label="Excerpt" help="Shown on the blog index and in search results.">
         {(props) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { pageSettingsFormAction, type FormState } from "@/actions/pages";
@@ -54,6 +54,13 @@ export function SettingsTab({
   }, [state, router]);
 
   const protectedSlug = isProtectedPage(page.slug);
+  const [slug, setSlug] = useState(page.slug);
+
+  // Purely informational — no server call, no blocking confirm, just an
+  // honest heads-up before Save: `updatePageSettings`'s own comment is what
+  // actually creates the `Redirect` row, keyed on the same two conditions.
+  const slugChanged = slug.trim() !== page.slug;
+  const showRedirectNotice = slugChanged && page.status === "PUBLISHED";
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-6 py-6">
@@ -94,12 +101,20 @@ export function SettingsTab({
           <Input
             {...props}
             name="slug"
-            defaultValue={page.slug}
+            value={slug}
             maxLength={191}
             disabled={!canEdit || protectedSlug}
+            onChange={(event) => setSlug(event.target.value)}
           />
         )}
       </Field>
+
+      {showRedirectNotice ? (
+        <AuthNotice tone="info">
+          Saving will redirect /{page.slug} → /{slug.trim()} — visitors and search engines who still
+          use the old address will land on the new one.
+        </AuthNotice>
+      ) : null}
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Field id="template" label="Template">

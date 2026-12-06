@@ -9,6 +9,7 @@ import { SeoTab } from "@/components/admin/pages/SeoTab";
 import { SettingsTab } from "@/components/admin/pages/SettingsTab";
 import { PageHeader } from "@/components/admin/Shell";
 import { ButtonLink } from "@/components/ui/Button";
+import { env } from "@/env";
 import { cx } from "@/lib/cx";
 import { can } from "@/server/rbac/roles";
 import { requireScreen } from "@/server/auth/guards";
@@ -107,7 +108,16 @@ export default async function PageEditorPage({
       {tab === "content" ? (
         <ContentTab pageId={page.id} initialSections={page.sections} canEdit={canEdit} />
       ) : null}
-      {tab === "seo" ? <SeoTab seo={page.seo} pageId={page.id} canEdit={canEdit} /> : null}
+      {tab === "seo" ? (
+        <SeoTab
+          seo={page.seo}
+          pageId={page.id}
+          pageTitle={page.title}
+          pagePath={page.slug === "" ? "/" : `/${page.slug}`}
+          siteUrl={env.APP_URL}
+          canEdit={canEdit}
+        />
+      ) : null}
       {tab === "settings" ? (
         <SettingsTab page={page} parentOptions={parentOptions} canEdit={canEdit} />
       ) : null}

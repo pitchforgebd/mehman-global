@@ -66,12 +66,32 @@ function pathOf(slug: string): string {
 function seoOf(
   row: { metaTitle: string | null; metaDescription: string | null; robotsIndex: boolean } | null,
   fallbackTitle: string,
+  ogImage?: string,
 ): Seo {
   return {
     title: row?.metaTitle ?? fallbackTitle,
     description: row?.metaDescription ?? "",
     noIndex: row ? !row.robotsIndex : false,
+    ...(ogImage ? { ogImage } : {}),
   };
+}
+
+/**
+ * `SeoMeta.ogImageId` names a `Media` row, not a path — resolved here rather
+ * than through a Prisma `include`, since the column has no declared relation
+ * (adding one would be a schema migration this phase doesn't need). One
+ * extra query per page/post read, both of which are already `"use cache"`.
+ */
+async function ogImageUrlOf(
+  db: Awaited<ReturnType<typeof client>>,
+  ogImageId: string | null | undefined,
+): Promise<string | undefined> {
+  if (!ogImageId) return undefined;
+  const media = await db.media.findUnique({
+    where: { id: ogImageId },
+    select: { fileName: true },
+  });
+  return media ? `/media/${media.fileName}` : undefined;
 }
 
 /** `YYYY-MM-DD`, the shape the fixtures use and the sitemap expects. */
@@ -264,6 +284,8 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
           })),
         );
 
+  const ogImage = await ogImageUrlOf(db, page.seo?.ogImageId);
+
   return {
     id: page.id,
     path: pathOf(page.slug),
@@ -271,7 +293,7 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
     template: TEMPLATE[page.template],
     ...(page.parentId ? { parentId: page.parentId } : {}),
     sections,
-    seo: seoOf(page.seo, page.title),
+    seo: seoOf(page.seo, page.title, ogImage),
     updatedAt: day(page.updatedAt),
     showInSitemap: page.includeInSitemap,
   };
@@ -397,10 +419,12 @@ async function loadPostBySlug(
       post.publishedAt <= scheduleCutoff(scheduleBucket));
   if (!visible) return null;
 
+  const ogImage = await ogImageUrlOf(db, post.seo?.ogImageId);
+
   return {
     ...toSummary(post),
     body: post.body,
-    seo: seoOf(post.seo, post.title),
+    seo: seoOf(post.seo, post.title, ogImage),
     // The byline is two columns on the post, not the author's user row
     // (D-094): it differs per post, and a post keeps its byline after the
     // account that wrote it is gone.

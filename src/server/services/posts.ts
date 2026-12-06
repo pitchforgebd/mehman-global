@@ -124,6 +124,14 @@ type PostSnapshot = {
  * `unpublishPage`'s own rule for pages, carried over rather than reinvented.
  * A save that enters or stays in `DRAFT`/`SCHEDULED` without ever having been
  * published does neither, because nothing public has changed either way.
+ *
+ * A slug change on a post the public site could already reach also leaves a
+ * `Redirect` row behind, the same rule and the same transaction-pairing
+ * `updatePageSettings` (`pages.ts`) uses for a page: docs/08 section B4 does
+ * not carve posts out of "auto-created when a published slug changes", so
+ * this does not either. Keyed on `wasPublished`, not `isNowPublished`: the
+ * redirect is for whoever already had the old address bookmarked or indexed,
+ * which only ever happened if the post was already live.
  */
 export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPost>> {
   const current = await db.post.findUnique({
@@ -183,6 +191,14 @@ export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPo
         bylineRole: input.bylineRole,
       },
     });
+
+    if (slugChanged && wasPublished) {
+      await tx.redirect.upsert({
+        where: { fromPath: `/blog/${current.slug}` },
+        create: { fromPath: `/blog/${current.slug}`, toPath: `/blog/${slug}` },
+        update: { toPath: `/blog/${slug}`, isActive: true },
+      });
+    }
 
     // Delete-and-recreate, the same rule `page-sections.ts` uses for a page's
     // sections: a post has at most a few dozen categories and tags between
@@ -383,10 +399,14 @@ export type PostSeoInput = {
   readonly ogTitle: string | null;
   readonly ogDescription: string | null;
   readonly ogImageId: string | null;
+  readonly twitterCard: string;
+  readonly schemaType: string | null;
 };
 
 export type SavedPostSeo = { readonly postId: string };
 
+/** `schemaExtra` is left out of `data` on purpose — see `updatePageSeo`'s own
+    comment in `pages.ts`; the reasoning is identical. */
 export async function updatePostSeo(input: PostSeoInput): Promise<Result<SavedPostSeo>> {
   const post = await db.post.findUnique({ where: { id: input.postId }, select: { id: true } });
   if (!post) return fail("That post no longer exists.");
@@ -401,6 +421,8 @@ export async function updatePostSeo(input: PostSeoInput): Promise<Result<SavedPo
     ogTitle: input.ogTitle,
     ogDescription: input.ogDescription,
     ogImageId: input.ogImageId,
+    twitterCard: input.twitterCard,
+    schemaType: input.schemaType,
   };
 
   await db.seoMeta.upsert({

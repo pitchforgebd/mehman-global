@@ -6,6 +6,7 @@ import { PostEditorForm } from "@/components/admin/posts/PostEditorForm";
 import { RevisionsPanel } from "@/components/admin/posts/RevisionsPanel";
 import { SeoTab } from "@/components/admin/posts/SeoTab";
 import { PageHeader, StatusPill } from "@/components/admin/Shell";
+import { env } from "@/env";
 import { cx } from "@/lib/cx";
 import { can } from "@/server/rbac/roles";
 import { requireScreen } from "@/server/auth/guards";
@@ -113,7 +114,16 @@ export default async function PostEditorPage({
           canEdit={canEdit}
         />
       ) : null}
-      {tab === "seo" ? <SeoTab seo={post.seo} postId={post.id} canEdit={canEdit} /> : null}
+      {tab === "seo" ? (
+        <SeoTab
+          seo={post.seo}
+          postId={post.id}
+          postTitle={post.title}
+          postPath={`/blog/${post.slug}`}
+          siteUrl={env.APP_URL}
+          canEdit={canEdit}
+        />
+      ) : null}
     </div>
   );
 }

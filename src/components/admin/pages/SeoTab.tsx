@@ -3,18 +3,21 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { updateSeoFormAction, type FormState } from "@/actions/page-publish";
+import { getMediaByIdAction, updateSeoFormAction, type FormState } from "@/actions/page-publish";
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { OnPageChecks } from "@/components/admin/seo/OnPageChecks";
+import { onPageChecks } from "@/components/admin/seo/seoChecks";
+import { SerpPreview, SocialPreview } from "@/components/admin/seo/SeoPreview";
 import { Button } from "@/components/ui/Button";
-import { Checkbox, Field, Input, Textarea } from "@/components/ui/Field";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { cx } from "@/lib/cx";
 import type { SeoRow } from "@/server/repositories/pages";
 
+const SCHEMA_TYPE_OPTIONS = ["WebPage", "AboutPage", "ContactPage", "Service", "Article"] as const;
+
 /**
- * The SEO tab — docs/04 section 5, docs/08 (fields only; the audit/preview
- * panel docs/08 describes for the site-wide SEO module is Phase 9's, not this
- * per-page tab's).
+ * The SEO tab — docs/04 section 5, docs/08 section B1.
  *
  * Live, not staged behind Publish: `updatePageSeo`'s own comment explains why
  * (the public read already takes `SeoMeta` off the live join, gated only by
@@ -23,14 +26,29 @@ import type { SeoRow } from "@/server/repositories/pages";
  * Gated by `canEdit` (`pages:edit`), the same permission the Content and
  * Settings tabs use — not `seo:manage`, which is the site-wide module's own
  * key with no per-page screen yet.
+ *
+ * The preview and the checks panel below are pure functions of *this form's*
+ * current state, not a second read of what is saved — `metaTitle` ?? `pageTitle`
+ * is exactly the fallback `seoOf` (`src/content/sources/database.ts`) applies
+ * on the public side, so what this screen shows an editor is what a visitor
+ * would actually get if they saved right now.
  */
 export function SeoTab({
   seo,
   pageId,
+  pageTitle,
+  pagePath,
+  siteUrl,
   canEdit,
 }: {
   seo: SeoRow | null;
   pageId: string;
+  /** The page's own title — the public fallback when `metaTitle` is blank. */
+  pageTitle: string;
+  /** `""` → `/`, already applied — e.g. `/about-us`. */
+  pagePath: string;
+  /** The public site's own base URL, for the SERP preview's address line. */
+  siteUrl: string;
   canEdit: boolean;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
@@ -41,7 +59,12 @@ export function SeoTab({
 
   const [metaTitle, setMetaTitle] = useState(seo?.metaTitle ?? "");
   const [metaDescription, setMetaDescription] = useState(seo?.metaDescription ?? "");
+  const [focusKeyword, setFocusKeyword] = useState(seo?.focusKeyword ?? "");
+  const [canonicalUrl, setCanonicalUrl] = useState(seo?.canonicalUrl ?? "");
+  const [ogTitle, setOgTitle] = useState(seo?.ogTitle ?? "");
+  const [ogDescription, setOgDescription] = useState(seo?.ogDescription ?? "");
   const [ogImageId, setOgImageId] = useState<string | null>(seo?.ogImageId ?? null);
+  const [ogImageSrc, setOgImageSrc] = useState<string | null>(null);
 
   const seen = useRef<FormState>(null);
   useEffect(() => {
@@ -49,6 +72,44 @@ export function SeoTab({
     seen.current = state;
     if (state.notice) router.refresh();
   }, [state, router]);
+
+  // The chosen OG image's own URL, for the social preview — `MediaPicker`
+  // already looks this id up for its own filename display; this is the same
+  // lookup, kept separate because the preview needs the `src`, not the name.
+  useEffect(() => {
+    if (!ogImageId) return;
+    let active = true;
+    void getMediaByIdAction({ id: ogImageId }).then((result) => {
+      if (active && result.ok && result.data) setOgImageSrc(result.data.src);
+    });
+    return () => {
+      active = false;
+    };
+  }, [ogImageId]);
+
+  // The same fallback chain the public read applies (`seoOf` in
+  // `src/content/sources/database.ts`): a blank override falls back to the
+  // page's own title, and — today — to nothing at all for the description,
+  // since no page has body copy generic enough to summarise automatically.
+  const effectiveTitle = metaTitle.trim() || pageTitle;
+  const effectiveDescription = metaDescription.trim();
+  // The OG/Twitter fields' own help text already promises this fallback;
+  // see the note below the social preview for where that promise and the
+  // public read currently disagree.
+  const ogEffectiveTitle = ogTitle.trim() || effectiveTitle;
+  const ogEffectiveDescription = ogDescription.trim() || effectiveDescription;
+
+  const domain = hostOf(siteUrl);
+  const displayUrl = canonicalUrl.trim() || `${domain}${pagePath}`;
+  const slug = pagePath === "/" ? "" : pagePath.replace(/^\//, "");
+
+  const checks = onPageChecks({
+    title: effectiveTitle,
+    description: effectiveDescription,
+    focusKeyword,
+    slug,
+    hasOgImage: Boolean(ogImageId),
+  });
 
   return (
     <form action={formAction} className="flex max-w-2xl flex-col gap-6 py-6">
@@ -119,9 +180,10 @@ export function SeoTab({
           <Input
             {...props}
             name="focusKeyword"
-            defaultValue={seo?.focusKeyword ?? ""}
+            value={focusKeyword}
             maxLength={80}
             disabled={!canEdit}
+            onChange={(event) => setFocusKeyword(event.target.value)}
           />
         )}
       </Field>
@@ -138,10 +200,11 @@ export function SeoTab({
           <Input
             {...props}
             name="canonicalUrl"
-            defaultValue={seo?.canonicalUrl ?? ""}
+            value={canonicalUrl}
             maxLength={255}
             disabled={!canEdit}
             placeholder="https://"
+            onChange={(event) => setCanonicalUrl(event.target.value)}
           />
         )}
       </Field>
@@ -171,9 +234,10 @@ export function SeoTab({
             <Input
               {...props}
               name="ogTitle"
-              defaultValue={seo?.ogTitle ?? ""}
+              value={ogTitle}
               maxLength={95}
               disabled={!canEdit}
+              onChange={(event) => setOgTitle(event.target.value)}
             />
           )}
         </Field>
@@ -187,10 +251,11 @@ export function SeoTab({
             <Textarea
               {...props}
               name="ogDescription"
-              defaultValue={seo?.ogDescription ?? ""}
+              value={ogDescription}
               maxLength={200}
               rows={2}
               disabled={!canEdit}
+              onChange={(event) => setOgDescription(event.target.value)}
             />
           )}
         </Field>
@@ -200,10 +265,63 @@ export function SeoTab({
           label="Social share image"
           help="Shown when the page is shared on social media."
           value={ogImageId}
-          onChange={setOgImageId}
+          onChange={(id) => {
+            setOgImageId(id);
+            if (!id) setOgImageSrc(null);
+          }}
           canEdit={canEdit}
         />
+
+        <Field id="twitterCard" label="Twitter card type">
+          {(props) => (
+            <Select
+              {...props}
+              name="twitterCard"
+              defaultValue={seo?.twitterCard ?? "summary_large_image"}
+              disabled={!canEdit}
+            >
+              <option value="summary">Summary</option>
+              <option value="summary_large_image">Summary with large image</option>
+            </Select>
+          )}
+        </Field>
       </fieldset>
+
+      <Field
+        id="schemaType"
+        label="Schema type"
+        help="Leave blank to keep this page's automatic type. Common values are suggested, but any schema.org type can be entered."
+      >
+        {(props) => (
+          <Input
+            {...props}
+            name="schemaType"
+            list="schemaType-options"
+            defaultValue={seo?.schemaType ?? ""}
+            maxLength={40}
+            disabled={!canEdit}
+            placeholder="Automatic"
+          />
+        )}
+      </Field>
+      <datalist id="schemaType-options">
+        {SCHEMA_TYPE_OPTIONS.map((option) => (
+          <option key={option} value={option} />
+        ))}
+      </datalist>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SerpPreview title={effectiveTitle} description={effectiveDescription} url={displayUrl} />
+        <SocialPreview
+          title={ogEffectiveTitle}
+          description={ogEffectiveDescription}
+          domain={domain}
+          imageSrc={ogImageSrc}
+          imageAlt={ogEffectiveTitle}
+        />
+      </div>
+
+      <OnPageChecks items={checks} />
 
       {canEdit ? (
         <Button type="submit" disabled={pending} className="self-start">
@@ -221,4 +339,13 @@ function Counter({ value, max }: { value: string; max: number }) {
       {value.length}/{max}
     </p>
   );
+}
+
+/** `https://example.com` → `example.com` — for the preview's address line. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 }
