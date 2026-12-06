@@ -30,7 +30,8 @@
     "bundle": "bash deploy/build-cpanel.sh",
     "prepare": "lefthook install",
     "start:next": "next start",
-    "build:static": "node scripts/build-static.mjs"
+    "build:static": "node scripts/build-static.mjs",
+    "check:content": "node scripts/check-placeholder-content.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

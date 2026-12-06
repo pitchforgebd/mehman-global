@@ -54,6 +54,10 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
+    // Phase 10's own cross-browser pass (docs/16): the matrix above covers
+    // Chrome/Edge/Chrome Android/Samsung Internet (all Chromium) and Safari
+    // iOS (WebKit), but nothing exercised Firefox's own engine at all.
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: {
     // Runs the standalone bundle, i.e. the exact artefact Passenger serves.

@@ -30,3 +30,14 @@ saveExact: true
 
 # Build scripts are opt-in (pnpm >= 10). Everything listed here is a
 # devDependency only and never ships in .next/standalone — see docs/02 section 6.
+
+# Phase 10's `pnpm audit` found five advisories, all in dev-only transitive
+# deps (prisma's own CLI tooling, eslint's toolchain) that never ship to
+# `.next/standalone` — `pnpm audit --prod` is clean. Bumped the three
+# offending packages to their patched versions without touching the pinned
+# top-level `prisma`/`typescript`/`typescript-eslint` versions D-009/D-010
+# forbid drifting.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  "effect@<=3.22.0": "3.22.1"
+  "minimatch@>=11.0.6 <=11.0.9": "11.0.10"
