@@ -1,0 +1,199 @@
+# Admin Guide
+
+A plain-language guide to running the Mehman Global Services website day to
+day. It assumes no technical background. For anything about hosting,
+deployment or the technical setup, see `OPERATIONS.md` instead — that one is
+for whoever maintains the server, not for daily content work.
+
+Screenshots are not included yet — add your own once the real content and
+branding are in place. Every screen name below matches exactly what you will
+see in the left-hand menu.
+
+## 1. Signing in
+
+Go to `/admin/login` on your site (e.g. `https://yoursite.com/admin/login`)
+and sign in with your email and password.
+
+- **First time signing in**: the password you were given must be changed
+  immediately — the system will not let you do anything else until you set
+  a new one. This is deliberate: a password that has ever been written down
+  or sent by email is treated as already exposed.
+- **Two-factor codes (2FA)**: if your role requires it, you will also be
+  asked for a 6-digit code from an authenticator app (Google Authenticator,
+  Authy, etc.) after your password. Set this up once under **your name (top
+  right) → Profile → Two-factor authentication**.
+- **Forgot your password**: use "Forgot password?" on the sign-in page. The
+  link that arrives by email expires after a short time and only works once.
+- **Locked out**: too many wrong attempts locks the account for a short
+  cooldown period, shown on screen. This is normal and protects the account
+  — wait it out or ask a Super Admin to unlock you.
+
+## 2. Dashboard
+
+The first screen after signing in. It shows a handful of numbers worth
+knowing at a glance — new leads waiting, drafts not yet published, and
+similar counts. It is a summary, not a to-do list with deadlines; use the
+sections below for the actual work.
+
+## 3. Pages
+
+**Pages → [pick a page]** opens the page editor, which has three tabs:
+
+- **Content** — the actual sections on the page (text blocks, image
+  galleries, forms, etc.). Changes here are **saved as a draft
+  automatically** as you work — nothing goes live until you press
+  **Publish**.
+- **SEO** — the page's title and description as they appear in Google
+  search results and when the page is shared on social media. There is a
+  live preview of both, plus a checklist (green/amber/red) telling you if
+  the title or description is a good length, and whether you've used your
+  chosen keyword. None of this is required reading to publish a page — it's
+  there for whoever wants to polish search visibility.
+- **Settings** — the page's title in the menu, its address (the part of the
+  URL after your domain), and a few page-specific options depending on the
+  page type.
+
+**Changing a page's address.** If you change a published page's address
+(what comes after the domain in the URL), the system automatically creates
+a redirect from the old address to the new one — so a link or bookmark to
+the old address still works, it just lands on the new page. You'll see a
+note on screen telling you exactly which redirect will be created before
+you save. The home page's address can never be changed.
+
+**Draft vs. published.** A page can sit as an unpublished draft indefinitely
+— visitors never see it until you press Publish. After publishing, every
+further change to the Content tab is still a draft until you publish again;
+the SEO and Settings tabs save immediately, since there's nothing in them a
+visitor would see mid-edit.
+
+**Previewing.** Use the Preview button to see a draft exactly as a visitor
+would, before publishing.
+
+**Duplicating and deleting.** From the Pages list, open a page's row menu to
+duplicate it (useful as a starting point for a similar new page) or delete
+it. The home page and a handful of other core pages cannot be deleted, only
+edited — the system will tell you if you try.
+
+## 4. Services
+
+**Services** lists the pages marked as a "service" (e.g. a specific
+recruitment service your agency offers). It's a filtered view of Pages for
+convenience — opening one takes you to that page's own Settings tab, where
+the service-specific fields live (an icon, a short summary, and the order
+services appear in on the site).
+
+## 5. Posts (the blog)
+
+**Posts** works like Pages but simpler: one editor, one form, saving a
+published post updates the live site immediately — there is no separate
+draft/publish step the way pages have. Set a status (Draft, Scheduled,
+Published) and, for a scheduled post, a publish date; the post becomes
+visible on its own once that date arrives, with no further action needed.
+
+Posts belong to **categories** and can carry **tags** — manage the list of
+each from **Posts → Categories** / **Posts → Tags**.
+
+## 6. Menus
+
+**Menus** controls the header navigation, the footer's link columns, and
+the legal links (privacy policy, terms, etc.) at the very bottom of every
+page. Add, reorder (drag), or remove links; each one can point at a page, a
+post, a file, or an external address.
+
+## 7. Media
+
+**Media** is the shared library of every image and document used anywhere
+on the site. Uploading here is how an image becomes available to pick in a
+page's Content tab, a post's cover image, or anywhere else that needs one.
+A file already in use elsewhere cannot be deleted until nothing references
+it — the system will say where it's used if you try.
+
+## 8. Leads
+
+Every form submission on the public site (a job order, an inquiry, a
+candidate's CV) lands in one of three lists:
+
+- **Leads → Inquiries** — general contact-form messages.
+- **Leads → Job Orders** — employer requests for workers, including any
+  attached documents and, once reviewed, a generated PDF summary.
+- **Leads → Candidates** — CVs submitted by job seekers.
+
+Opening any lead lets you: change its status (e.g. New → In progress →
+Closed), assign it to a staff member, add an internal note (visible only to
+staff, never to the sender), and reply by email directly from the record —
+the reply is logged against that lead. Each list screen also has a **CSV
+export** button for pulling the list into a spreadsheet, and a spam flag for
+anything that clearly isn't a real lead.
+
+## 9. SEO
+
+A set of tools for how the site is found on search engines:
+
+- **SEO → Overview** — a single health score for the site's search
+  visibility, plus a list of specific issues (a page with no description, a
+  title duplicated on two pages, a page nothing links to) each with a
+  direct "Fix" link to the exact screen that fixes it.
+- **SEO → Defaults** — the fallback title and description used when a page
+  or post has not set its own, plus a few fields that feed the structured
+  data search engines read about your organisation (founding date, official
+  profile links, etc.).
+- **SEO → Redirects** — manage address changes by hand (most are created
+  automatically when you rename a page or post, as described in section 3,
+  but this is where you can add, edit or remove any redirect directly).
+- **SEO → 404 Monitor** — a list of addresses visitors or search engines
+  tried to reach that don't exist. Useful for spotting broken links from
+  elsewhere; each row has a one-click "create a redirect from this" action.
+- **SEO → Robots & Sitemap** — controls which pages search engines are
+  allowed to crawl, and includes the one setting that matters most **before
+  launch**: "discourage search engines." See section 12.
+
+## 10. Settings
+
+Site-wide configuration, one screen per topic: **General** (site name,
+licence number, tagline), **Branding** (logo, colours), **Header & footer**,
+**Popups** (the two site-wide popup forms), **Maintenance mode** (puts up a
+holding page for everyone except signed-in staff), **Contact & offices**,
+**Social links**, **Forms & anti-spam**, **Email settings** (the address
+leads and notifications are sent from), **Integrations** (analytics,
+verification codes), and **Security** (password/lockout rules, 2FA
+requirements by role).
+
+Each change on these screens takes effect on the live site immediately —
+there's no draft/publish step, so double-check before saving.
+
+## 11. Users & Roles
+
+**Users** lists every staff account. From here you can invite a new person
+(they get an email with a one-time link to set their own password),
+suspend an account, force someone to sign out of every device at once, or
+reset someone's two-factor setup if they've lost their device.
+
+**Roles** defines what each kind of account is allowed to see and do (for
+example, a "SEO Manager" role might only see the SEO section and not be
+able to edit pages). The system always keeps at least one Super Admin —
+you cannot remove the last one, even by accident.
+
+## 12. Before you go live
+
+Two things specifically, beyond the general launch steps your technical
+contact will walk through:
+
+1. **Turn off "discourage search engines."** Go to **SEO → Robots &
+   Sitemap** and switch it off. Until you do, the entire site tells every
+   search engine not to index it — correct while you're still setting
+   things up, wrong on launch day.
+2. **Replace placeholder content.** Run a search of your own judgement over
+   the site for anything that still reads as a placeholder (demo partner
+   logos, unattributed quotes, "figures to confirm," the sample legal
+   pages) — your technical contact can also run a script that lists every
+   such marker still in the system (`pnpm check:content`) if that's easier.
+
+## Getting unstuck
+
+- **A screen you expect to see isn't in the menu**: your role doesn't
+  include it. Ask a Super Admin to adjust your role under **Roles**, or to
+  do that one task for you.
+- **"This section is not part of your role"**: the same thing, enforced the
+  moment you try to open a screen directly, not just hidden from the menu.
+- **Something looks broken, not just unfamiliar**: check `OPERATIONS.md`'s
+  troubleshooting table, or contact whoever maintains the site.

@@ -17,7 +17,7 @@ Update at the end of every phase (and when pausing mid-phase). Newest notes on t
 | 8 — Forms backend, leads & email | 🟦 In review (8a + 8b both done) | 2026-12-03 | 2026-12-04 | |
 | 9 — Site settings & SEO module | 🟦 In review (9a done — settings module; 9b-1 done — redirects/404/robots/sitemap/IndexNow, closes D-095; 9b-2 done — per-content SEO tab, overview, Defaults, `/api/og`) | 2026-12-04 | 2026-12-07 | |
 | 10 — Hardening, performance & QA | 🟦 In review | 2026-12-07 | 2026-12-07 | |
-| 11 — Production launch & handover | ⬜ | | | |
+| 11 — Production launch & handover | 🟦 In review (handover docs done; the actual cutover needs the owner's own `HOST-CHECKLIST.md` session) | 2026-12-07 | 2026-12-07 | |
 
 Status legend: ⬜ not started · 🟨 in progress · 🟦 in review · ✅ done
 
@@ -839,5 +839,23 @@ Ran every automatable item in `docs/16-qa-checklist.md` directly (no agents — 
 **Verified:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (**581 unit tests**, unchanged — this phase added no unit-testable logic, only audit tooling and e2e specs), `pnpm build`, `CONTENT_SOURCE=database pnpm build` all green, re-run twice (before and after the dependency overrides) to confirm the override didn't regress anything Prisma's own CLI tooling does during a build.
 
 **Decisions:** D-143 (`pnpm audit`'s five advisories, all dev-only, fixed with narrow version-pinned overrides) · D-144 (`/icon`/`/apple-icon` 404 under standalone serving — pre-existing, confirmed `ImageResponse`-specific, logged for a focused follow-up).
+
+## Phase 11 — Production launch & handover · prep done 2026-12-07, cutover not attempted
+
+Scoped from the start to what is actually finishable without the owner's own hosting access (Phase 0's D-019 deferred that setup by the owner's own choice) — stated plainly in the plan before starting, not discovered partway through.
+
+**Delivered:**
+
+- **`docs/ADMIN-GUIDE.md`** (new) — a non-technical, task-oriented walkthrough of every admin module as it exists today (read straight from `src/components/admin/nav.ts`, not written from memory): signing in and 2FA, the three-tab page editor and its slug-redirect notice, services, posts, menus, media, the three lead lists and their reply/assign/export actions, the SEO module (overview/defaults/redirects/404-monitor/robots-sitemap), every settings screen, users/roles, and the two concrete "before you go live" steps. Screenshots deliberately deferred — the owner's real content and branding haven't landed, and a screenshot of placeholder content would need retaking anyway.
+- **`docs/OPERATIONS.md`** (new) — deliberately *not* a repeat of `docs/13-deployment-cpanel.md`'s already-thorough first-time setup, cron table and release checklist. Covers the three things that document left unwritten: a concrete rollback procedure (including when a migration needs reversing, and when it's safer to just leave an additive schema change in place), a secrets-rotation table naming exactly what each of the five env secrets protects and what rotating each one costs (built from reading the actual code each secret gates, not assumed — `SESSION_SECRET` turned out to sign the anti-spam form token, not the session cookie, which is a random database-backed token with nothing to rotate), and the literal last two steps before going live.
+- **The content-QA script** (`scripts/check-placeholder-content.mjs`, built in Phase 10) is reused here as-is, pointed at whatever real content exists by the time `OPERATIONS.md`'s own go-live section is followed — no new tooling needed for this phase.
+- **The "turn off discourage search engines" step** is confirmed as just the existing `crawl.discourageIndexing` switch built in 9b-1 — no new code, named as the literal last step in both new docs.
+- **Deploy scripts reviewed, not changed**: `deploy/build-cpanel.sh`/`push-cpanel.sh` and `docs/13`/`docs/HOST-CHECKLIST.md` were re-read end to end against the current codebase (post-9b-1/9b-2/10) and found still accurate — no drift to fix.
+
+**Not delivered, and why — this is the actual cutover, which needs the owner present at their own host, not a gap in this session's effort:** provisioning the real production Node app, database, SSL and `.htaccess`; DNS; SPF/DKIM/DMARC; creating real admin accounts (today's are seeded test/placeholder accounts); the 48-hour post-launch check; submitting the live sitemap to Search Console and Bing. `docs/HOST-CHECKLIST.md` (written in Phase 0) is already the exact walkthrough for that session — this phase's own status line says so rather than claiming a launch that didn't happen.
+
+**Verified:** both new docs cross-checked against the actual current code (the nav list, the actual env var names and what each one gates, the actual deploy scripts) rather than written from general knowledge of how such docs usually read. No code changed this phase, so `pnpm verify` was not re-run for this phase specifically — Phase 10's own last green run stands.
+
+**Decisions:** none new — this phase wrote documentation against decisions already recorded, rather than making any of its own.
 
 <!-- Copy the block above for each phase as it starts -->
