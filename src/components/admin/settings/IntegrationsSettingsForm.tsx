@@ -16,6 +16,8 @@ export type IntegrationsValues = {
   readonly metaPixelId: string;
   readonly searchConsoleVerification: string;
   readonly turnstileSiteKey: string;
+  readonly bingVerification: string;
+  readonly indexNowKey: string;
 };
 
 export function IntegrationsSettingsForm({
@@ -56,6 +58,33 @@ export function IntegrationsSettingsForm({
               {...props}
               name="searchConsoleVerification"
               defaultValue={values.searchConsoleVerification}
+              maxLength={200}
+            />
+          )}
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field id="bingVerification" label="Bing verification code">
+          {(props) => (
+            <Input
+              {...props}
+              name="bingVerification"
+              defaultValue={values.bingVerification}
+              maxLength={200}
+            />
+          )}
+        </Field>
+        <Field
+          id="indexNowKey"
+          label="IndexNow key"
+          help="Generate one at indexnow.org — verified automatically via /api/seo/indexnow-key, no file upload needed."
+        >
+          {(props) => (
+            <Input
+              {...props}
+              name="indexNowKey"
+              defaultValue={values.indexNowKey}
               maxLength={200}
             />
           )}

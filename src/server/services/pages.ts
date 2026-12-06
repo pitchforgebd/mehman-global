@@ -5,6 +5,7 @@ import { isProtectedPage } from "@/lib/protected-pages";
 import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
+import { pingIndexNow } from "@/server/seo/indexnow";
 import type { PageTemplate, Prisma } from "@/generated/prisma/client";
 import type { SeoRow } from "@/server/repositories/pages";
 
@@ -262,6 +263,28 @@ export async function reorderServices(
   return ok({ count: ids.length });
 }
 
+/**
+ * The sitemap screen's own toggle — docs/14 Phase 9b-1, docs/08 section B6.
+ *
+ * Deliberately not `updatePageSettings`: that action requires `pages:edit`,
+ * and the sitemap preview + exclude-toggle list lives on `/admin/seo/
+ * robots-sitemap`, gated on `seo:manage` only. A one-column write needs its
+ * own narrow action rather than widening `pages:edit`'s surface to a
+ * screen that should never need it.
+ */
+export async function setPageIncludeInSitemap(
+  pageId: string,
+  includeInSitemap: boolean,
+): Promise<Result<{ readonly id: string; readonly includeInSitemap: boolean }>> {
+  const page = await db.page.findUnique({ where: { id: pageId }, select: { id: true } });
+  if (!page) return fail("That page no longer exists.");
+
+  await db.page.update({ where: { id: pageId }, data: { includeInSitemap } });
+  await publishContent(["pages"]);
+
+  return ok({ id: pageId, includeInSitemap });
+}
+
 /* ── publish, unpublish, restore (Phase 7a Stage 2) ───────────────────── */
 
 /**
@@ -388,6 +411,7 @@ export async function publishPage(
   });
 
   await publishContent(["pages"]);
+  pingIndexNow(pathOf(page.slug));
 
   return ok({ id: pageId, publishedAt });
 }
@@ -406,13 +430,14 @@ export type UnpublishedPage = { readonly id: string };
 export async function unpublishPage(pageId: string): Promise<Result<UnpublishedPage>> {
   const page = await db.page.findUnique({
     where: { id: pageId },
-    select: { id: true, status: true },
+    select: { id: true, slug: true, status: true },
   });
   if (!page) return fail("That page no longer exists.");
   if (page.status !== "PUBLISHED") return fail("This page is not published.");
 
   await db.page.update({ where: { id: pageId }, data: { status: "DRAFT" } });
   await publishContent(["pages"]);
+  pingIndexNow(pathOf(page.slug));
 
   return ok({ id: pageId });
 }

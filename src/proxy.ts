@@ -325,7 +325,7 @@ const PASSTHROUGH = [
   /^\/_next\//,
   /^\/_styleguide(\/|$)/,
   /^\/_404$/,
-  /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico)$/,
+  /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico|llms\.txt)$/,
 ];
 
 /**

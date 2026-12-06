@@ -16,5 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return entries.map((entry) => ({
     url: `${env.APP_URL}${entry.path}`,
     lastModified: new Date(entry.updatedAt),
+    ...(entry.images?.length
+      ? { images: entry.images.map((image) => `${env.APP_URL}${image}`) }
+      : {}),
   }));
 }

@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { categories } from "@/content/fixtures/posts";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { verificationOf } from "@/lib/seo-verification";
 import { breadcrumbSchema, graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
 
 /** A filtered blog index — docs/03 section 3.8. */
@@ -24,10 +25,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const category = categories.find((entry) => entry.slug === slug);
   if (!category) return {};
 
+  const opts = await readOptions();
+  const settings = await content.getSettings(opts);
+
   return {
     title: `${category.name} — insights and news`,
     description: `Posts about ${category.name.toLowerCase()} from Mehman Global Services.`,
     alternates: { canonical: `/blog/category/${category.slug}` },
+    ...(settings.crawl.discourageIndexing ? { robots: { index: false, follow: false } } : {}),
+    ...verificationOf(settings),
   };
 }
 

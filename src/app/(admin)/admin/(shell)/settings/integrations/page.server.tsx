@@ -34,6 +34,8 @@ export default async function IntegrationsSettingsPage() {
           metaPixelId: settings.metaPixelId ?? "",
           searchConsoleVerification: settings.searchConsoleVerification ?? "",
           turnstileSiteKey: settings.turnstileSiteKey ?? "",
+          bingVerification: settings.bingVerification ?? "",
+          indexNowKey: settings.indexNowKey ?? "",
         }}
       />
     </>

@@ -122,6 +122,7 @@ export const fixtureSource: ContentSource = {
         updatedAt: post.publishedAt,
         changeFrequency: "yearly" as const,
         priority: 0.5,
+        ...(post.cover ? { images: [post.cover] } : {}),
       })),
     ]);
   },

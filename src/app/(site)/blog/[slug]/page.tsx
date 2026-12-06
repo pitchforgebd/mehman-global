@@ -18,6 +18,7 @@ import { Section } from "@/components/ui/Section";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
 import { headingsOf } from "@/lib/rich-text-toc";
+import { verificationOf } from "@/lib/seo-verification";
 import { posts } from "@/content/fixtures/posts";
 import {
   blogPostingSchema,
@@ -37,7 +38,10 @@ export function generateStaticParams(): Params[] {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const opts = await readOptions();
-  const post = await content.getPostBySlug(slug, opts);
+  const [post, settings] = await Promise.all([
+    content.getPostBySlug(slug, opts),
+    content.getSettings(opts),
+  ]);
   if (!post) return {};
 
   return {
@@ -51,6 +55,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       publishedTime: post.publishedAt,
       ...(post.cover ? { images: [post.cover] } : {}),
     },
+    ...(post.seo.noIndex || settings.crawl.discourageIndexing
+      ? { robots: { index: false, follow: false } }
+      : {}),
+    ...verificationOf(settings),
   };
 }
 

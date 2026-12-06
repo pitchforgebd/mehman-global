@@ -478,7 +478,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
     }),
     db.post.findMany({
       where: visiblePostWhere(scheduleBucket),
-      select: { slug: true, publishedAt: true },
+      select: { slug: true, publishedAt: true, cover: { select: { fileName: true } } },
       orderBy: { publishedAt: "desc" },
     }),
     db.postCategory.findMany({
@@ -508,6 +508,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       updatedAt: post.publishedAt ? day(post.publishedAt) : newest,
       changeFrequency: "yearly" as const,
       priority: 0.5,
+      ...(post.cover ? { images: [`/media/${post.cover.fileName}`] } : {}),
     })),
   ];
 }

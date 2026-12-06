@@ -361,6 +361,9 @@ export type SitemapEntry = {
   updatedAt: string;
   changeFrequency?: "daily" | "weekly" | "monthly" | "yearly";
   priority?: number;
+  /** Relative media paths (e.g. a post's cover image) — docs/08 section A5.
+      `src/app/sitemap.ts` resolves each to an absolute URL. */
+  images?: string[];
 };
 
 /* ── the source ─────────────────────────────────────────────────────────── */

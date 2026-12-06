@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { PageTemplate } from "@/components/site/PageTemplate";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { verificationOf } from "@/lib/seo-verification";
 import { pageGraph } from "@/server/seo/schema";
 import { routes } from "@/content/fixtures/routes";
 import type { SectionContext } from "@/sections/context";
@@ -41,7 +42,10 @@ export function generateStaticParams(): Params[] {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const opts = await readOptions();
-  const page = await content.getPageByPath(pathOf(slug), opts);
+  const [page, settings] = await Promise.all([
+    content.getPageByPath(pathOf(slug), opts),
+    content.getSettings(opts),
+  ]);
   // Deciding this here rather than only in the component: metadata runs before
   // the response begins, so the 404 status is set before anything is streamed.
   if (!page) notFound();
@@ -59,7 +63,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       description: page.seo.description,
       ...(page.seo.ogImage ? { images: [page.seo.ogImage] } : {}),
     },
-    ...(page.seo.noIndex ? { robots: { index: false, follow: false } } : {}),
+    ...(page.seo.noIndex || settings.crawl.discourageIndexing
+      ? { robots: { index: false, follow: false } }
+      : {}),
+    ...verificationOf(settings),
   };
 }
 

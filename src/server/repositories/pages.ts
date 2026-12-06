@@ -105,6 +105,25 @@ export async function listServicePages(): Promise<ServicePageRow[]> {
   return rows;
 }
 
+/** A published page's own row for the sitemap preview + exclude-toggle list
+    (`/admin/seo/robots-sitemap`, Phase 9b-1) — title, path and today's
+    `includeInSitemap` value, nothing a `pages:edit`-only field would need. */
+export type SitemapPageRow = {
+  readonly id: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly includeInSitemap: boolean;
+};
+
+export async function listSitemapPages(): Promise<SitemapPageRow[]> {
+  const rows = await db.page.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: [{ slug: "asc" }],
+    select: { id: true, title: true, slug: true, includeInSitemap: true },
+  });
+  return rows;
+}
+
 export type SeoRow = {
   readonly metaTitle: string | null;
   readonly metaDescription: string | null;

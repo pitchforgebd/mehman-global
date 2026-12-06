@@ -5,6 +5,7 @@ import { readingMinutesOf } from "@/lib/reading-time";
 import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
+import { pingIndexNow } from "@/server/seo/indexnow";
 import type { PostSeoRow } from "@/server/repositories/posts";
 import type { PostStatus, Prisma } from "@/generated/prisma/client";
 
@@ -228,6 +229,10 @@ export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPo
   });
 
   if (isNowPublished || wasPublished) await publishContent(["posts"]);
+  // The IndexNow ping, like `publishedAt`'s own reset above, fires only on
+  // the transition into PUBLISHED (D-111's "a fresh publish") — not on every
+  // later edit of a post that was already live.
+  if (isNowPublished && !wasPublished) pingIndexNow(`/blog/${slug}`);
 
   return ok({ id: input.id, slug });
 }

@@ -27,6 +27,11 @@ const integrationsFormSchema = z.strictObject({
   metaPixelId: emptyOr(z.string().trim().max(40)),
   searchConsoleVerification: emptyOr(z.string().trim().max(200)),
   turnstileSiteKey: emptyOr(z.string().trim().max(200)),
+  /** Public, not secret — docs/14 Phase 9b-1, see `integrationsPublicSchema`'s
+      own comment in `src/content/contract.ts`. No "blank keeps the stored
+      value" handling, unlike the Turnstile secret below. */
+  bingVerification: emptyOr(z.string().trim().max(200)),
+  indexNowKey: emptyOr(z.string().trim().max(200)),
   /** Blank means "keep the secret already stored" — see the handler. */
   turnstileSecret: z.string().trim().max(500),
 });
@@ -58,6 +63,8 @@ export const saveIntegrationsSettings = createAction<
           ? { searchConsoleVerification: input.searchConsoleVerification }
           : {}),
         ...(input.turnstileSiteKey ? { turnstileSiteKey: input.turnstileSiteKey } : {}),
+        ...(input.bingVerification ? { bingVerification: input.bingVerification } : {}),
+        ...(input.indexNowKey ? { indexNowKey: input.indexNowKey } : {}),
         ...(turnstileSecret ? { turnstileSecret } : {}),
       },
       user?.id ?? null,
@@ -98,6 +105,8 @@ export async function saveIntegrationsSettingsFormAction(
     metaPixelId: text(form, "metaPixelId"),
     searchConsoleVerification: text(form, "searchConsoleVerification"),
     turnstileSiteKey: text(form, "turnstileSiteKey"),
+    bingVerification: text(form, "bingVerification"),
+    indexNowKey: text(form, "indexNowKey"),
     turnstileSecret: text(form, "turnstileSecret"),
   });
   return result.ok ? { notice: "Integration settings saved." } : stateFrom(result);

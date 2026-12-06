@@ -279,6 +279,34 @@ export async function deleteMenuItemsLabelled(prefix: string): Promise<void> {
   await query("DELETE FROM menu_items WHERE label LIKE ?", [`${prefix}%`]);
 }
 
+/** A scratch `Redirect` row, by its `fromPath` — Phase 9b-1's e2e specs. */
+export async function deleteRedirectFrom(fromPath: string): Promise<void> {
+  await query("DELETE FROM redirects WHERE fromPath = ?", [fromPath]);
+}
+
+/**
+ * Plants a `NotFoundLog` row directly, the same way `upsertSiteSetting`
+ * bypasses its own save form — Phase 9b-1's 404-monitor spec needs a known
+ * row to triage without waiting on `proxy.ts`'s real 404 path and its own
+ * 5s memo of active redirects/known paths.
+ */
+export async function insertNotFoundLog(
+  path: string,
+  referrer: string | null = null,
+): Promise<void> {
+  await query(
+    "INSERT INTO not_found_logs (path, hits, referrer, lastSeenAt, resolved) " +
+      "VALUES (?, 1, ?, NOW(), false) " +
+      "ON DUPLICATE KEY UPDATE hits = 1, referrer = ?, lastSeenAt = NOW(), resolved = false",
+    [path, referrer, referrer],
+  );
+}
+
+/** Cleanup for the row above, or any `NotFoundLog` a test's own 404 created. */
+export async function deleteNotFoundLogFor(path: string): Promise<void> {
+  await query("DELETE FROM not_found_logs WHERE path = ?", [path]);
+}
+
 /** A Phase 8 lead and everything it owns — a `PrivateFile`, a `LeadActivity`,
  * and for a job order its items — none of which cascades on delete, since
  * `ownerId`/`leadId` are plain indexed columns, not foreign keys. */
