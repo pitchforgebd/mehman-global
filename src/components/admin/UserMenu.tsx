@@ -58,19 +58,23 @@ export function UserMenu({ name, email, role }: { name: string; email: string; r
         aria-expanded={open}
         aria-controls={menuId}
         aria-haspopup="menu"
-        // Named explicitly, rather than left to derive from visible text. The
-        // name span below is `hidden sm:inline`, so on a phone the only
-        // visible text was the two-letter avatar — which made the button's
-        // accessible name shrink to the initials below 640px, for a keyboard
-        // or screen-reader user exactly as much as for a test asking
-        // `getByRole("button", { name: /…/ })`. One name, every viewport.
-        aria-label={`Account menu for ${name}`}
         onClick={() => setOpen((was) => !was)}
         className={cx(
           "flex h-9 items-center gap-2 rounded-sm px-2 text-sm transition-colors duration-(--dur-fast)",
           "text-ink-2 hover:bg-paper-2 hover:text-ink",
         )}
       >
+        {/* The accessible name lives in its own `sr-only` node, not an
+            `aria-label` on the button: axe's `label-content-name-mismatch`
+            (WCAG 2.5.3) flags an `aria-label` whose text isn't a substring
+            of the button's own visible content, and the name span below is
+            `hidden sm:inline` — invisible, so `aria-hidden`, below that
+            breakpoint, which an `aria-label` would then disagree with. A
+            dedicated `sr-only` span is visually hidden everywhere (so it is
+            never "visible content" to mismatch against) while staying in
+            the accessible-name computation at every width — one name, every
+            viewport, without a second attribute arguing with the markup. */}
+        <span className="sr-only">Account menu for {name}</span>
         <span
           aria-hidden="true"
           className="grid size-7 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-medium text-brand-deep"

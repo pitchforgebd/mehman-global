@@ -70,7 +70,9 @@ test("the SEO overview renders a health score and an issues table", async ({ pag
   await page.goto("/admin/seo/overview");
 
   await expect(page.getByRole("heading", { name: "SEO overview", level: 1 })).toBeVisible();
-  await expect(page.getByText("Health score")).toBeVisible();
+  // `exact: true` — the page's own description text also contains "A health
+  // score and every finding..." as a substring, which a loose match catches too.
+  await expect(page.getByText("Health score", { exact: true })).toBeVisible();
   await expect(page.getByText(/%/)).toBeVisible();
 });
 
