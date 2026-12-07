@@ -13,7 +13,7 @@ import {
   roleChangeProblem,
   type Actor,
 } from "@/server/rbac/roles";
-import { getRole, listRoles, superAdminContext } from "@/server/repositories/users";
+import { getRole, superAdminContext, type RoleRow } from "@/server/repositories/users";
 
 /**
  * Every write the users and roles screens can make — docs/06 section 3,
@@ -346,11 +346,18 @@ export async function updateRolePermissions(
  * the repository returns every role and this decides which of them this person
  * may use. A screen that lists them all and lets the action refuse afterwards
  * is a screen that offers a choice it knows will fail.
+ *
+ * Takes the roles list rather than fetching its own — the users screen already
+ * calls `listRoles()` itself (it needs the full list for the filter dropdown),
+ * and a second, redundant query here was one of six simultaneous connection
+ * requests that single page's own `Promise.all` was making against a pool
+ * capped at five (`DB_CONNECTION_LIMIT`, lite-runtime rule). A pure, synchronous
+ * filter cannot queue behind anything.
  */
-export async function assignableRolesFor(
+export function assignableRolesFor(
   actor: Actor,
-): Promise<{ id: string; name: string; description: string | null }[]> {
-  const roles = await listRoles();
+  roles: readonly RoleRow[],
+): { id: string; name: string; description: string | null }[] {
   return roles
     .filter((role) => canAssignRole(actor, role))
     .map((role) => ({ id: role.id, name: role.name, description: role.description }));

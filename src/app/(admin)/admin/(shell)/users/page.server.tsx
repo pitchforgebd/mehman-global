@@ -69,7 +69,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const status = STATUSES.find((candidate) => candidate === params.status);
   const q = params.q?.trim();
 
-  const [result, roles, invites, context, assignable] = await Promise.all([
+  const [result, roles, invites, context] = await Promise.all([
     listUsers({
       page: Number.isNaN(page) ? 1 : page,
       perPage: PER_PAGE,
@@ -80,10 +80,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     listRoles(),
     listPendingInvites(),
     superAdminContext(),
-    // Only worth asking when the answer can be used. For a reader this is a
-    // query that produces a select nobody is shown.
-    canManage ? assignableRolesFor(actor) : Promise.resolve([]),
   ]);
+  // Pure and synchronous — `assignableRolesFor` filters the roles this
+  // request already fetched rather than querying a second time.
+  const assignable = canManage ? assignableRolesFor(actor, roles) : [];
 
   const columns: Column<UserRow>[] = [
     {
