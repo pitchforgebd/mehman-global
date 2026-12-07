@@ -84,7 +84,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <MotionProvider>
       <SkipLink />
-      <Header nav={nav} settings={settings} />
+      <Header nav={nav} settings={settings} logoSrc={logoSrc} />
       <main id="main" className="pb-20 lg:pb-0">
         {children}
       </main>

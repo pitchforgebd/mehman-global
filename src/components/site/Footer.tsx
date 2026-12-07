@@ -89,6 +89,7 @@ export async function Footer({
             <Logo
               size="lg"
               logoSrc={logoSrc}
+              scale={settings.branding.logoScale}
               siteName={settings.siteName}
               licenceNumber={settings.licenceNumber}
             />

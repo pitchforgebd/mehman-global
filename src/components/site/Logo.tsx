@@ -14,13 +14,14 @@ import { cx } from "@/lib/cx";
  *
  * **`logoSrc` is additive, not a replacement (Phase 9a).** The inline SVG mark
  * stays the unconditional default — nothing on the current site changes until
- * an admin actually configures `branding.logoMediaId` — and even once one is
- * set, it only ever renders beside the wordmark (`showWordmark` contexts): the
- * icon-only header slot keeps the SVG mark regardless, because a resized
- * arbitrary upload is exactly the "white box on the inverse theme" risk this
- * file's own comment above already names, and the inverse footer is where
- * that risk is highest. The branding screen's own help text is what warns
- * against that, not this component trying to detect or fix it.
+ * an admin actually configures `branding.logoMediaId`. Once one is set, it
+ * renders everywhere this component is used, header included (Phase 10b) —
+ * the earlier, icon-only-header exception this comment used to describe was
+ * removed once the Branding screen gained a size control (`logoScale`): a
+ * white-box-on-inverse-theme upload was a real risk with no way to fix it
+ * from the admin, which is a reason to let the admin size the image to the
+ * header, not a reason to hide it there regardless of what they upload. The
+ * screen's own help text still warns about a non-transparent file.
  */
 export function Logo({
   className,
@@ -28,6 +29,8 @@ export function Logo({
   showWordmark = true,
   size = "md",
   logoSrc,
+  /** A percentage of the size below — `branding.logoScale`, 100 by default. */
+  scale = 100,
   siteName = "Mehman Global Services",
   licenceNumber = "RL-2337",
 }: {
@@ -36,21 +39,24 @@ export function Logo({
   showWordmark?: boolean;
   /** `lg` for the footer, where the block leads and has the room. */
   size?: "md" | "lg";
-  /** A configured logo image, resolved by the caller. Only used where the
-      wordmark also shows — see the comment above. */
+  /** A configured logo image, resolved by the caller. */
   logoSrc?: string | undefined;
+  scale?: number;
   siteName?: string;
   licenceNumber?: string;
 }) {
-  const showImage = Boolean(logoSrc) && showWordmark;
+  const showImage = Boolean(logoSrc);
+  const basePx = size === "lg" ? 64 : 48;
+  const px = Math.round((basePx * scale) / 100);
 
   const mark = showImage ? (
     <NextImage
       src={logoSrc!}
       alt=""
-      width={size === "lg" ? 64 : 48}
-      height={size === "lg" ? 64 : 48}
-      className={cx("shrink-0 object-contain", size === "lg" ? "size-16" : "size-12")}
+      width={px}
+      height={px}
+      className="shrink-0 object-contain"
+      style={{ width: px, height: px }}
     />
   ) : (
     <svg

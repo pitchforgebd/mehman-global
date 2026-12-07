@@ -33,6 +33,7 @@ export default async function BrandingSettingsPage() {
           logoMediaId: settings.logoMediaId ?? null,
           faviconMediaId: settings.faviconMediaId ?? null,
           appIconMediaId: settings.appIconMediaId ?? null,
+          logoScale: settings.logoScale,
           primaryColor: settings.primaryColor ?? "",
           accentColor: settings.accentColor ?? "",
         }}

@@ -57,6 +57,11 @@ export const brandingSchema = z.object({
   logoMediaId: z.string().min(1).optional(),
   faviconMediaId: z.string().min(1).optional(),
   appIconMediaId: z.string().min(1).optional(),
+  /** A percentage of the logo's own built-in size (header 48px, footer
+      64px, both scaled together) — the one control an admin needs to fit
+      an arbitrary uploaded mark into chrome sized for the circular default,
+      without this project maintaining a crop/resize tool of its own. */
+  logoScale: z.number().min(50).max(200).default(100),
   /** CSS colour values, validated for WCAG contrast on the write side only
       (`src/lib/contrast.ts`) — the public read trusts what was saved. */
   primaryColor: z.string().min(1).max(20).optional(),
@@ -212,7 +217,14 @@ export const settingsSchema = z.object({
     sameAs: z.array(z.string().max(300)).max(10).default([]),
     defaultLocale: z.string().max(10).default("en_US"),
   }),
-  branding: brandingSchema.default({}),
+  // A complete default object, not `{}` — `logoScale` is required-with-its-
+  // own-default, and `{}` does not satisfy that type. `crawl`'s own default
+  // below already uses this exact shape; `{}` only ever worked here because
+  // no field was required yet (the landmine D-137 found in the `seo` group).
+  // Needed for more than `database.ts`'s own "group missing" case — the
+  // fixtures source's own settings object has no `branding` key at all and
+  // relies on this default entirely.
+  branding: brandingSchema.default({ logoScale: 100 }),
   headerCtas: headerCtasSchema.default({
     primary: DEFAULT_PRIMARY_CTA,
     secondary: DEFAULT_SECONDARY_CTA,

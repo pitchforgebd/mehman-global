@@ -35,7 +35,15 @@ import { cx } from "@/lib/cx";
  * both docs/08 section A1 and one of the reference-site defects docs/00
  * section 6 tells us not to reproduce.
  */
-export function Header({ nav, settings }: { nav: SiteNav; settings: PublicSettings }) {
+export function Header({
+  nav,
+  settings,
+  logoSrc,
+}: {
+  nav: SiteNav;
+  settings: PublicSettings;
+  logoSrc?: string | undefined;
+}) {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -154,6 +162,8 @@ export function Header({ nav, settings }: { nav: SiteNav; settings: PublicSettin
         >
           <Logo
             showWordmark={false}
+            logoSrc={logoSrc}
+            scale={settings.branding.logoScale}
             siteName={settings.siteName}
             licenceNumber={settings.licenceNumber}
           />

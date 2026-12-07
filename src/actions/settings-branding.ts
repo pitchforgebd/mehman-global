@@ -35,6 +35,10 @@ const brandingFormSchema = z.strictObject({
   logoMediaId: optionalMediaId,
   faviconMediaId: optionalMediaId,
   appIconMediaId: optionalMediaId,
+  // A percentage of the logo's own built-in size — `coerce` because form
+  // fields arrive as strings; `catch(100)` so a cleared or otherwise empty
+  // field falls back to today's size rather than failing the whole save.
+  logoScale: z.coerce.number().int().min(50).max(200).catch(100),
   primaryColor: optionalColor,
   accentColor: optionalColor,
 });
@@ -69,6 +73,7 @@ export const saveBrandingSettingsAction = createAction<
         ...(input.logoMediaId ? { logoMediaId: input.logoMediaId } : {}),
         ...(input.faviconMediaId ? { faviconMediaId: input.faviconMediaId } : {}),
         ...(input.appIconMediaId ? { appIconMediaId: input.appIconMediaId } : {}),
+        logoScale: input.logoScale,
         ...(input.primaryColor ? { primaryColor: input.primaryColor } : {}),
         ...(input.accentColor ? { accentColor: input.accentColor } : {}),
       },
@@ -109,6 +114,7 @@ export async function saveBrandingSettingsFormAction(
     logoMediaId: text(form, "logoMediaId"),
     faviconMediaId: text(form, "faviconMediaId"),
     appIconMediaId: text(form, "appIconMediaId"),
+    logoScale: text(form, "logoScale"),
     primaryColor: text(form, "primaryColor"),
     accentColor: text(form, "accentColor"),
   });
