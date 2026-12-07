@@ -19,13 +19,19 @@ import type { Metadata } from "next";
  * from a CDN. Here the suffix is load-bearing rather than tidy.
  */
 /**
- * The admin is dynamic, all of it — docs/07 section 4.
+ * `instant = false` here as well as on `(shell)/layout.server.tsx` (D-101).
  *
- * Every page below reads a cookie, so none of them can produce a shell without
- * touching runtime data, which is what `instant` means. Saying so once on the
- * layout is the same choice the public tree makes for the content version
- * (D-091), for a much more obvious reason: a dashboard cached and served to the
- * next visitor would be a session leak, not a performance win.
+ * **Not what it looks like.** `instant` does not turn off prerendering or
+ * streaming — Next's own docs for the route segment config say plainly that
+ * the route "still uses prerendering and streaming" either way; `instant`
+ * only silences a dev-time warning about a navigation that can't be instant
+ * (D-147, found investigating a long-standing, Cache-Components-specific e2e
+ * failure this comment used to be wrong about). The actual guarantee that an
+ * admin page is never served from a shell built for somebody else's session
+ * is `src/server/auth/guards.ts`'s own comment: nothing there is `"use
+ * cache"`, and the shell layout's dynamic, cookie-reading pieces are each
+ * behind their own `<Suspense>` boundary (D-147) rather than gating the whole
+ * tree, which is the shape Cache Components actually expects.
  */
 export const instant = false;
 

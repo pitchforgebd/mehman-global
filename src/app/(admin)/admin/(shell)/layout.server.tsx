@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 import { AdminNav } from "@/components/admin/AdminNav";
@@ -18,9 +19,21 @@ import { requireFullSession } from "@/server/auth/guards";
  * too, and a signed-out visitor must not be shown a sidebar they cannot use.
  * `(shell)` wraps only the screens that need one, and changes no URL.
  *
- * `instant = false` here as well as on the parent layout (D-101): the parent's
- * copy covers the parent's own data access, not this one's, and this layout
- * reads the session.
+ * `instant = false` here as well as on the parent layout — see that file's
+ * own comment on what it actually does and does not do (D-147).
+ *
+ * **Every cookie-reading piece is its own `<Suspense>` boundary, not one
+ * `await` gating the whole tree (D-147).** The layout itself is now a plain,
+ * synchronous function with nothing to prerender badly: the chrome (the
+ * grid, the `<aside>`, the `<header>`) has no dynamic data of its own, and
+ * each piece that does — the nav (needs the session to filter by permission),
+ * the account menu (needs the session's name), the discourage-indexing
+ * banner (needs settings) — reads it inside its own small async component.
+ * Found the hard way: Cache Components still prerenders a static shell for
+ * every route regardless of `instant`, and one `await requireFullSession()`
+ * at the top of an otherwise-synchronous layout, with no `<Suspense>`
+ * anywhere in the admin tree to defer it behind, gave the prerenderer nothing
+ * cacheable to build a shell from.
  *
  * **The sidebar is filtered by permission, and that is not the authorisation.**
  * Every screen below calls `requirePermission` and every action declares its
@@ -30,25 +43,7 @@ import { requireFullSession } from "@/server/auth/guards";
  */
 export const instant = false;
 
-export default async function ShellLayout({ children }: { children: React.ReactNode }) {
-  const session = await requireFullSession("/admin");
-
-  // The password the installer printed has been on a terminal, so it is
-  // treated as compromised until it is replaced — and nothing else in the
-  // admin opens until then (docs/13 line 74). Checked here rather than on the
-  // dashboard alone, so no deep link gets around it.
-  if (session.user.passwordChangedAt.getTime() === session.user.createdAt.getTime()) {
-    redirect("/admin/password");
-  }
-
-  const groups: NavGroup[] = NAV.map((group) => ({
-    label: group.label,
-    items: group.items.filter((item) => can(session.user, item.permission)),
-  })).filter((group) => group.items.length > 0);
-
-  const opts = await readOptions();
-  const settings = await content.getSettings(opts);
-
+export default function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
       <div className="min-h-dvh bg-paper-2">
@@ -60,7 +55,9 @@ export default async function ShellLayout({ children }: { children: React.ReactN
             <div className="px-3">
               <Logo showWordmark />
             </div>
-            <AdminNav groups={groups} />
+            <Suspense fallback={<NavFallback />}>
+              <AdminSidebarNav />
+            </Suspense>
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
@@ -72,14 +69,14 @@ export default async function ShellLayout({ children }: { children: React.ReactN
               </div>
               <div className="hidden md:block" />
 
-              <UserMenu
-                name={session.user.name}
-                email={session.user.email}
-                role={session.user.role.name}
-              />
+              <Suspense fallback={<UserMenuFallback />}>
+                <AdminUserMenu />
+              </Suspense>
             </header>
 
-            {settings.crawl.discourageIndexing ? <DiscourageIndexingBanner /> : null}
+            <Suspense fallback={null}>
+              <AdminDiscourageBanner />
+            </Suspense>
 
             <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8">
               {children}
@@ -89,4 +86,53 @@ export default async function ShellLayout({ children }: { children: React.ReactN
       </div>
     </ToastProvider>
   );
+}
+
+/**
+ * Empty, same-shape placeholders rather than a shimmer or a spinner — the
+ * read behind each is a session lookup already warm in `cache()` for every
+ * admin request, so a real visitor essentially never sees these; they exist
+ * for the prerenderer, not for a loading state worth designing (docs/09's own
+ * ban on decoration nobody asked for).
+ */
+function NavFallback() {
+  return <nav aria-hidden="true" className="flex flex-col gap-6" />;
+}
+
+function UserMenuFallback() {
+  return <div aria-hidden="true" className="h-9 w-9" />;
+}
+
+/** Filtered by permission, not authorised by it — see this file's own comment. */
+async function AdminSidebarNav() {
+  const session = await requireFullSession("/admin");
+
+  const groups: NavGroup[] = NAV.map((group) => ({
+    label: group.label,
+    items: group.items.filter((item) => can(session.user, item.permission)),
+  })).filter((group) => group.items.length > 0);
+
+  return <AdminNav groups={groups} />;
+}
+
+async function AdminUserMenu() {
+  const session = await requireFullSession("/admin");
+
+  // The password the installer printed has been on a terminal, so it is
+  // treated as compromised until it is replaced — and nothing else in the
+  // admin opens until then (docs/13 line 74). Checked here rather than on the
+  // dashboard alone, so no deep link gets around it.
+  if (session.user.passwordChangedAt.getTime() === session.user.createdAt.getTime()) {
+    redirect("/admin/password");
+  }
+
+  return (
+    <UserMenu name={session.user.name} email={session.user.email} role={session.user.role.name} />
+  );
+}
+
+async function AdminDiscourageBanner() {
+  const opts = await readOptions();
+  const settings = await content.getSettings(opts);
+  return settings.crawl.discourageIndexing ? <DiscourageIndexingBanner /> : null;
 }
