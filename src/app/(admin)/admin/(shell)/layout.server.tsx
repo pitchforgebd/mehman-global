@@ -46,7 +46,17 @@ export const instant = false;
 export default function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
-      <div className="min-h-dvh bg-paper-2">
+      {/* A scoped override, not a token edit: `--color-paper-2` stays what
+          docs/09 and tests/unit/contrast.test.ts say it is everywhere else on
+          the site. Admin cards (DataTable, StatCard) are #fcfcfb against a
+          page background that was also #f1f3f1 — only 4% apart in lightness,
+          which read as "the whole admin is flat white" even with the shadow
+          already added to those cards. Deepened one step further, only
+          inside the shell, so a card actually separates from the page. */}
+      <div
+        className="min-h-dvh bg-paper-2"
+        style={{ "--color-paper-2": "#e7e9e7" } as React.CSSProperties}
+      >
         <div className="mx-auto flex min-h-dvh w-full max-w-[112rem]">
           {/* The sidebar is hidden below `md` rather than collapsed into a
               drawer: docs/06 section 4 asks for tablet and up, and a drawer
