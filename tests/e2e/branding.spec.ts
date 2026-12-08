@@ -66,7 +66,11 @@ test("a configured logo and size reach the public header and footer at the right
   await expect(page.getByText("Footer preview").locator("..").locator("img")).toBeVisible();
 
   await page.getByRole("button", { name: "Save branding" }).click();
-  await expect(page.getByText("Branding saved.")).toBeVisible();
+  // Two elements now say this (D-151): the form's own inline notice and the
+  // corner toast alongside it. Scoped to `#main`'s own banner, not `.first()`,
+  // so a future change to toast-mount order does not silently start checking
+  // the wrong one.
+  await expect(page.locator("#main").getByText("Branding saved.")).toBeVisible();
 
   // The public site, not the admin preview — `expectLiveWithin`'s own
   // reasoning (`settings.spec.ts`): a version bump can take a moment.
@@ -77,11 +81,25 @@ test("a configured logo and size reach the public header and footer at the right
     const headerBox = await headerImg.boundingBox();
     expect(Math.round(headerBox?.width ?? 0)).toBe(72); // 48px base × 150%
     expect(Math.round(headerBox?.height ?? 0)).toBe(72);
+    // A broken `<img>` still occupies its CSS box, so the size checks above
+    // pass whether or not the file actually loaded — this is the check that
+    // would have caught the real bug (the file genuinely 404ing) rather than
+    // just the layout being reserved for it correctly.
+    expect(await headerImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(
+      0,
+    );
 
     const footerImg = page.locator("footer img").first();
+    // Below the fold, and `next/image` lazy-loads by default: Firefox's own
+    // lazy-load heuristic needs the element genuinely scrolled into view
+    // before it fetches anything, unlike Chromium/WebKit's looser one.
+    await footerImg.scrollIntoViewIfNeeded();
     await expect(footerImg).toBeVisible();
     const footerBox = await footerImg.boundingBox();
     expect(Math.round(footerBox?.width ?? 0)).toBe(96); // 64px base × 150%
     expect(Math.round(footerBox?.height ?? 0)).toBe(96);
+    expect(await footerImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(
+      0,
+    );
   }).toPass({ timeout: 12_000, intervals: [500] });
 });

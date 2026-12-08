@@ -60,13 +60,39 @@ function sha256Hex(value: string): string {
  */
 let pool: ReturnType<typeof mariadb.createPool> | undefined;
 
+/**
+ * D-153: this file deletes and rewrites real rows (`clearSiteSetting`,
+ * `resetTestUsers`, and others) and for a long time that ran against
+ * whichever database `.env`'s `DATABASE_URL` named — the same one the dev
+ * server and the admin UI use, because `playwright.config.ts`'s `webServer`
+ * had no override and this file's own `import "dotenv/config"` loads `.env`
+ * directly. Running `branding.spec.ts` wiped the owner's real Branding
+ * settings (site name, colours, logo, favicon) this way, with no snapshot
+ * anywhere to recover from. `playwright.config.ts` now points every e2e
+ * process at `.env.test` instead, but this check stays as the second,
+ * independent gate: if that wiring is ever bypassed or misconfigured, a
+ * database name that doesn't look like a test one stops this module cold
+ * before it opens a connection, rather than quietly deleting production data
+ * again.
+ */
+const dbName = process.env.DB_NAME ?? "mehman_global";
+if (!/test/i.test(dbName)) {
+  throw new Error(
+    `tests/e2e/helpers/db.ts refuses to run against database "${dbName}" — its name ` +
+      `does not contain "test". This module deletes rows outright; it must only ever ` +
+      `point at a disposable test database. Check that .env.test is being loaded ` +
+      `(see playwright.config.ts) and that it names a database such as ` +
+      `"mehman_global_test", not the real one.`,
+  );
+}
+
 function getPool(): ReturnType<typeof mariadb.createPool> {
   pool ??= mariadb.createPool({
     host: process.env.DB_HOST ?? "127.0.0.1",
     port: Number(process.env.DB_PORT ?? 3306),
     user: process.env.DB_USER ?? "root",
     password: process.env.DB_PASSWORD ?? "",
-    database: process.env.DB_NAME ?? "mehman_global",
+    database: dbName,
     connectionLimit: 2,
   });
   return pool;

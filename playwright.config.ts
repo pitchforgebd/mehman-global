@@ -1,4 +1,23 @@
+import dotenv from "dotenv";
+
 import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * D-153: every env var below, and every env var `tests/e2e/helpers/db.ts`
+ * reads, used to come from `.env` — the same database the dev server and the
+ * admin UI use. The e2e suite's own cleanup code deletes rows outright
+ * (`clearSiteSetting`, `resetTestUsers`, ...), and running it against that
+ * database wiped the owner's real Branding settings with nothing to recover
+ * them from. `override: true` because `pnpm build && pnpm start` below, and
+ * `tests/e2e/helpers/db.ts`'s own `import "dotenv/config"`, would otherwise
+ * each load `.env` again later and a plain (non-overriding) `dotenv.config`
+ * call never replaces a key already set — so this has to win, not just go
+ * first. `tests/e2e/helpers/db.ts` also refuses outright to open a
+ * connection to a database whose name does not contain "test", as a second,
+ * independent gate against this file's own wiring ever being the only thing
+ * standing between a test run and production data.
+ */
+dotenv.config({ path: ".env.test", override: true });
 
 // A dedicated port, deliberately not 3000: `reuseExistingServer` would
 // otherwise silently attach to a `next dev` server left running on the default
@@ -69,6 +88,29 @@ export default defineConfig({
       HOSTNAME: "127.0.0.1",
       // The styleguide 404s in production by default; the suite needs it on.
       ENABLE_STYLEGUIDE: "1",
+      // Explicit, not just inherited: this is the process that actually
+      // writes through the admin UI during a run, so it is the one that most
+      // needs to land on the test database no matter what `next build`'s own
+      // `.env` loading does.
+      DATABASE_URL: process.env.DATABASE_URL ?? "",
+      DB_HOST: process.env.DB_HOST ?? "",
+      DB_PORT: process.env.DB_PORT ?? "",
+      DB_USER: process.env.DB_USER ?? "",
+      DB_PASSWORD: process.env.DB_PASSWORD ?? "",
+      DB_NAME: process.env.DB_NAME ?? "",
+      // Belt and suspenders: passing the values above through `process.env`
+      // inheritance worked for the main `next build`/`start` process, but not
+      // reliably for the separate worker processes Turbopack spawns to
+      // collect page data — those crashed outright (`TypeError: Cannot read
+      // properties of undefined`, always on `/_global-error` or similar)
+      // whenever this config's own `dotenv.config({ override: true })` was
+      // the only thing setting them, even though the exact same values,
+      // written to an actual `.env` file on disk, built cleanly every time.
+      // `NODE_ENV=test` makes Next's own built-in env loader (`@next/env`)
+      // load `.env.test` directly from disk in *every* process it spawns,
+      // the same file-based mechanism that already worked — not a second
+      // guess at why the in-memory override didn't reach every worker.
+      NODE_ENV: "test",
     },
     url: baseURL,
     reuseExistingServer: !process.env.CI,
