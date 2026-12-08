@@ -60,6 +60,7 @@ export default async function PageEditorPage({
   const tab: TabId = TABS.find((candidate) => candidate.id === tabParam)?.id ?? "content";
   const canEdit = can(actor, "pages:edit");
   const canPublish = can(actor, "pages:publish");
+  const canUploadMedia = can(actor, "media:upload");
 
   // Every other page, for the Settings tab's breadcrumb-parent select. Capped
   // well above the number of pages this site will ever have; a search box
@@ -106,7 +107,12 @@ export default async function PageEditorPage({
       </nav>
 
       {tab === "content" ? (
-        <ContentTab pageId={page.id} initialSections={page.sections} canEdit={canEdit} />
+        <ContentTab
+          pageId={page.id}
+          initialSections={page.sections}
+          canEdit={canEdit}
+          canUpload={canUploadMedia}
+        />
       ) : null}
       {tab === "seo" ? (
         <SeoTab
@@ -116,6 +122,7 @@ export default async function PageEditorPage({
           pagePath={page.slug === "" ? "/" : `/${page.slug}`}
           siteUrl={env.APP_URL}
           canEdit={canEdit}
+          canUpload={canUploadMedia}
         />
       ) : null}
       {tab === "settings" ? (

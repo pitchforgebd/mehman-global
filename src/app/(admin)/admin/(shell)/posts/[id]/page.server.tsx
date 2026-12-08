@@ -53,6 +53,7 @@ export default async function PostEditorPage({
 
   const tab: TabId = TABS.find((candidate) => candidate.id === tabParam)?.id ?? "content";
   const canEdit = can(actor, "posts:edit");
+  const canUploadMedia = can(actor, "media:upload");
 
   const [categories, tags, authors] = await Promise.all([
     listPostCategories(),
@@ -112,6 +113,7 @@ export default async function PostEditorPage({
           tags={tags}
           authors={authors}
           canEdit={canEdit}
+          canUpload={canUploadMedia}
         />
       ) : null}
       {tab === "seo" ? (
@@ -122,6 +124,7 @@ export default async function PostEditorPage({
           postPath={`/blog/${post.slug}`}
           siteUrl={env.APP_URL}
           canEdit={canEdit}
+          canUpload={canUploadMedia}
         />
       ) : null}
     </div>

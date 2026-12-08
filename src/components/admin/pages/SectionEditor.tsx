@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Controller,
   useFieldArray,
@@ -20,6 +20,7 @@ import {
   searchServicesForLink,
   type ServiceOption,
 } from "@/actions/link-search";
+import { uploadDocumentMedia, uploadImageMedia } from "@/actions/media";
 import { LinkValuePicker } from "@/components/admin/LinkValuePicker";
 import { SortableList } from "@/components/admin/SortableList";
 import { RichTextField } from "@/components/admin/pages/RichTextField";
@@ -27,6 +28,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Icon } from "@/icons/Icon";
 import { iconNames } from "@/icons/registry";
+import { buildImageVariants } from "@/lib/image-pipeline";
 import { cx } from "@/lib/cx";
 import type { Result } from "@/lib/result";
 import type { LinkValue } from "@/sections/link";
@@ -68,7 +70,16 @@ function memberSchemaFor(type: SectionType): z.ZodType<FormValues, FormValues> {
   return member as z.ZodType<FormValues, FormValues>;
 }
 
-type FormEngine = { control: Control<FormValues>; getValues: UseFormGetValues<FormValues> };
+type FormEngine = {
+  control: Control<FormValues>;
+  getValues: UseFormGetValues<FormValues>;
+  /** `MediaPicker`'s own gate, threaded through context rather than as a prop
+      on every intermediate field: `MediaField` sits several `FieldRenderer`/
+      `ListField` layers below `SectionEditor`, and this is the one field type
+      among dozens that needs it. Checked server-side once, in the page's own
+      `page.server.tsx`, the same way `BrandingSettingsForm` already does. */
+  canUpload: boolean;
+};
 const FormEngineContext = createContext<FormEngine | null>(null);
 
 function useFormEngine(): FormEngine {
@@ -94,10 +105,14 @@ export function SectionEditor({
   section,
   definition,
   onChange,
+  canUpload,
 }: {
   section: Section;
   definition: SectionDefinition;
   onChange: (next: Section) => void;
+  /** Gallery, hero, card and document-gallery images all go through the one
+      `MediaField` below; this is its only caller-supplied input. */
+  canUpload: boolean;
 }) {
   const schema = useMemo(() => memberSchemaFor(section.type), [section.type]);
   const { control, watch, getValues } = useForm<FormValues>({
@@ -118,7 +133,7 @@ export function SectionEditor({
     (useWatch({ control, name: "variant" }) as string | undefined) ?? definition.variants[0];
 
   return (
-    <FormEngineContext.Provider value={{ control, getValues }}>
+    <FormEngineContext.Provider value={{ control, getValues, canUpload }}>
       <div className="flex flex-col gap-6">
         <EnvelopeFields variants={definition.variants} />
         <div className="flex flex-col gap-6">
@@ -1112,6 +1127,12 @@ function extractYouTubeId(input: string): string {
  * object shape — only top-level fields do, and those already arrive with a
  * full default from the type's own `defaults.ts`.
  */
+/** Mirrors `SOURCE_MAX_BYTES` in `@/server/services/media` — not imported
+    directly, since that module is server-only and this file ships to the
+    browser (`MediaPicker.tsx` duplicates the same literal for the same
+    reason). */
+const MEDIA_FIELD_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+
 function MediaField({
   kind,
   value,
@@ -1121,9 +1142,15 @@ function MediaField({
   value: unknown;
   onChange: (next: unknown) => void;
 }) {
+  const { canUpload } = useFormEngine();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<MediaRow[]>([]);
   const [open, setOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const uploadInputId = useId();
+  const uploadInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handle = setTimeout(() => {
@@ -1157,6 +1184,72 @@ function MediaField({
 
   function clear() {
     onChange(isRecord(value) ? { ...value, src: undefined } : "");
+  }
+
+  /** Stores a new file and selects it in one step — the same gap `MediaPicker`
+      closed for Branding/SEO fields (D-150/D-151), now closed here too: a
+      gallery, hero, card or document-gallery photo no longer has to be
+      uploaded via Media first and then found again by typing its name. */
+  async function handleUpload(file: File): Promise<void> {
+    setUploadError(null);
+
+    if (kind === "file") {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+        setUploadError("Only PDF files can be stored here.");
+        return;
+      }
+      setUploading(true);
+      const result = await uploadDocumentMedia({ originalName: file.name, body: file });
+      setUploading(false);
+      if (!result.ok) {
+        setUploadError(result.error);
+        return;
+      }
+      pick({ ...result.data, originalName: file.name } as unknown as MediaRow);
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Only JPEG, PNG and WebP images can be stored here.");
+      return;
+    }
+    if (file.size > MEDIA_FIELD_MAX_SOURCE_BYTES) {
+      setUploadError(
+        `That file is too large. The limit before resizing is ${Math.round(MEDIA_FIELD_MAX_SOURCE_BYTES / (1024 * 1024))} MB.`,
+      );
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const built = await buildImageVariants(file);
+      const result = await uploadImageMedia({
+        originalName: file.name,
+        sourceBytes: file.size,
+        width: built.width,
+        height: built.height,
+        blurDataUrl: built.blurDataUrl,
+        variants: built.variants.map((variant) => ({
+          width: variant.width,
+          height: variant.height,
+          body: new Blob([variant.bytes as BlobPart], { type: built.format }),
+        })),
+      });
+      if (!result.ok) {
+        setUploadError(result.error);
+        return;
+      }
+      pick({ ...result.data, originalName: file.name } as unknown as MediaRow);
+    } catch {
+      setUploadError("This browser could not process that image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFiles(files: readonly File[]): void {
+    const file = files[0];
+    if (file) void handleUpload(file);
   }
 
   return (
@@ -1212,6 +1305,48 @@ function MediaField({
           </ul>
         ) : null}
       </div>
+
+      {canUpload ? (
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            handleFiles([...event.dataTransfer.files]);
+          }}
+          className={cx(
+            "flex items-center gap-3 rounded-sm border border-dashed px-3 py-2",
+            "transition-colors duration-(--dur-fast)",
+            dragging ? "border-brand bg-brand/5" : "border-rule",
+          )}
+        >
+          <Icon name="upload" size="sm" decorative className="shrink-0 text-ink-3" />
+          <label htmlFor={uploadInputId} className="text-xs text-ink-2">
+            {uploading
+              ? "Uploading…"
+              : kind === "file"
+                ? "Or drop a PDF here, or choose one, to store it and use it here."
+                : "Or drop an image here, or choose one — it is resized in this browser before it is sent."}
+          </label>
+          <input
+            ref={uploadInputRef}
+            id={uploadInputId}
+            type="file"
+            accept={kind === "file" ? "application/pdf" : "image/jpeg,image/png,image/webp"}
+            disabled={uploading}
+            onChange={(event) => {
+              handleFiles([...(event.target.files ?? [])]);
+              if (uploadInputRef.current) uploadInputRef.current.value = "";
+            }}
+            className="ml-auto max-w-40 cursor-pointer text-xs text-ink-2 file:mr-2 file:rounded-xs file:border-0 file:bg-paper-2 file:px-2 file:py-1 file:text-xs file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        </div>
+      ) : null}
+      {uploadError ? <p className="text-xs text-danger">{uploadError}</p> : null}
     </div>
   );
 }

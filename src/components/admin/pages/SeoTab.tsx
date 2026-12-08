@@ -41,6 +41,7 @@ export function SeoTab({
   pagePath,
   siteUrl,
   canEdit,
+  canUpload,
 }: {
   seo: SeoRow | null;
   pageId: string;
@@ -51,6 +52,9 @@ export function SeoTab({
   /** The public site's own base URL, for the SERP preview's address line. */
   siteUrl: string;
   canEdit: boolean;
+  /** `media:upload`, checked server-side — `MediaPicker` defaults this to
+      false, which had silently left the social-share image search-only. */
+  canUpload: boolean;
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     updateSeoFormAction,
@@ -273,6 +277,7 @@ export function SeoTab({
             if (!id) setOgImageSrc(null);
           }}
           canEdit={canEdit}
+          canUpload={canUpload}
         />
 
         <Field id="twitterCard" label="Twitter card type">

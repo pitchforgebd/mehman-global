@@ -47,10 +47,13 @@ export function ContentTab({
   pageId,
   initialSections,
   canEdit,
+  canUpload,
 }: {
   pageId: string;
   initialSections: readonly Section[];
   canEdit: boolean;
+  /** `media:upload`, checked server-side — `SectionEditor`'s own `MediaField`. */
+  canUpload: boolean;
 }) {
   const [sections, setSections] = useState<Section[]>(() => [...initialSections]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -289,6 +292,7 @@ export function ContentTab({
                         section={section}
                         definition={definition}
                         onChange={updateSection}
+                        canUpload={canUpload}
                       />
                     </div>
                   ) : (

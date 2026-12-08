@@ -47,12 +47,16 @@ export function PostEditorForm({
   tags,
   authors,
   canEdit,
+  canUpload,
 }: {
   post: PostDetail;
   categories: readonly CategoryOption[];
   tags: readonly TagOption[];
   authors: readonly AuthorOption[];
   canEdit: boolean;
+  /** `media:upload`, checked server-side — `MediaPicker` defaults this to
+      false, which had silently left the cover image search-only. */
+  canUpload: boolean;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePostFormAction, null);
   const router = useRouter();
@@ -192,6 +196,7 @@ export function PostEditorForm({
         value={coverId}
         onChange={setCoverId}
         canEdit={canEdit}
+        canUpload={canUpload}
       />
 
       <div className="flex flex-col gap-2">

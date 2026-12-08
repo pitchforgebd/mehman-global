@@ -63,7 +63,12 @@ describe("SectionEditor", () => {
       expect(
         () =>
           renderToStaticMarkup(
-            <SectionEditor section={parsed.data} definition={definition} onChange={() => {}} />,
+            <SectionEditor
+              section={parsed.data}
+              definition={definition}
+              onChange={() => {}}
+              canUpload={false}
+            />,
           ),
         `${type} threw when rendered in SectionEditor`,
       ).not.toThrow();
