@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { getMediaByIdAction } from "@/actions/page-publish";
 import { saveBrandingSettingsFormAction, type FormState } from "@/actions/settings-branding";
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { previewOf } from "@/components/admin/media/MediaGrid";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 
 export type BrandingSettingsValues = {
   readonly logoMediaId: string | null;
@@ -31,11 +33,29 @@ const FOOTER_BASE_PX = 64;
  * form still posts the chosen id natively, before hydration, same as every
  * other field here (D-102).
  */
-export function BrandingSettingsForm({ values }: { values: BrandingSettingsValues }) {
+export function BrandingSettingsForm({
+  values,
+  canUpload,
+  maxSourceBytes,
+}: {
+  values: BrandingSettingsValues;
+  /** `can(user, "media:upload")`, checked by the server page — a form has no
+      business re-deciding its own permission. */
+  canUpload: boolean;
+  maxSourceBytes: number;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     saveBrandingSettingsFormAction,
     null,
   );
+  const toast = useToast();
+  const seenState = useRef<FormState>(null);
+  useEffect(() => {
+    if (!state || state === seenState.current) return;
+    seenState.current = state;
+    if (state.notice) toast(state.notice);
+    else if (state.error) toast(state.error, "error");
+  }, [state, toast]);
 
   const [logoMediaId, setLogoMediaId] = useState(values.logoMediaId);
   const [faviconMediaId, setFaviconMediaId] = useState(values.faviconMediaId);
@@ -49,11 +69,17 @@ export function BrandingSettingsForm({ values }: { values: BrandingSettingsValue
   // case is handled in the `onChange` below, not here (`SeoTab.tsx`'s own
   // `ogImageSrc` follows the same split) — setting state synchronously in an
   // effect body, even on an early-return branch, is what the lint rule flags.
+  //
+  // `previewOf`, not `result.data.src`: an image's `src` is the bare path
+  // `next/image`'s custom loader expects (`src/lib/image-loader.ts`), with no
+  // width suffix and therefore not a URL this plain `<img>` can fetch at all —
+  // `previewOf` is the same resolver `MediaGrid`'s own detail panel already
+  // uses for exactly this reason.
   useEffect(() => {
     if (!logoMediaId) return;
     let active = true;
     void getMediaByIdAction({ id: logoMediaId }).then((result) => {
-      if (active && result.ok && result.data) setLogoSrc(result.data.src);
+      if (active && result.ok && result.data) setLogoSrc(previewOf(result.data));
     });
     return () => {
       active = false;
@@ -77,6 +103,9 @@ export function BrandingSettingsForm({ values }: { values: BrandingSettingsValue
           setLogoMediaId(id);
           if (!id) setLogoSrc(null);
         }}
+        canUpload={canUpload}
+        maxSourceBytes={maxSourceBytes}
+        folder="branding"
       />
 
       <Field
@@ -154,6 +183,9 @@ export function BrandingSettingsForm({ values }: { values: BrandingSettingsValue
         help="Shown in the browser tab. Leave blank to keep the built-in icon."
         value={faviconMediaId}
         onChange={setFaviconMediaId}
+        canUpload={canUpload}
+        maxSourceBytes={maxSourceBytes}
+        folder="branding"
       />
 
       <input type="hidden" name="appIconMediaId" value={appIconMediaId ?? ""} />
@@ -163,6 +195,9 @@ export function BrandingSettingsForm({ values }: { values: BrandingSettingsValue
         help="Used for the home-screen icon on a phone. Leave blank to keep the built-in icon."
         value={appIconMediaId}
         onChange={setAppIconMediaId}
+        canUpload={canUpload}
+        maxSourceBytes={maxSourceBytes}
+        folder="branding"
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

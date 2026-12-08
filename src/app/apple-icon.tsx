@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { content, readOptions } from "@/content";
+import imageLoader from "@/lib/image-loader";
 
 /**
  * The Apple touch icon — Phase 9a, Stage 3. Same shape as `icon.tsx`, reading
@@ -26,7 +27,11 @@ export default async function AppleIcon() {
 
   if (settings.branding.appIconMediaId) {
     const linkIndex = await content.getLinkIndex(opts);
-    const href = linkIndex.files[settings.branding.appIconMediaId];
+    const base = linkIndex.files[settings.branding.appIconMediaId];
+    // See `icon.tsx`'s own comment: `base` has no width suffix, so it needs
+    // the same loader a page's `<NextImage>` already runs it through before
+    // it is a real, fetchable file.
+    const href = base ? imageLoader({ src: base, width: size.width }) : undefined;
     if (href) {
       const response = await fetch(new URL(href, process.env.APP_URL ?? "http://localhost"));
       if (response.ok) {

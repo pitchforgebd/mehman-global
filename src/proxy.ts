@@ -326,6 +326,12 @@ const PASSTHROUGH = [
   /^\/_styleguide(\/|$)/,
   /^\/_404$/,
   /^\/(sitemap\.xml|robots\.txt|manifest\.webmanifest|favicon\.ico|llms\.txt)$/,
+  // Next's `app/icon.tsx`/`app/apple-icon.tsx` convention routes — added in
+  // Phase 9a to read `branding.faviconMediaId`, but never added here, so
+  // `isKnownPath` treated them as an unpublished page and rewrote every
+  // request for either to `/_404`. The built-in fallback mark never had a
+  // chance to render either: this 404'd before `icon.tsx`'s own code ran.
+  /^\/(icon|apple-icon)$/,
 ];
 
 /**

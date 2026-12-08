@@ -126,10 +126,11 @@ describe("attentionFrom", () => {
           published: 12,
           unpublishedChanges: 0,
           lastPublishedAt: new Date("2026-11-01T00:00:00.000Z"),
+          addedThisWeek: 0,
         },
-        posts: { total: 4, drafts: 0, published: 4 },
-        media: { total: 30, imagesWithoutAlt: 0 },
-        users: { active: 3, suspended: 0 },
+        posts: { total: 4, drafts: 0, published: 4, addedThisWeek: 0 },
+        media: { total: 30, imagesWithoutAlt: 0, addedThisWeek: 0 },
+        users: { active: 3, suspended: 0, addedThisWeek: 0 },
       }),
     ).toEqual([]);
   });
@@ -153,9 +154,10 @@ describe("attentionFrom", () => {
         published: 11,
         unpublishedChanges: 2,
         lastPublishedAt: new Date("2026-11-01T00:00:00.000Z"),
+        addedThisWeek: 0,
       },
-      posts: { total: 6, drafts: 4, published: 2 },
-      media: { total: 40, imagesWithoutAlt: 5 },
+      posts: { total: 6, drafts: 4, published: 2, addedThisWeek: 0 },
+      media: { total: 40, imagesWithoutAlt: 5, addedThisWeek: 0 },
     });
 
     expect(items.map((item) => [item.id, item.count])).toEqual([
@@ -169,8 +171,14 @@ describe("attentionFrom", () => {
   it("agrees with its own numbers about the plural", async () => {
     const { attentionFrom } = await dashboard();
 
-    const [one] = attentionFrom({ ...nothing, media: { total: 2, imagesWithoutAlt: 1 } });
-    const [many] = attentionFrom({ ...nothing, media: { total: 9, imagesWithoutAlt: 4 } });
+    const [one] = attentionFrom({
+      ...nothing,
+      media: { total: 2, imagesWithoutAlt: 1, addedThisWeek: 0 },
+    });
+    const [many] = attentionFrom({
+      ...nothing,
+      media: { total: 9, imagesWithoutAlt: 4, addedThisWeek: 0 },
+    });
 
     // "1 images have no alt text" is the tell-tale of a dashboard nobody read.
     expect(one?.label).toBe("image has no alt text");
@@ -182,8 +190,15 @@ describe("attentionFrom", () => {
 
     const items = attentionFrom({
       ...nothing,
-      pages: { total: 2, drafts: 1, published: 1, unpublishedChanges: 0, lastPublishedAt: null },
-      media: { total: 3, imagesWithoutAlt: 2 },
+      pages: {
+        total: 2,
+        drafts: 1,
+        published: 1,
+        unpublishedChanges: 0,
+        lastPublishedAt: null,
+        addedThisWeek: 0,
+      },
+      media: { total: 3, imagesWithoutAlt: 2, addedThisWeek: 0 },
     });
 
     // The media library exists from this phase; the pages list is Phase 7, and

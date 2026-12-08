@@ -125,6 +125,7 @@ export default async function AdminHomePage() {
                 <StatCard
                   label="Pages published"
                   value={summary.pages.published}
+                  tone="brand"
                   hint={pagesHint(summary.pages)}
                 />
               </li>
@@ -135,11 +136,12 @@ export default async function AdminHomePage() {
                 <StatCard
                   label="Posts published"
                   value={summary.posts.published}
-                  hint={
+                  hint={withThisWeek(
                     summary.posts.total === summary.posts.published
                       ? "Every post is live."
-                      : `${summary.posts.total} in all.`
-                  }
+                      : `${summary.posts.total} in all.`,
+                    summary.posts.addedThisWeek,
+                  )}
                 />
               </li>
             ) : null}
@@ -149,7 +151,10 @@ export default async function AdminHomePage() {
                 <StatCard
                   label="Media files"
                   value={summary.media.total}
-                  hint={summary.media.total === 0 ? "Nothing uploaded yet." : "Images, SVGs, PDFs."}
+                  hint={withThisWeek(
+                    summary.media.total === 0 ? "Nothing uploaded yet." : "Images, SVGs, PDFs.",
+                    summary.media.addedThisWeek,
+                  )}
                 />
               </li>
             ) : null}
@@ -177,11 +182,12 @@ export default async function AdminHomePage() {
                 <StatCard
                   label="Active accounts"
                   value={summary.users.active}
-                  hint={
+                  hint={withThisWeek(
                     summary.users.suspended === 0
                       ? "None suspended."
-                      : `${summary.users.suspended} suspended.`
-                  }
+                      : `${summary.users.suspended} suspended.`,
+                    summary.users.addedThisWeek,
+                  )}
                 />
               </li>
             ) : null}
@@ -247,7 +253,17 @@ function pagesHint(pages: PageFigures): string {
   const last = pages.lastPublishedAt
     ? `last published ${relativeFrom(pages.lastPublishedAt)}`
     : "none published yet";
-  return `${total} · ${last}.`;
+  return withThisWeek(`${total} · ${last}.`, pages.addedThisWeek);
+}
+
+/** Appends a real "+N this week" clause when there is one to report — the
+    depth docs/06 section 4 says belongs in `hint`'s sentence, not in a
+    sparkline the same section already bans. Silent at zero: "+0 this week"
+    reads as a problem, not as a fact worth a sentence. */
+function withThisWeek(hint: string, addedThisWeek: number): string {
+  if (addedThisWeek <= 0) return hint;
+  const clause = addedThisWeek === 1 ? "1 new this week" : `${addedThisWeek} new this week`;
+  return `${hint} ${clause}.`;
 }
 
 /**

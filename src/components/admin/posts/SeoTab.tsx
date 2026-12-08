@@ -7,6 +7,7 @@ import { getMediaByIdAction } from "@/actions/page-publish";
 import { updatePostSeoFormAction, type FormState } from "@/actions/posts";
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { previewOf } from "@/components/admin/media/MediaGrid";
 import { OnPageChecks } from "@/components/admin/seo/OnPageChecks";
 import { onPageChecks } from "@/components/admin/seo/seoChecks";
 import { SerpPreview, SocialPreview } from "@/components/admin/seo/SeoPreview";
@@ -68,12 +69,13 @@ export function SeoTab({
   }, [state, router]);
 
   // Same lookup `pages/SeoTab.tsx` does, for the same reason — the preview
-  // needs the file's own URL, not just the id the form submits.
+  // needs the file's own URL, not just the id the form submits. `previewOf`,
+  // not `.src`: see that file's own comment on the bare loader path.
   useEffect(() => {
     if (!ogImageId) return;
     let active = true;
     void getMediaByIdAction({ id: ogImageId }).then((result) => {
-      if (active && result.ok && result.data) setOgImageSrc(result.data.src);
+      if (active && result.ok && result.data) setOgImageSrc(previewOf(result.data));
     });
     return () => {
       active = false;

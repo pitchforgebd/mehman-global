@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { HeaderFooterSettingsForm } from "@/components/admin/settings/HeaderFooterSettingsForm";
 import { PageHeader } from "@/components/admin/Shell";
 import { requireScreen } from "@/server/auth/guards";
+import { can } from "@/server/rbac/roles";
 import { readHeaderFooterSettings } from "@/server/settings/header-footer";
 
 export const instant = false;
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Header & footer" };
  * CTA band copy plus its optional company-profile document.
  */
 export default async function HeaderFooterSettingsPage() {
-  await requireScreen("settings:view");
+  const user = await requireScreen("settings:view");
 
   const settings = await readHeaderFooterSettings();
 
@@ -37,6 +38,7 @@ export default async function HeaderFooterSettingsPage() {
           ctaDescription: settings.footer.ctaDescription,
           companyProfileMediaId: settings.footer.companyProfileMediaId ?? null,
         }}
+        canUpload={can(user, "media:upload")}
       />
     </>
   );

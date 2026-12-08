@@ -81,8 +81,10 @@ export function StatCard({
   label: string;
   value: number | string;
   hint?: string;
-  /** `attention` for a count that means somebody has to do something. */
-  tone?: "neutral" | "attention";
+  /** `attention` for a count that means somebody has to do something;
+      `brand` for the one lead figure worth the admin's single accent colour
+      (unslop: one accent, used rarely — not every card). */
+  tone?: "neutral" | "attention" | "brand";
 }) {
   return (
     <div className="flex flex-col gap-1 rounded-md border border-rule bg-paper p-4">
@@ -90,7 +92,11 @@ export function StatCard({
       <span
         className={cx(
           "text-h2 tabular-nums",
-          tone === "attention" && value !== 0 ? "text-warning" : "text-ink",
+          tone === "attention" && value !== 0
+            ? "text-warning"
+            : tone === "brand"
+              ? "text-brand-deep"
+              : "text-ink",
         )}
       >
         {value}

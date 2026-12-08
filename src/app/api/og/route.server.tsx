@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import imageLoader from "@/lib/image-loader";
 
 /**
  * The branded OG-image fallback — docs/08 section A3, docs/14 Phase 9b-2
@@ -56,11 +57,28 @@ export async function GET(request: Request): Promise<Response> {
   const primary = settings.branding.primaryColor || "#07442a";
   const accent = settings.branding.accentColor || "#1a7093";
 
+  // A data URI, not a URL: `ImageResponse`'s own Satori internals fetch an
+  // `<img src>` themselves, and refuse to resolve one that reaches a loopback
+  // address — a real SSRF guard, but one that also fires on this app's own
+  // `localhost` origin in dev, turning into an unhandled "failed to pipe
+  // response" that drops the whole request rather than a missing logo.
+  // Fetching the bytes here (same plain `fetch()` `icon.tsx` already uses,
+  // which has no such restriction) and embedding them avoids Satori's own
+  // network call entirely, in every environment, not just this one.
   let logoSrc: string | null = null;
   if (settings.branding.logoMediaId) {
     const linkIndex = await content.getLinkIndex(opts);
-    const href = linkIndex.files[settings.branding.logoMediaId];
-    if (href) logoSrc = new URL(href, env.APP_URL).toString();
+    const base = linkIndex.files[settings.branding.logoMediaId];
+    // `base` has no width suffix — see `icon.tsx`'s own comment.
+    const href = base ? imageLoader({ src: base, width: 48 }) : undefined;
+    if (href) {
+      const response = await fetch(new URL(href, env.APP_URL));
+      if (response.ok) {
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const mime = response.headers.get("content-type") ?? "image/webp";
+        logoSrc = `data:${mime};base64,${bytes.toString("base64")}`;
+      }
+    }
   }
 
   return new ImageResponse(

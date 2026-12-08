@@ -58,6 +58,38 @@ export async function newPage(input: unknown): Promise<Result<CreatedPage>> {
   return await createPageAction(input);
 }
 
+const createServiceSchema = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+});
+
+/**
+ * `/admin/services`' own "Add service" button — docs/06 section 1.
+ *
+ * A service is a page with `template: "SERVICE"` and `isServicePage: true`
+ * (`prisma/schema.prisma`), and until now the only way to set both was an
+ * unobvious two-step trip: create a page, pick "Service" from the generic
+ * template picker, then separately open that page's own Settings tab and
+ * tick "List this page in the services manager." This sets both at once, so
+ * the one button on the Services screen does what it looks like it does.
+ */
+const createServiceAction = createAction<typeof createServiceSchema, CreatedPage>({
+  access: "pages:create",
+  schema: createServiceSchema,
+  audit: ({ data, input }) => ({
+    action: "page.create",
+    entityType: "page",
+    entityId: data.id,
+    summary: `${input.title} (/${data.slug}), service`,
+  }),
+  handler: async ({ input }) =>
+    await createPage({ title: input.title, template: "SERVICE", isServicePage: true }),
+});
+
+/** A fresh, unpublished service page — `isServicePage` set on creation. */
+export async function newService(input: unknown): Promise<Result<CreatedPage>> {
+  return await createServiceAction(input);
+}
+
 const idSchema = z.strictObject({ id: z.string().trim().min(1).max(30) });
 
 const duplicatePageAction = createAction<typeof idSchema, CreatedPage>({
@@ -182,6 +214,17 @@ export async function newPageFormAction(_previous: FormState, form: FormData): P
     template: text(form, "template") || "STANDARD",
     ...(parentId ? { parentId } : {}),
   });
+
+  if (!result.ok) return stateFrom(result);
+  redirect(`/admin/pages/${result.data.id}`);
+}
+
+/** The "Add service" dialog on `/admin/services` — same redirect-into-the-editor shape. */
+export async function newServiceFormAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const result = await newService({ title: text(form, "title") });
 
   if (!result.ok) return stateFrom(result);
   redirect(`/admin/pages/${result.data.id}`);

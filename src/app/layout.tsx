@@ -37,7 +37,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+      {/* Grammarly (and similar extensions) inject `data-gr-*` attributes into
+          `<body>` before React hydrates, which is a real, extension-caused
+          mismatch rather than anything this app rendered differently —
+          `suppressHydrationWarning` here only silences that one element's own
+          attribute diff, not hydration errors anywhere else in the tree. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

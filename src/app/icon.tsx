@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { content, readOptions } from "@/content";
+import imageLoader from "@/lib/image-loader";
 
 /**
  * The favicon — Phase 9a. Replaces the static `icon.svg` this route
@@ -28,7 +29,13 @@ export default async function Icon() {
 
   if (settings.branding.faviconMediaId) {
     const linkIndex = await content.getLinkIndex(opts);
-    const href = linkIndex.files[settings.branding.faviconMediaId];
+    const base = linkIndex.files[settings.branding.faviconMediaId];
+    // `base` is the media's bare path with no width suffix — correct for a
+    // page's own `<NextImage>`, which runs it through this same loader
+    // itself, but not directly fetchable: `/api/media/[...path]` 404s
+    // anything without a real extension. The custom loader is the one place
+    // that already knows how to turn a bare path into an actual stored file.
+    const href = base ? imageLoader({ src: base, width: size.width }) : undefined;
     if (href) {
       const response = await fetch(new URL(href, process.env.APP_URL ?? "http://localhost"));
       if (response.ok) {

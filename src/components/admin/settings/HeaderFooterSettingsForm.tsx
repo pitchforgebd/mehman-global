@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import {
   saveHeaderFooterSettingsFormAction,
@@ -12,6 +12,7 @@ import { MediaPicker } from "@/components/admin/MediaPicker";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import { useToast } from "@/components/ui/Toast";
 import type { LinkValue } from "@/sections/link";
 
 export type HeaderFooterSettingsValues = {
@@ -29,11 +30,26 @@ export type HeaderFooterSettingsValues = {
  * its own, so each CTA is carried as one JSON-stringified hidden input,
  * parsed back by `src/actions/settings-header-footer.ts`.
  */
-export function HeaderFooterSettingsForm({ values }: { values: HeaderFooterSettingsValues }) {
+export function HeaderFooterSettingsForm({
+  values,
+  canUpload,
+}: {
+  values: HeaderFooterSettingsValues;
+  /** `can(user, "media:upload")`, checked by the server page. */
+  canUpload: boolean;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     saveHeaderFooterSettingsFormAction,
     null,
   );
+  const toast = useToast();
+  const seenState = useRef<FormState>(null);
+  useEffect(() => {
+    if (!state || state === seenState.current) return;
+    seenState.current = state;
+    if (state.notice) toast(state.notice);
+    else if (state.error) toast(state.error, "error");
+  }, [state, toast]);
 
   const [primary, setPrimary] = useState<LinkValue>(values.primary);
   const [secondary, setSecondary] = useState<LinkValue>(values.secondary);
@@ -99,6 +115,9 @@ export function HeaderFooterSettingsForm({ values }: { values: HeaderFooterSetti
             help="Optional — a PDF linked from the footer, once supplied."
             value={companyProfileMediaId}
             onChange={setCompanyProfileMediaId}
+            canUpload={canUpload}
+            uploadKind="pdf"
+            folder="documents"
           />
         </div>
       ),

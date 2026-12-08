@@ -47,6 +47,14 @@ export function PageRowActions({
     if (!duplicateState || duplicateState === seenDuplicate.current) return;
     seenDuplicate.current = duplicateState;
     if (duplicateState.error) toast(duplicateState.error, "error");
+    // Closed here, once the result is known, not from the submit button's own
+    // `onClick` — collapsing an ancestor `<details>` synchronously in the same
+    // click that submits the `<form>` it contains is a real way for a browser
+    // to drop the pending submission before its default action fires, which is
+    // exactly what made this button do nothing. A success never reaches this
+    // effect at all: `duplicatePageFormAction` redirects on success, which
+    // unmounts this component before `useActionState` has anything to set.
+    if (details.current) details.current.open = false;
   }, [duplicateState, toast]);
 
   const seenDelete = useRef<FormState>(null);
@@ -76,9 +84,6 @@ export function PageRowActions({
             <button
               type="submit"
               disabled={duplicatePending}
-              onClick={() => {
-                if (details.current) details.current.open = false;
-              }}
               className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-start text-sm text-ink-2 transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-ink"
             >
               <Icon name="copy" size="sm" decorative className="text-ink-3" />

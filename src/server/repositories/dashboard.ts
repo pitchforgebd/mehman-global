@@ -50,24 +50,36 @@ export type PageFigures = {
   /** Published pages edited since, so the live page is behind the editor. */
   readonly unpublishedChanges: number;
   readonly lastPublishedAt: Date | null;
+  /** Rows whose `createdAt` falls in the last 7 days — real recency, not a
+      sparkline (docs/06 section 4 bans the decoration, not the number). */
+  readonly addedThisWeek: number;
 };
 
 export type PostFigures = {
   readonly total: number;
   readonly drafts: number;
   readonly published: number;
+  readonly addedThisWeek: number;
 };
 
 export type MediaFigures = {
   readonly total: number;
   /** Images with no alt text, which is an accessibility and SEO failure both. */
   readonly imagesWithoutAlt: number;
+  readonly addedThisWeek: number;
 };
 
 export type UserFigures = {
   readonly active: number;
   readonly suspended: number;
+  readonly addedThisWeek: number;
 };
+
+/** Shared by every `addedThisWeek` query below, so "this week" means the same
+    7-day window on every card rather than four slightly different ones. */
+function sevenDaysAgo(): Date {
+  return new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+}
 
 export type DashboardSummary = {
   readonly pages: PageFigures | null;
@@ -122,7 +134,7 @@ export async function dashboardSummary(scope: DashboardScope): Promise<Dashboard
  * `drafts + published`. An archived page still occupies the list.
  */
 async function pageFigures(): Promise<PageFigures> {
-  const [byStatus, unpublishedChanges] = await Promise.all([
+  const [byStatus, unpublishedChanges, addedThisWeek] = await Promise.all([
     db.page.groupBy({
       by: ["status"],
       _count: { _all: true },
@@ -131,6 +143,7 @@ async function pageFigures(): Promise<PageFigures> {
     // Only published pages: a draft has changes that are not live by
     // definition, and counting those here would double the drafts figure.
     db.page.count({ where: { status: "PUBLISHED", hasUnpublishedChanges: true } }),
+    db.page.count({ where: { createdAt: { gte: sevenDaysAgo() } } }),
   ]);
 
   const published = byStatus.find((row) => row.status === "PUBLISHED");
@@ -141,17 +154,22 @@ async function pageFigures(): Promise<PageFigures> {
     published: published?._count._all ?? 0,
     unpublishedChanges,
     lastPublishedAt: published?._max.publishedAt ?? null,
+    addedThisWeek,
   };
 }
 
 /** Scheduled posts are counted in the total and are neither draft nor live. */
 async function postFigures(): Promise<PostFigures> {
-  const byStatus = await db.post.groupBy({ by: ["status"], _count: { _all: true } });
+  const [byStatus, addedThisWeek] = await Promise.all([
+    db.post.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.post.count({ where: { createdAt: { gte: sevenDaysAgo() } } }),
+  ]);
 
   return {
     total: byStatus.reduce((sum, row) => sum + row._count._all, 0),
     drafts: byStatus.find((row) => row.status === "DRAFT")?._count._all ?? 0,
     published: byStatus.find((row) => row.status === "PUBLISHED")?._count._all ?? 0,
+    addedThisWeek,
   };
 }
 
@@ -164,21 +182,26 @@ async function postFigures(): Promise<PostFigures> {
  * field leaves `""` behind, and a reader cannot tell the two apart.
  */
 async function mediaFigures(): Promise<MediaFigures> {
-  const [total, imagesWithoutAlt] = await Promise.all([
+  const [total, imagesWithoutAlt, addedThisWeek] = await Promise.all([
     db.media.count(),
     db.media.count({ where: { kind: "IMAGE", OR: [{ alt: null }, { alt: "" }] } }),
+    db.media.count({ where: { createdAt: { gte: sevenDaysAgo() } } }),
   ]);
 
-  return { total, imagesWithoutAlt };
+  return { total, imagesWithoutAlt, addedThisWeek };
 }
 
 /** Invited accounts are neither: they are counted on the users screen itself. */
 async function userFigures(): Promise<UserFigures> {
-  const byStatus = await db.user.groupBy({ by: ["status"], _count: { _all: true } });
+  const [byStatus, addedThisWeek] = await Promise.all([
+    db.user.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.user.count({ where: { createdAt: { gte: sevenDaysAgo() } } }),
+  ]);
 
   return {
     active: byStatus.find((row) => row.status === "ACTIVE")?._count._all ?? 0,
     suspended: byStatus.find((row) => row.status === "SUSPENDED")?._count._all ?? 0,
+    addedThisWeek,
   };
 }
 

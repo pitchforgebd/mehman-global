@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { getMediaByIdAction } from "@/actions/page-publish";
 import { searchMediaForLink } from "@/actions/link-search";
+import { uploadDocumentMedia, uploadImageMedia } from "@/actions/media";
 import { Field, Input } from "@/components/ui/Field";
 import { Icon } from "@/icons/Icon";
+import { buildImageVariants } from "@/lib/image-pipeline";
 import { cx } from "@/lib/cx";
 import type { MediaRow } from "@/server/repositories/media";
+
+/** Fallback only for a caller that does not pass `maxSourceBytes` — mirrors
+    `SOURCE_MAX_BYTES` in `@/server/services/media`, not imported directly
+    because that module is server-only and this component ships to the
+    browser (same split `MediaUploader.tsx` makes). */
+const DEFAULT_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 
 /**
  * Search the media library and pick one file — Phase 7b.
@@ -26,6 +34,10 @@ export function MediaPicker({
   value,
   onChange,
   canEdit = true,
+  canUpload = false,
+  uploadKind = "image",
+  maxSourceBytes = DEFAULT_MAX_SOURCE_BYTES,
+  folder,
 }: {
   id: string;
   label: string;
@@ -33,11 +45,29 @@ export function MediaPicker({
   value: string | null;
   onChange: (id: string | null) => void;
   canEdit?: boolean;
+  /** Shows an inline dropzone so a new file can be stored without leaving
+      this form — docs/06 section 3 asks that an editor never has to detour
+      through the media library just to set one field. Off by default: a
+      caller opts in only once it has checked `media:upload` itself, the same
+      way `media/page.server.tsx` gates `MediaUploader`. */
+  canUpload?: boolean;
+  /** What this field accepts. Images go through the resize pipeline; a PDF is
+      stored as it arrives. */
+  uploadKind?: "image" | "pdf";
+  /** docs/11 section 7's cap. Passed in because the limit lives in a server
+      module; see `DEFAULT_MAX_SOURCE_BYTES` above. */
+  maxSourceBytes?: number;
+  folder?: string;
 }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<MediaRow[]>([]);
   const [chosen, setChosen] = useState<MediaRow | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const uploadInputId = useId();
+  const uploadInputRef = useRef<HTMLInputElement>(null);
 
   // The field starts with only an id; this looks up its name once so the
   // input shows something better than "Chosen (id: …)" from the first paint.
@@ -63,6 +93,77 @@ export function MediaPicker({
     }, 250);
     return () => clearTimeout(handle);
   }, [q]);
+
+  // One file, not a queue: this field holds a single id, so uploading a
+  // second file before the first finishes would only race itself. The
+  // uploaded row's name is picked up by the `value` effect above once
+  // `onChange` sets it — no need to duplicate `MediaRow` from here.
+  async function handleUpload(file: File): Promise<void> {
+    setUploadError(null);
+
+    if (uploadKind === "pdf") {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+        setUploadError("Only PDF files can be stored here.");
+        return;
+      }
+      setUploading(true);
+      const result = await uploadDocumentMedia({
+        originalName: file.name,
+        body: file,
+        ...(folder ? { folder } : {}),
+      });
+      setUploading(false);
+      if (!result.ok) {
+        setUploadError(result.error);
+        return;
+      }
+      onChange(result.data.id);
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Only JPEG, PNG and WebP images can be stored here.");
+      return;
+    }
+    if (file.size > maxSourceBytes) {
+      setUploadError(
+        `That file is too large. The limit before resizing is ${Math.round(maxSourceBytes / (1024 * 1024))} MB.`,
+      );
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const built = await buildImageVariants(file);
+      const result = await uploadImageMedia({
+        originalName: file.name,
+        sourceBytes: file.size,
+        width: built.width,
+        height: built.height,
+        blurDataUrl: built.blurDataUrl,
+        variants: built.variants.map((variant) => ({
+          width: variant.width,
+          height: variant.height,
+          body: new Blob([variant.bytes as BlobPart], { type: built.format }),
+        })),
+        ...(folder ? { folder } : {}),
+      });
+      if (!result.ok) {
+        setUploadError(result.error);
+        return;
+      }
+      onChange(result.data.id);
+    } catch {
+      setUploadError("This browser could not process that image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleFiles(files: readonly File[]): void {
+    const file = files[0];
+    if (file) void handleUpload(file);
+  }
 
   return (
     <div className="relative flex flex-col gap-2">
@@ -128,6 +229,48 @@ export function MediaPicker({
           ))}
         </ul>
       ) : null}
+
+      {canEdit && canUpload ? (
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            handleFiles([...event.dataTransfer.files]);
+          }}
+          className={cx(
+            "flex items-center gap-3 rounded-sm border border-dashed px-3 py-2",
+            "transition-colors duration-(--dur-fast)",
+            dragging ? "border-brand bg-brand/5" : "border-rule",
+          )}
+        >
+          <Icon name="upload" size="sm" decorative className="shrink-0 text-ink-3" />
+          <label htmlFor={uploadInputId} className="text-xs text-ink-2">
+            {uploading
+              ? "Uploading…"
+              : uploadKind === "pdf"
+                ? "Or drop a PDF here, or choose one, to store it and use it here."
+                : "Or drop an image here, or choose one — it is resized in this browser before it is sent."}
+          </label>
+          <input
+            ref={uploadInputRef}
+            id={uploadInputId}
+            type="file"
+            accept={uploadKind === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/webp"}
+            disabled={uploading}
+            onChange={(event) => {
+              handleFiles([...(event.target.files ?? [])]);
+              if (uploadInputRef.current) uploadInputRef.current.value = "";
+            }}
+            className="ml-auto max-w-40 cursor-pointer text-xs text-ink-2 file:mr-2 file:rounded-xs file:border-0 file:bg-paper-2 file:px-2 file:py-1 file:text-xs file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        </div>
+      ) : null}
+      {uploadError ? <p className="text-xs text-danger">{uploadError}</p> : null}
     </div>
   );
 }

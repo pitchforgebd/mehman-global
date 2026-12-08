@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { BrandingSettingsForm } from "@/components/admin/settings/BrandingSettingsForm";
 import { PageHeader } from "@/components/admin/Shell";
 import { requireScreen } from "@/server/auth/guards";
+import { can } from "@/server/rbac/roles";
 import { readBrandingSettings } from "@/server/settings/branding";
+import { SOURCE_MAX_BYTES } from "@/server/services/media";
 
 export const instant = false;
 
@@ -17,7 +19,7 @@ export const metadata: Metadata = { title: "Branding" };
  * (`src/actions/settings-branding.ts`).
  */
 export default async function BrandingSettingsPage() {
-  await requireScreen("settings:view");
+  const user = await requireScreen("settings:view");
 
   const settings = await readBrandingSettings();
 
@@ -37,6 +39,8 @@ export default async function BrandingSettingsPage() {
           primaryColor: settings.primaryColor ?? "",
           accentColor: settings.accentColor ?? "",
         }}
+        canUpload={can(user, "media:upload")}
+        maxSourceBytes={SOURCE_MAX_BYTES}
       />
     </>
   );

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { getMediaByIdAction, updateSeoFormAction, type FormState } from "@/actions/page-publish";
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { previewOf } from "@/components/admin/media/MediaGrid";
 import { OnPageChecks } from "@/components/admin/seo/OnPageChecks";
 import { onPageChecks } from "@/components/admin/seo/seoChecks";
 import { SerpPreview, SocialPreview } from "@/components/admin/seo/SeoPreview";
@@ -76,11 +77,13 @@ export function SeoTab({
   // The chosen OG image's own URL, for the social preview — `MediaPicker`
   // already looks this id up for its own filename display; this is the same
   // lookup, kept separate because the preview needs the `src`, not the name.
+  // `previewOf`, not `.src`: see `BrandingSettingsForm`'s own comment on why
+  // the bare `next/image`-loader path is not a URL a plain `<img>` can fetch.
   useEffect(() => {
     if (!ogImageId) return;
     let active = true;
     void getMediaByIdAction({ id: ogImageId }).then((result) => {
-      if (active && result.ok && result.data) setOgImageSrc(result.data.src);
+      if (active && result.ok && result.data) setOgImageSrc(previewOf(result.data));
     });
     return () => {
       active = false;

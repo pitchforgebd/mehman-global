@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
 import { removeMedia, saveMediaMeta } from "@/actions/media";
 
@@ -59,8 +60,8 @@ export function MediaDetailPanel({
   closeHref: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [pending, startTransition] = useTransition();
-  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   // Set when a delete was refused because a post still uses the file. The
   // second button then offers the forced delete docs/06 section 3 allows.
@@ -78,10 +79,10 @@ export function MediaDetailPanel({
       });
 
       if (!result.ok) {
-        setNotice({ tone: "error", text: result.error });
+        toast(result.error, "error");
         return;
       }
-      setNotice({ tone: "ok", text: "Saved." });
+      toast("Saved.");
       router.refresh();
     });
   }
@@ -92,10 +93,11 @@ export function MediaDetailPanel({
       if (!result.ok) {
         setBlocked(true);
         setConfirming(false);
-        setNotice({ tone: "error", text: result.error });
+        toast(result.error, "error");
         return;
       }
       setConfirming(false);
+      toast(`${media.originalName} deleted.`);
       router.push(closeHref, { scroll: false });
       router.refresh();
     });
@@ -139,15 +141,6 @@ export function MediaDetailPanel({
           {media.uploadedByName ? ` by ${media.uploadedByName}` : ""}
         </Detail>
       </dl>
-
-      {notice ? (
-        <p
-          role="alert"
-          className={notice.tone === "ok" ? "text-sm text-success" : "text-sm text-danger"}
-        >
-          {notice.text}
-        </p>
-      ) : null}
 
       {canEdit ? (
         /* The field ids are prefixed because the filter form above is on the
@@ -197,7 +190,7 @@ export function MediaDetailPanel({
             <Button type="submit" size="sm" disabled={pending} icon="check">
               {pending ? "Saving…" : "Save details"}
             </Button>
-            <CopyUrlButton src={media.src} kind={media.kind} onDone={setNotice} />
+            <CopyUrlButton src={media.src} kind={media.kind} toast={toast} />
           </div>
         </form>
       ) : null}
@@ -325,11 +318,11 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 function CopyUrlButton({
   src,
   kind,
-  onDone,
+  toast,
 }: {
   src: string;
   kind: MediaDetail["kind"];
-  onDone: (notice: { tone: "ok" | "error"; text: string }) => void;
+  toast: (message: string, tone?: "success" | "error") => void;
 }) {
   return (
     <Button
@@ -341,14 +334,12 @@ function CopyUrlButton({
         const url = new URL(src, window.location.origin).toString();
         navigator.clipboard.writeText(url).then(
           () =>
-            onDone({
-              tone: "ok",
-              text:
-                kind === "IMAGE"
-                  ? "Base URL copied. The width and .webp are added when it is rendered."
-                  : "URL copied.",
-            }),
-          () => onDone({ tone: "error", text: "This browser would not let us copy it." }),
+            toast(
+              kind === "IMAGE"
+                ? "Base URL copied. The width and .webp are added when it is rendered."
+                : "URL copied.",
+            ),
+          () => toast("This browser would not let us copy it.", "error"),
         );
       }}
     >
