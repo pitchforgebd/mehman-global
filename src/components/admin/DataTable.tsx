@@ -80,7 +80,7 @@ export function DataTable<Row>({
                 scope="col"
                 style={column.width ? { width: column.width } : undefined}
                 className={cx(
-                  "h-10 px-3 text-label font-medium whitespace-nowrap text-ink-3",
+                  "h-10 px-3 text-label font-medium whitespace-nowrap text-ink-2",
                   column.align === "end" ? "text-end" : "text-start",
                   column.secondary && "hidden md:table-cell",
                 )}
@@ -109,7 +109,7 @@ export function DataTable<Row>({
                 <td
                   key={column.id}
                   className={cx(
-                    "h-10 px-3 text-ink-2",
+                    "h-10 px-3 text-ink",
                     column.align === "end" ? "text-end tabular-nums" : "text-start",
                     column.secondary && "hidden md:table-cell",
                   )}
