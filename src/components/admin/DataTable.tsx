@@ -68,7 +68,7 @@ export function DataTable<Row>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-rule bg-paper">
+    <div className="overflow-x-auto rounded-md border border-rule bg-paper shadow-(--shadow-card)">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
 

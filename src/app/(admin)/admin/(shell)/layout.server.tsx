@@ -61,7 +61,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-rule bg-paper px-4 sm:px-6">
+            <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-rule bg-paper px-4 shadow-(--shadow-card) sm:px-6">
               {/* On a phone the sidebar is gone, so the logo has to be here to
                   get back to the dashboard. */}
               <div className="md:hidden">

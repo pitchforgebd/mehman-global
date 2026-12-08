@@ -87,7 +87,7 @@ export function StatCard({
   tone?: "neutral" | "attention" | "brand";
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-rule bg-paper p-4">
+    <div className="flex flex-col gap-1 rounded-md border border-rule bg-paper p-4 shadow-(--shadow-card)">
       <span className="text-label text-ink-3">{label}</span>
       <span
         className={cx(
