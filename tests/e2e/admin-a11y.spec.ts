@@ -44,7 +44,9 @@ async function expectNoViolations(page: Page) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   const summary = results.violations.map(
-    (v) => `${v.id} (${v.impact}): ${v.help} [${v.nodes.length} node(s)]`,
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help} [${v.nodes.length} node(s)] ` +
+      v.nodes.map((n) => `${n.target.join(" ")} — ${n.any[0]?.message ?? ""}`).join(" | "),
   );
   expect(summary, summary.join("\n")).toEqual([]);
 }

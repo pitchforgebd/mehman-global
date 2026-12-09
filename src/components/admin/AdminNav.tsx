@@ -17,8 +17,10 @@ import { isCurrent, type NavGroup } from "@/components/admin/nav";
  *
  * Dense by design. 36px rows against the 48px of a form field: a sidebar is
  * read at a glance and scrolled past, and docs/09 section 10 asks for a
- * precise tool rather than a template dashboard. Brand colour appears once, on
- * the current item, and nowhere else in the chrome.
+ * precise tool rather than a template dashboard. The sidebar is the deep-green
+ * band (`data-theme="inverse"` on its `<aside>`); the current item is white on a
+ * lifted green with a light-green marker, because the light green alone measures
+ * 3.84:1 on that lifted fill and text needs 4.5:1.
  */
 export function AdminNav({ groups }: { groups: readonly NavGroup[] }) {
   const pathname = usePathname();
@@ -29,7 +31,7 @@ export function AdminNav({ groups }: { groups: readonly NavGroup[] }) {
         <div key={group.label} className="flex flex-col gap-2">
           {/* Closer to its own items than to the group above — the spacing is
               what makes a list read as sections rather than as one column. */}
-          <p className="px-3 text-label text-ink-3">{group.label}</p>
+          <p className="px-3 text-label text-paper/70">{group.label}</p>
 
           <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => {
@@ -44,15 +46,15 @@ export function AdminNav({ groups }: { groups: readonly NavGroup[] }) {
                     className={cx(
                       "flex h-9 items-center gap-3 rounded-sm px-3 text-sm transition-colors duration-(--dur-fast)",
                       current
-                        ? "bg-brand/10 font-medium text-brand-deep"
-                        : "text-ink-2 hover:bg-paper-2 hover:text-ink",
+                        ? "bg-paper/10 font-medium text-paper shadow-[inset_3px_0_0_var(--color-brand-on-band)]"
+                        : "text-paper/80 hover:bg-paper/10 hover:text-paper",
                     )}
                   >
                     <Icon
                       name={item.icon}
                       size="sm"
                       decorative
-                      className={current ? "text-brand-deep" : "text-ink-3"}
+                      className={current ? "text-brand-on-band" : "text-paper/70"}
                     />
                     {item.label}
                   </NextLink>

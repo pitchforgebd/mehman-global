@@ -174,7 +174,14 @@ export function DiscourageIndexingBanner() {
   );
 }
 
-/** A status word, in the one colour that means it. */
+/**
+ * A status word, in the one colour that means it.
+ *
+ * Each tint is mixed into solid paper rather than laid over it as an alpha, so
+ * the pill measures the same whether it sits in a white table or straight on
+ * the admin's deeper page backdrop. As `bg-success/10` it dropped to 4.23:1 on
+ * the backdrop, under the 4.5:1 text floor.
+ */
 export function StatusPill({
   children,
   tone,
@@ -186,10 +193,13 @@ export function StatusPill({
     <span
       className={cx(
         "inline-flex items-center rounded-xs px-2 py-0.5 text-label whitespace-nowrap",
-        tone === "success" && "bg-success/10 text-success",
-        tone === "warning" && "bg-warning/10 text-warning",
-        tone === "danger" && "bg-danger/10 text-danger",
-        tone === "neutral" && "bg-paper-2 text-ink-2",
+        tone === "success" &&
+          "bg-[color-mix(in_srgb,var(--color-success)_10%,var(--color-paper))] text-success",
+        tone === "warning" &&
+          "bg-[color-mix(in_srgb,var(--color-warning)_10%,var(--color-paper))] text-warning",
+        tone === "danger" &&
+          "bg-[color-mix(in_srgb,var(--color-danger)_10%,var(--color-paper))] text-danger",
+        tone === "neutral" && "border border-rule bg-paper text-ink-2",
       )}
     >
       {children}

@@ -61,7 +61,10 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
           {/* The sidebar is hidden below `md` rather than collapsed into a
               drawer: docs/06 section 4 asks for tablet and up, and a drawer
               nobody has designed yet is worse than the top bar's own links. */}
-          <aside className="hidden w-60 shrink-0 flex-col gap-8 border-e border-rule bg-paper px-3 py-5 md:flex">
+          <aside
+            data-theme="inverse"
+            className="hidden w-60 shrink-0 flex-col gap-8 border-e border-paper/15 bg-brand-band px-3 py-5 text-paper md:flex"
+          >
             <div className="px-3">
               <Logo showWordmark />
             </div>
