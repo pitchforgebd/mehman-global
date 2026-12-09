@@ -14,28 +14,27 @@ import type { z } from "zod";
 
 import {
   searchCategoriesForLink,
-  searchMediaForLink,
   searchPagesForLink,
   searchPostsForLink,
   searchServicesForLink,
   type ServiceOption,
 } from "@/actions/link-search";
-import { uploadDocumentMedia, uploadImageMedia } from "@/actions/media";
 import { LinkValuePicker } from "@/components/admin/LinkValuePicker";
 import { SortableList } from "@/components/admin/SortableList";
+import { acceptFor, nameFromFile, uploadMediaFile } from "@/components/admin/media/uploadMediaFile";
 import { RichTextField } from "@/components/admin/pages/RichTextField";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Icon } from "@/icons/Icon";
 import { iconNames } from "@/icons/registry";
-import { buildImageVariants } from "@/lib/image-pipeline";
 import { cx } from "@/lib/cx";
+import { thumbSrc } from "@/lib/media-url";
 import type { Result } from "@/lib/result";
 import type { LinkValue } from "@/sections/link";
 import { sectionSchema, type Section, type SectionType } from "@/sections/section";
 import { SECTION_SPACINGS } from "@/sections/types";
 import type { CategoryOption } from "@/server/repositories/link-search";
-import type { MediaRow } from "@/server/repositories/media";
+import type { StoredMedia } from "@/server/services/media";
 import type { PageOption } from "@/server/repositories/pages";
 import type { PostOption } from "@/server/repositories/link-search";
 import type { SectionDefinition } from "@/sections/registry";
@@ -79,6 +78,8 @@ type FormEngine = {
       among dozens that needs it. Checked server-side once, in the page's own
       `page.server.tsx`, the same way `BrandingSettingsForm` already does. */
   canUpload: boolean;
+  /** `media:upload_svg` — only the logo wall's uploader offers SVG. */
+  canUploadSvg: boolean;
 };
 const FormEngineContext = createContext<FormEngine | null>(null);
 
@@ -106,10 +107,12 @@ export function SectionEditor({
   definition,
   onChange,
   canUpload,
+  canUploadSvg = false,
 }: {
   section: Section;
   definition: SectionDefinition;
   onChange: (next: Section) => void;
+  canUploadSvg?: boolean;
   /** Gallery, hero, card and document-gallery images all go through the one
       `MediaField` below; this is its only caller-supplied input. */
   canUpload: boolean;
@@ -133,7 +136,7 @@ export function SectionEditor({
     (useWatch({ control, name: "variant" }) as string | undefined) ?? definition.variants[0];
 
   return (
-    <FormEngineContext.Provider value={{ control, getValues, canUpload }}>
+    <FormEngineContext.Provider value={{ control, getValues, canUpload, canUploadSvg }}>
       <div className="flex flex-col gap-6">
         <EnvelopeFields variants={definition.variants} />
         <div className="flex flex-col gap-6">
@@ -680,7 +683,7 @@ function ObjectListField({
   path: string;
   variant: string;
 }) {
-  const { control, getValues } = useFormEngine();
+  const { control, getValues, canUpload, canUploadSvg } = useFormEngine();
   const {
     fields: rows,
     append,
@@ -698,6 +701,20 @@ function ObjectListField({
   function addRow() {
     if (atMax) return;
     append(blankValueFor(descriptor.of));
+  }
+
+  const bulk = descriptor.bulkUpload;
+  const remaining = descriptor.max === undefined ? Infinity : descriptor.max - rows.length;
+
+  /** One stored file becomes one new row: the image goes in the descriptor's
+      image field, its name (or the file's own, tidied) in the label field. */
+  function appendStored(stored: StoredMedia, file: File) {
+    if (!bulk) return;
+    append({
+      ...blankValueFor(descriptor.of),
+      [bulk.imageField]: stored.src,
+      [bulk.labelField]: stored.alt || nameFromFile(file.name),
+    });
   }
 
   function duplicateRow(index: number) {
@@ -736,6 +753,15 @@ function ObjectListField({
         </Button>
       </div>
 
+      {bulk && canUpload ? (
+        <BulkImageUpload
+          folder={bulk.folder}
+          allowSvg={Boolean(bulk.allowSvg) && canUploadSvg}
+          remaining={remaining}
+          onStored={appendStored}
+        />
+      ) : null}
+
       {rows.length === 0 ? (
         <p className="text-sm text-ink-3">Nothing here yet.</p>
       ) : (
@@ -771,6 +797,99 @@ function ObjectListField({
           }}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Drop several images at once into a list of image rows — the gallery and the
+ * client-logo wall. Files go up one after another (each is resized in this
+ * browser first), and every one that is stored becomes a row straight away, so
+ * a failure on the fifth file leaves the first four in place.
+ */
+function BulkImageUpload({
+  folder,
+  allowSvg,
+  remaining,
+  onStored,
+}: {
+  folder: string;
+  allowSvg: boolean;
+  remaining: number;
+  onStored: (stored: StoredMedia, file: File) => void;
+}) {
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const full = remaining <= 0;
+
+  async function run(picked: File[]): Promise<void> {
+    if (picked.length === 0 || progress !== null) return;
+    const files = picked.slice(0, Math.max(remaining, 0));
+    const notes: string[] = [];
+    if (files.length < picked.length) {
+      notes.push(`The list is full, so ${picked.length - files.length} file(s) were not added.`);
+    }
+    for (const [index, file] of files.entries()) {
+      setProgress({ done: index, total: files.length });
+      const result = await uploadMediaFile(file, { kind: "image", folder, allowSvg });
+      if (result.ok) onStored(result.data, file);
+      else notes.push(`${file.name}: ${result.error}`);
+    }
+    setProgress(null);
+    setProblems(notes);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!full) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          if (!full) void run([...event.dataTransfer.files]);
+        }}
+        className={cx(
+          "flex flex-wrap items-center gap-3 rounded-sm border border-dashed px-4 py-4",
+          "transition-colors duration-(--dur-fast)",
+          dragging ? "border-brand bg-brand/5" : "border-ink/25",
+        )}
+      >
+        <Icon name="upload" size="md" decorative className="shrink-0 text-ink-3" />
+        <label htmlFor={inputId} className="min-w-0 flex-1 text-sm text-ink-2">
+          {progress
+            ? `Uploading ${progress.done + 1} of ${progress.total}…`
+            : full
+              ? "This list is full."
+              : "Drop several images here, or choose them. Each one becomes a row."}
+        </label>
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          multiple
+          accept={acceptFor({ kind: "image", allowSvg })}
+          disabled={progress !== null || full}
+          onChange={(event) => {
+            void run([...(event.target.files ?? [])]);
+            if (inputRef.current) inputRef.current.value = "";
+          }}
+          className="max-w-56 cursor-pointer text-sm text-ink-2 file:mr-2 file:rounded-xs file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+        />
+      </div>
+      {problems.length > 0 ? (
+        <ul role="alert" className="flex flex-col gap-1 text-sm text-danger">
+          {problems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -1127,12 +1246,6 @@ function extractYouTubeId(input: string): string {
  * object shape — only top-level fields do, and those already arrive with a
  * full default from the type's own `defaults.ts`.
  */
-/** Mirrors `SOURCE_MAX_BYTES` in `@/server/services/media` — not imported
-    directly, since that module is server-only and this file ships to the
-    browser (`MediaPicker.tsx` duplicates the same literal for the same
-    reason). */
-const MEDIA_FIELD_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
-
 function MediaField({
   kind,
   value,
@@ -1143,24 +1256,11 @@ function MediaField({
   onChange: (next: unknown) => void;
 }) {
   const { canUpload } = useFormEngine();
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<MediaRow[]>([]);
-  const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const uploadInputId = useId();
   const uploadInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      const trimmed = q.trim();
-      void searchMediaForLink(trimmed ? { q: trimmed } : {}).then((result) => {
-        if (result.ok) setResults(result.data);
-      });
-    }, 250);
-    return () => clearTimeout(handle);
-  }, [q]);
 
   const currentSrc =
     typeof value === "string"
@@ -1169,100 +1269,59 @@ function MediaField({
         ? (value["src"] as string | undefined)
         : undefined;
   const currentAlt = isRecord(value) ? (value["alt"] as string | undefined) : undefined;
-  const chosen = currentSrc ? results.find((row) => row.src === currentSrc) : undefined;
-  const altMissing = kind === "image" && !!currentSrc && !currentAlt && !chosen?.alt;
-
-  function pick(media: MediaRow) {
-    if (isRecord(value)) {
-      onChange({ ...value, src: media.src, alt: value["alt"] || media.alt || "" });
-    } else {
-      onChange(media.src);
-    }
-    setOpen(false);
-    setQ("");
-  }
+  // Only an object-shaped value owns its alt text; a plain string leaf (a
+  // gallery row's `src`) has an `alt` field of its own right beside it.
+  const altMissing = kind === "image" && isRecord(value) && !!currentSrc && !currentAlt;
 
   function clear() {
     onChange(isRecord(value) ? { ...value, src: undefined } : "");
   }
 
-  /** Stores a new file and selects it in one step — the same gap `MediaPicker`
-      closed for Branding/SEO fields (D-150/D-151), now closed here too: a
-      gallery, hero, card or document-gallery photo no longer has to be
-      uploaded via Media first and then found again by typing its name. */
-  async function handleUpload(file: File): Promise<void> {
+  /** Image fields set by sending a file (D-154): no library search. */
+  async function handleFile(file: File | undefined): Promise<void> {
+    if (!file) return;
     setUploadError(null);
-
-    if (kind === "file") {
-      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        setUploadError("Only PDF files can be stored here.");
-        return;
-      }
-      setUploading(true);
-      const result = await uploadDocumentMedia({ originalName: file.name, body: file });
-      setUploading(false);
-      if (!result.ok) {
-        setUploadError(result.error);
-        return;
-      }
-      pick({ ...result.data, originalName: file.name } as unknown as MediaRow);
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      setUploadError("Only JPEG, PNG and WebP images can be stored here.");
-      return;
-    }
-    if (file.size > MEDIA_FIELD_MAX_SOURCE_BYTES) {
-      setUploadError(
-        `That file is too large. The limit before resizing is ${Math.round(MEDIA_FIELD_MAX_SOURCE_BYTES / (1024 * 1024))} MB.`,
-      );
-      return;
-    }
-
     setUploading(true);
-    try {
-      const built = await buildImageVariants(file);
-      const result = await uploadImageMedia({
-        originalName: file.name,
-        sourceBytes: file.size,
-        width: built.width,
-        height: built.height,
-        blurDataUrl: built.blurDataUrl,
-        variants: built.variants.map((variant) => ({
-          width: variant.width,
-          height: variant.height,
-          body: new Blob([variant.bytes as BlobPart], { type: built.format }),
-        })),
-      });
-      if (!result.ok) {
-        setUploadError(result.error);
-        return;
-      }
-      pick({ ...result.data, originalName: file.name } as unknown as MediaRow);
-    } catch {
-      setUploadError("This browser could not process that image.");
-    } finally {
-      setUploading(false);
+    const result = await uploadMediaFile(file, { kind: kind === "file" ? "pdf" : "image" });
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
     }
-  }
-
-  function handleFiles(files: readonly File[]): void {
-    const file = files[0];
-    if (file) void handleUpload(file);
+    const stored = result.data;
+    if (isRecord(value)) {
+      onChange({ ...value, src: stored.src, alt: value["alt"] || stored.alt || "" });
+    } else {
+      onChange(stored.src);
+    }
   }
 
   return (
     <div className="flex flex-col gap-2">
       {currentSrc ? (
-        <div className="flex items-center justify-between gap-3 rounded-sm border border-rule bg-paper px-3 py-2 text-sm">
-          <span className="truncate text-ink-2">{currentSrc}</span>
+        <div className="flex items-center gap-3 rounded-sm border border-rule bg-paper p-2">
+          {kind === "image" ? (
+            // eslint-disable-next-line @next/next/no-img-element -- admin preview of a stored variant
+            <img
+              src={thumbSrc(currentSrc)}
+              alt=""
+              className="size-14 shrink-0 rounded-xs bg-paper-2 object-contain"
+            />
+          ) : (
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-xs bg-paper-2 text-ink-3">
+              <Icon name="upload" size="md" decorative />
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate text-sm text-ink">
+            {currentSrc.split("/").pop()}
+          </span>
           <button
             type="button"
             onClick={clear}
-            className="shrink-0 text-ink-3 transition-colors duration-(--dur-fast) hover:text-danger"
+            aria-label="Remove file"
+            className="shrink-0 rounded-xs p-2 text-ink-3 transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-danger"
           >
-            <Icon name="close" size="sm" label="Remove" />
+            <Icon name="trash" size="sm" decorative />
           </button>
         </div>
       ) : null}
@@ -1274,38 +1333,6 @@ function MediaField({
         </p>
       ) : null}
 
-      <div className="relative">
-        <Input
-          value={q}
-          placeholder={kind === "file" ? "Search files by name…" : "Search media by name…"}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => setQ(e.target.value)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-        />
-        {open && results.length > 0 ? (
-          <ul className="absolute top-full z-10 mt-1 w-full rounded-md border border-rule bg-paper p-1 shadow-(--shadow-paper)">
-            {results.map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  onClick={() => pick(row)}
-                  className={cx(
-                    "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-start text-sm text-ink-2",
-                    "transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-ink",
-                    row.src === currentSrc && "bg-paper-2 text-ink",
-                  )}
-                >
-                  <span className="truncate">{row.originalName}</span>
-                  {!row.alt ? (
-                    <span className="shrink-0 text-xs text-ink-3">no alt text</span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-
       {canUpload ? (
         <div
           onDragOver={(event) => {
@@ -1316,37 +1343,43 @@ function MediaField({
           onDrop={(event) => {
             event.preventDefault();
             setDragging(false);
-            handleFiles([...event.dataTransfer.files]);
+            void handleFile(event.dataTransfer.files[0]);
           }}
           className={cx(
-            "flex items-center gap-3 rounded-sm border border-dashed px-3 py-2",
+            "flex flex-wrap items-center gap-3 rounded-sm border border-dashed px-3 py-3",
             "transition-colors duration-(--dur-fast)",
-            dragging ? "border-brand bg-brand/5" : "border-rule",
+            dragging ? "border-brand bg-brand/5" : "border-ink/25",
           )}
         >
-          <Icon name="upload" size="sm" decorative className="shrink-0 text-ink-3" />
-          <label htmlFor={uploadInputId} className="text-xs text-ink-2">
+          <Icon name="upload" size="md" decorative className="shrink-0 text-ink-3" />
+          <label htmlFor={uploadInputId} className="min-w-0 flex-1 text-sm text-ink-2">
             {uploading
               ? "Uploading…"
               : kind === "file"
-                ? "Or drop a PDF here, or choose one, to store it and use it here."
-                : "Or drop an image here, or choose one — it is resized in this browser before it is sent."}
+                ? `Drop a PDF here, or choose one${currentSrc ? " to replace it" : ""}.`
+                : `Drop an image here, or choose one${currentSrc ? " to replace it" : ""}.`}
           </label>
           <input
             ref={uploadInputRef}
             id={uploadInputId}
             type="file"
-            accept={kind === "file" ? "application/pdf" : "image/jpeg,image/png,image/webp"}
+            accept={acceptFor({ kind: kind === "file" ? "pdf" : "image" })}
             disabled={uploading}
             onChange={(event) => {
-              handleFiles([...(event.target.files ?? [])]);
+              void handleFile(event.target.files?.[0]);
               if (uploadInputRef.current) uploadInputRef.current.value = "";
             }}
-            className="ml-auto max-w-40 cursor-pointer text-xs text-ink-2 file:mr-2 file:rounded-xs file:border-0 file:bg-paper-2 file:px-2 file:py-1 file:text-xs file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className="max-w-48 cursor-pointer text-sm text-ink-2 file:mr-2 file:rounded-xs file:border-0 file:bg-paper-2 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
+      ) : !currentSrc ? (
+        <p className="text-sm text-ink-3">Nothing set. Your account cannot upload files.</p>
       ) : null}
-      {uploadError ? <p className="text-xs text-danger">{uploadError}</p> : null}
+      {uploadError ? (
+        <p role="alert" className="text-sm text-danger">
+          {uploadError}
+        </p>
+      ) : null}
     </div>
   );
 }

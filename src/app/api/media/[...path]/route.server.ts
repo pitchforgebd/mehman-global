@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { mediaContentType } from "@/server/storage/paths";
-import { readStored, statStored } from "@/server/storage/files";
+import { nearestVariantPath, readStored, statStored } from "@/server/storage/files";
 
 /**
  * Public media — docs/11 section 3.
@@ -23,6 +23,11 @@ import { readStored, statStored } from "@/server/storage/files";
  */
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
+async function statStoredNearest(requestPath: string) {
+  const nearest = await nearestVariantPath("media", requestPath);
+  return nearest ? await statStored("media", nearest) : null;
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ path: string[] }> },
@@ -37,7 +42,9 @@ export async function GET(
   const contentType = mediaContentType(requestPath);
   if (!contentType) return new NextResponse(null, { status: 404 });
 
-  const file = await statStored("media", requestPath);
+  // A rung the original was too small to have falls back to the nearest width
+  // that was stored — see `nearestVariantPath`.
+  const file = (await statStored("media", requestPath)) ?? (await statStoredNearest(requestPath));
   if (!file) return new NextResponse(null, { status: 404 });
 
   const headers = new Headers({

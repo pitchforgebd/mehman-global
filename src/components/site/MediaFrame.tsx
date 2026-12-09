@@ -1,5 +1,6 @@
 import { MediaImage } from "@/components/site/MediaImage";
 import { cx } from "@/lib/cx";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * An image slot — docs/09 section 7.
@@ -111,7 +112,8 @@ export function LogoFrame({
            These are vectors, so filling the tile costs nothing. */
         // eslint-disable-next-line @next/next/no-img-element -- see MediaFrame
         <img
-          src={src}
+          {...mediaImgProps(src)}
+          sizes="240px"
           alt={name}
           loading="lazy"
           className="h-full w-full object-contain grayscale transition-[filter] duration-(--dur-fast) hover:grayscale-0"

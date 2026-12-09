@@ -906,4 +906,11 @@ Fixed properly, not patched around: `tests/e2e` now runs against its own databas
 - Confirmed against the real production-equivalent build: `/icon` now returns the actual stored favicon's bytes, not the fallback. `tests/e2e/branding.spec.ts`'s own pixel-size test had been passing throughout earlier sessions without being able to catch any of this — a broken `<img>` still reserves its CSS box — so it gained a `naturalWidth > 0` check on both images, which only passes once pixels truly load. `pnpm verify` and the full `seo-content.spec.ts`/`redirects.spec.ts`/`branding.spec.ts` suites (three browsers) all pass.
 - **Not fixed, flagged for later**: the same bare-path-into-a-raw-`<img>` pattern exists in five public section renderers (image-gallery, hero-slider, blog-feed, card-grid, document-gallery) — their own section-data schemas store only a bare media path, with no way to reach `next/image`'s loader today. Real uploaded photos in any of these sections render broken the same way the favicon did. Deciding the right fix (richer section schemas vs. a lighter per-render resolution) is its own piece of work, not done here.
 
+### Deep-green sidebar, upload-only images, gallery and client-logo multi-upload (D-154)
+
+- The admin sidebar is the deep-green band; nav text and the current-item marker are contrast-checked on it.
+- Every image field is upload-only now (no library search). Gallery images and client logos can be dropped several at a time in the section editor; each file becomes a row.
+- Uploaded raster images now actually render on the public site in the gallery, lightbox, logo wall and every `MediaImage` slot, and small originals no longer 404 (nearest stored width is served).
+- Checks and limits are in D-154: e2e passes on chromium; a visual check at phone/tablet/desktop widths is still the owner's.
+
 <!-- Copy the block above for each phase as it starts -->

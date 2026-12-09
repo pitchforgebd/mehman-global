@@ -1,8 +1,8 @@
 import "server-only";
 
 import { createReadStream } from "node:fs";
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname } from "node:path";
 import { Readable } from "node:stream";
 
 import { resolveWithin, type StorageArea } from "@/server/storage/paths";
@@ -53,6 +53,49 @@ export async function statStored(
     // visitor following a stale URL.
     return null;
   }
+}
+
+/**
+ * The stored width closest to the one asked for, as a request path, or null.
+ *
+ * The loader always asks for a rung of the 480/768/1280/1920 ladder, but a
+ * small original is stored at its own width only (`variantWidthsFor`: never
+ * upscaled), so `<base>-480.webp` may not exist for a 300px logo. Rather than
+ * 404, the smallest stored width at or above the one asked for is served, or
+ * the largest there is. Variants of one upload never change, so the answer is
+ * as cacheable as the file itself.
+ */
+export async function nearestVariantPath(
+  area: StorageArea,
+  requestPath: string,
+): Promise<string | null> {
+  const match = /^(.*)-(\d+)\.webp$/.exec(requestPath);
+  if (!match) return null;
+  const [, stem = "", wantedText = ""] = match;
+  const prefix = `${basename(stem)}-`;
+
+  const absolutePath = resolveWithin(area, requestPath);
+  if (!absolutePath) return null;
+
+  let names: string[];
+  try {
+    names = await readdir(dirname(absolutePath));
+  } catch {
+    return null;
+  }
+
+  const widths: number[] = [];
+  for (const name of names) {
+    if (!name.startsWith(prefix) || !name.endsWith(".webp")) continue;
+    const middle = name.slice(prefix.length, -".webp".length);
+    if (/^\d+$/.test(middle)) widths.push(Number(middle));
+  }
+  if (widths.length === 0) return null;
+
+  const wanted = Number(wantedText);
+  const chosen =
+    widths.filter((width) => width >= wanted).sort((a, b) => a - b)[0] ?? Math.max(...widths);
+  return `${stem}-${chosen}.webp`;
 }
 
 /** A web stream for a response body. */

@@ -7,6 +7,7 @@ export const imageGalleryFields: Fields = [
     type: "list",
     min: 1,
     max: 40,
+    bulkUpload: { imageField: "src", labelField: "alt", folder: "gallery" },
     of: [
       { name: "src", label: "Image", type: "image", required: true },
       {

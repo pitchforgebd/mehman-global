@@ -7,6 +7,7 @@ export const logoWallFields: Fields = [
     type: "list",
     min: 1,
     max: 40,
+    bulkUpload: { imageField: "src", labelField: "name", folder: "clients", allowSvg: true },
     of: [
       {
         name: "name",

@@ -38,8 +38,16 @@ export type Field =
   /** Paste a YouTube URL, store the id. */
   | (Base & { type: "youtube" })
   | (Base & { type: "reference"; to: "page" | "post" | "office" | "service" | "category" })
-  /** Repeatable group: drag to reorder, duplicate, collapse. */
-  | (Base & { type: "list"; min?: number; max?: number; of: Field[] })
+  /** Repeatable group: drag to reorder, duplicate, collapse. `bulkUpload` adds a
+      drop-many-files control that appends one row per file: `imageField` takes
+      the stored image, `labelField` the file's name (alt text / logo name). */
+  | (Base & {
+      type: "list";
+      min?: number;
+      max?: number;
+      of: Field[];
+      bulkUpload?: { imageField: string; labelField: string; folder: string; allowSvg?: boolean };
+    })
   | (Base & { type: "group"; of: Field[] });
 
 export type Fields = Field[];

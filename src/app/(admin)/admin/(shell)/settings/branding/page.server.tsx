@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/admin/Shell";
 import { requireScreen } from "@/server/auth/guards";
 import { can } from "@/server/rbac/roles";
 import { readBrandingSettings } from "@/server/settings/branding";
-import { SOURCE_MAX_BYTES } from "@/server/services/media";
 
 export const instant = false;
 
@@ -40,7 +39,6 @@ export default async function BrandingSettingsPage() {
           accentColor: settings.accentColor ?? "",
         }}
         canUpload={can(user, "media:upload")}
-        maxSourceBytes={SOURCE_MAX_BYTES}
       />
     </>
   );

@@ -36,13 +36,11 @@ const FOOTER_BASE_PX = 64;
 export function BrandingSettingsForm({
   values,
   canUpload,
-  maxSourceBytes,
 }: {
   values: BrandingSettingsValues;
   /** `can(user, "media:upload")`, checked by the server page — a form has no
       business re-deciding its own permission. */
   canUpload: boolean;
-  maxSourceBytes: number;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     saveBrandingSettingsFormAction,
@@ -104,7 +102,6 @@ export function BrandingSettingsForm({
           if (!id) setLogoSrc(null);
         }}
         canUpload={canUpload}
-        maxSourceBytes={maxSourceBytes}
         folder="branding"
       />
 
@@ -184,7 +181,6 @@ export function BrandingSettingsForm({
         value={faviconMediaId}
         onChange={setFaviconMediaId}
         canUpload={canUpload}
-        maxSourceBytes={maxSourceBytes}
         folder="branding"
       />
 
@@ -196,7 +192,6 @@ export function BrandingSettingsForm({
         value={appIconMediaId}
         onChange={setAppIconMediaId}
         canUpload={canUpload}
-        maxSourceBytes={maxSourceBytes}
         folder="branding"
       />
 

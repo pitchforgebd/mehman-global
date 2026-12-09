@@ -74,4 +74,44 @@ describe("SectionEditor", () => {
       ).not.toThrow();
     }
   }, 30000);
+
+  describe("image fields are upload-only", () => {
+    async function markup(type: "image-gallery" | "logo-wall", canUpload: boolean) {
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { SectionEditor } = await import("@/components/admin/pages/SectionEditor");
+      const { sectionRegistry } = await import("@/sections/registry");
+      const { sectionSchema } = await import("@/sections/section");
+      const definition = sectionRegistry[type];
+      const parsed = sectionSchema.parse({
+        id: `test-${type}`,
+        type,
+        variant: definition.variants[0],
+        data: definition.defaults,
+      });
+      return renderToStaticMarkup(
+        <SectionEditor
+          section={parsed}
+          definition={definition}
+          onChange={() => {}}
+          canUpload={canUpload}
+        />,
+      );
+    }
+
+    it.each(["image-gallery", "logo-wall"] as const)(
+      "%s offers a multi-file drop and no library search",
+      async (type) => {
+        const html = await markup(type, true);
+        expect(html).toContain("Drop several images here");
+        expect(html).toContain("multiple");
+        expect(html).not.toMatch(/Search (media|files) by name/);
+      },
+    );
+
+    it("shows no upload control, and says why, when the account cannot upload", async () => {
+      const html = await markup("image-gallery", false);
+      expect(html).not.toContain("Drop several images here");
+      expect(html).toContain("Your account cannot upload files.");
+    });
+  });
 });

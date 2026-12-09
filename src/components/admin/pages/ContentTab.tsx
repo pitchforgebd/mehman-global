@@ -48,8 +48,10 @@ export function ContentTab({
   initialSections,
   canEdit,
   canUpload,
+  canUploadSvg = false,
 }: {
   pageId: string;
+  canUploadSvg?: boolean;
   initialSections: readonly Section[];
   canEdit: boolean;
   /** `media:upload`, checked server-side — `SectionEditor`'s own `MediaField`. */
@@ -293,6 +295,7 @@ export function ContentTab({
                         definition={definition}
                         onChange={updateSection}
                         canUpload={canUpload}
+                        canUploadSvg={canUploadSvg}
                       />
                     </div>
                   ) : (

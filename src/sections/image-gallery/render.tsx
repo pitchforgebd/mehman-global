@@ -3,6 +3,7 @@ import { Lightbox } from "@/sections/image-gallery/Lightbox";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
+import { mediaImgProps } from "@/lib/media-url";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
@@ -32,7 +33,7 @@ export function ImageGallerySection({ section, headingId }: SectionProps<"image-
         {/* eslint-disable-next-line @next/next/no-img-element -- plain file
             until the media library lands in Phase 4. */}
         <img
-          src={image.src}
+          {...mediaImgProps(image.src)}
           alt={image.alt}
           loading="lazy"
           className={cx("w-full", variant === "grid" ? "aspect-4/3 object-cover" : "h-auto")}

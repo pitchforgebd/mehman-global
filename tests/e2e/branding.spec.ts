@@ -8,6 +8,7 @@ import {
   scopeFor,
   type TestUsers,
 } from "./helpers/db";
+import { pngOf } from "./helpers/png";
 
 /**
  * Branding — docs/09 section 9, Phase 10 (D-148).
@@ -50,14 +51,14 @@ test("a configured logo and size reach the public header and footer at the right
   await signIn(page, users.super);
   await page.goto("/admin/settings/branding");
 
-  // Any seeded image — the picker's own search, not a hardcoded filename, so
-  // this does not break if the fixture set changes.
-  const logoField = page.getByLabel("Logo", { exact: true });
-  await logoField.click();
-  await logoField.fill("e");
-  const option = page.locator("ul li button").first();
-  await expect(option).toBeVisible();
-  await option.click();
+  // Image fields are upload-only (D-154), so the logo is a real file sent
+  // through the field, resized in the browser like any other upload.
+  await page.getByLabel("Logo", { exact: true }).setInputFiles({
+    name: "branding-test-logo.png",
+    mimeType: "image/png",
+    buffer: pngOf(400, 400),
+  });
+  await expect(page.getByText("branding-test-logo.png")).toBeVisible({ timeout: 30_000 });
 
   await page.getByLabel("Logo size").fill("150");
 

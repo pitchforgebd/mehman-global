@@ -61,6 +61,7 @@ export default async function PageEditorPage({
   const canEdit = can(actor, "pages:edit");
   const canPublish = can(actor, "pages:publish");
   const canUploadMedia = can(actor, "media:upload");
+  const canUploadSvg = can(actor, "media:upload_svg");
 
   // Every other page, for the Settings tab's breadcrumb-parent select. Capped
   // well above the number of pages this site will ever have; a search box
@@ -112,6 +113,7 @@ export default async function PageEditorPage({
           initialSections={page.sections}
           canEdit={canEdit}
           canUpload={canUploadMedia}
+          canUploadSvg={canUploadSvg}
         />
       ) : null}
       {tab === "seo" ? (

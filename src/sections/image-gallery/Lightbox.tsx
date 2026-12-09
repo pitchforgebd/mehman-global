@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * Opens a gallery image full size — docs/03 section 3.3.
@@ -90,7 +91,8 @@ export function Lightbox({
             {/* eslint-disable-next-line @next/next/no-img-element -- plain file
                 until the media library lands in Phase 4. */}
             <img
-              src={current.src}
+              {...mediaImgProps(current.src)}
+              sizes="min(92vw, 70rem)"
               alt={current.alt}
               className="max-h-[70dvh] w-full bg-ink object-contain"
             />

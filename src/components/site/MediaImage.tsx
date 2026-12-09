@@ -1,6 +1,7 @@
 import NextImage from "next/image";
 
 import { cx } from "@/lib/cx";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * An image from the media library — docs/11 sections 2 and 4.
@@ -47,7 +48,8 @@ export function MediaImage({
          loader has nothing to do; the media library lands in Phase 4. */
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={media}
+        {...mediaImgProps(media)}
+        sizes={sizes}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         {...(priority ? { fetchPriority: "high" as const } : {})}
