@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { mediaFileUrl } from "@/lib/media-url";
 import { parseSections } from "@/sections/section";
 import { settingsSchema, menusSchema } from "@/content/contract";
 import type { Prisma } from "@/generated/prisma/client";
@@ -9,6 +10,7 @@ import type {
   Category,
   ContentSource,
   Crumb,
+  ManagedContent,
   Paginated,
   PostQuery,
   PostSummary,
@@ -532,7 +534,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       updatedAt: post.publishedAt ? day(post.publishedAt) : newest,
       changeFrequency: "yearly" as const,
       priority: 0.5,
-      ...(post.cover ? { images: [`/media/${post.cover.fileName}`] } : {}),
+      ...(post.cover ? { images: [mediaFileUrl(`/media/${post.cover.fileName}`)] } : {}),
     })),
   ];
 }
@@ -595,9 +597,29 @@ async function loadLinkIndex(version: number): Promise<LinkIndex> {
   };
 }
 
+/* ── dashboard-managed content ──────────────────────────────────────────── */
+
+/**
+ * One cached read for everything the admin's Gallery, Videos, Clients and
+ * Company documents screens manage (`readManagedContent`). Tag `managed` is
+ * dropped by `publishContent(["managed"])`.
+ */
+async function loadManaged(version: number): Promise<ManagedContent> {
+  "use cache";
+  cacheTag("managed", "media", `v:${version}`);
+  cacheLife("max");
+
+  const [db, { readManagedContent }] = await Promise.all([
+    client(),
+    import("@/server/repositories/managed-public"),
+  ]);
+  return readManagedContent(db);
+}
+
 /* ── the source ─────────────────────────────────────────────────────────── */
 
 export const databaseSource: ContentSource = {
+  getManaged: (opts: ReadOptions) => loadManaged(opts.version),
   getSettings: (opts: ReadOptions) => loadSettings(opts.version),
   getMenus: (opts: ReadOptions) => loadMenus(opts.version),
   getPageByPath: (path: string, opts: ReadOptions) => loadPageByPath(path, opts.version),

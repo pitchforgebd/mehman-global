@@ -50,11 +50,12 @@ export default async function SectionGalleryPage() {
   if (!ENABLED) notFound();
 
   const opts = await readOptions();
-  const [settings, services, linkIndex, posts] = await Promise.all([
+  const [settings, services, linkIndex, posts, managed] = await Promise.all([
     content.getSettings(opts),
     content.listServices(opts),
     content.getLinkIndex(opts),
     content.listPosts({ perPage: 6 }, opts),
+    content.getManaged(opts),
   ]);
 
   const ctx: SectionContext = {
@@ -62,6 +63,7 @@ export default async function SectionGalleryPage() {
     settings,
     services,
     posts: posts.items,
+    managed,
     breadcrumbs: [],
   };
 

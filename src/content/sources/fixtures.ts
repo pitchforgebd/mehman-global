@@ -4,10 +4,12 @@ import { categories, postPathIndex, posts } from "@/content/fixtures/posts";
 import { pagePathIndex, routeById } from "@/content/fixtures/routes";
 import { services } from "@/content/fixtures/services";
 import { settings } from "@/content/fixtures/settings";
+import { EMPTY_MANAGED } from "@/content/contract";
 import type {
   Category,
   ContentSource,
   Crumb,
+  ManagedContent,
   Paginated,
   PostQuery,
   PostSummary,
@@ -125,6 +127,15 @@ export const fixtureSource: ContentSource = {
         ...(post.cover ? { images: [post.cover] } : {}),
       })),
     ]);
+  },
+
+  /**
+   * Fixtures have no dashboard to manage: their sections carry their own
+   * images, videos and logos (`source: "manual"`), so there is nothing here.
+   * A `source: "dashboard"` section on a fixtures build renders empty.
+   */
+  getManaged(_opts: ReadOptions): Promise<ManagedContent> {
+    return Promise.resolve(EMPTY_MANAGED);
   },
 
   getBreadcrumbs(pageId: string, _opts: ReadOptions): Promise<Crumb[]> {

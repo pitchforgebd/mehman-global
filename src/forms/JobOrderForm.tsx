@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useFieldArray, useForm, type FieldPath } from "react-hook-form";
+import { useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 
 import { submitJobOrder } from "@/actions/public-forms";
@@ -124,14 +124,14 @@ export function JobOrderForm() {
     register,
     handleSubmit,
     trigger,
-    watch,
     reset,
     setError,
     formState: { errors, isSubmitting },
   } = form;
 
   const rows = useFieldArray({ control, name: "rows" });
-  const watched = watch();
+  // `useWatch` types every field optional; `defaultValues` above fills them all.
+  const watched = useWatch({ control }) as JobOrderValues;
   const total = totalQuantity(watched.rows ?? []);
 
   // Restore before the first save, so an empty form does not overwrite a draft.

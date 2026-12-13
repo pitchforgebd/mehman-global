@@ -29,7 +29,8 @@ export type Field =
   | (Base & { type: "richtext" })
   | (Base & { type: "number"; min?: number; max?: number; step?: number })
   | (Base & { type: "select"; options: { value: string; label: string }[] })
-  | (Base & { type: "toggle" })
+  /** `defaultOn`: a row added to a list starts switched on. */
+  | (Base & { type: "toggle"; defaultOn?: boolean })
   /** Media picker. Alt text is required by the picker itself (docs/11). */
   | (Base & { type: "image"; ratio?: string })
   | (Base & { type: "file"; accept?: string })

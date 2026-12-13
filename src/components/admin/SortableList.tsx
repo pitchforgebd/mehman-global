@@ -17,6 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useId } from "react";
 
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
@@ -51,6 +52,10 @@ export function SortableList<Item extends SortableListItem>({
   label: string;
   className?: string;
 }) {
+  // dnd-kit numbers its accessibility ids with a module counter, which differs
+  // between the server render and the browser and is what produced the
+  // hydration warning on every sortable list. A stable `id` replaces it.
+  const dndId = useId();
   const sensors = useSensors(
     // A small threshold, so a click on something inside the row (a toggle, a
     // delete button) is not mistaken for the start of a drag.
@@ -70,7 +75,12 @@ export function SortableList<Item extends SortableListItem>({
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext
+      id={dndId}
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
       <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
         <ul aria-label={label} className={cx("flex flex-col gap-2", className)}>
           {items.map((item) => (

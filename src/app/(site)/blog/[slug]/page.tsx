@@ -17,6 +17,7 @@ import { RichText } from "@/components/site/RichText";
 import { Section } from "@/components/ui/Section";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { mediaFileUrl, mediaImgProps } from "@/lib/media-url";
 import { ogImageFallbackUrl } from "@/lib/og-image";
 import { headingsOf } from "@/lib/rich-text-toc";
 import { verificationOf } from "@/lib/seo-verification";
@@ -53,6 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     post.cover ??
     settings.seo.ogImage ??
     ogImageFallbackUrl({ title: post.seo.title, type: "article", version: opts.version });
+  const ogImageUrl = mediaFileUrl(ogImage);
 
   return {
     title: post.seo.title,
@@ -63,7 +65,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       title: post.seo.title,
       description: post.seo.description,
       publishedTime: post.publishedAt,
-      images: [ogImage],
+      images: [ogImageUrl],
     },
     ...(post.seo.noIndex || settings.crawl.discourageIndexing
       ? { robots: { index: false, follow: false } }
@@ -136,7 +138,8 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
             {/* eslint-disable-next-line @next/next/no-img-element -- plain file
                 until the media library lands in Phase 4. */}
             <img
-              src={post.cover}
+              {...mediaImgProps(post.cover)}
+              sizes="(min-width: 1024px) 64rem, 100vw"
               alt={post.coverAlt ?? ""}
               aria-hidden={post.coverAlt ? undefined : "true"}
               fetchPriority="high"

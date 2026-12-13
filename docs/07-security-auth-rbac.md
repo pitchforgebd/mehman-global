@@ -44,6 +44,10 @@ posts:view posts:create posts:edit posts:publish posts:delete
 taxonomy:manage
 menus:manage
 media:view media:upload media:upload_svg media:delete
+gallery:view gallery:manage videos:view videos:manage clients:view clients:manage
+company_documents:view company_documents:manage
+documents:view documents:manage documents:delete   (office spreadsheets; not in the Viewer role)
+documents:view documents:manage documents:delete   (office spreadsheets; not in the Viewer role)
 leads.inquiry:view leads.inquiry:manage
 leads.job_order:view leads.job_order:manage
 leads.candidate:view leads.candidate:manage

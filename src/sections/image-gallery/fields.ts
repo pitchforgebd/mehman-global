@@ -1,12 +1,24 @@
 import type { Fields } from "@/sections/fields";
+import { sourceField, WHEN_DASHBOARD, WHEN_MANUAL } from "@/sections/source";
 
 export const imageGalleryFields: Fields = [
+  sourceField("Gallery"),
+  {
+    name: "album",
+    label: "Album",
+    type: "text",
+    maxLength: 120,
+    placeholder: "client-visits",
+    help: "The album's short name (its address, shown on the Gallery screen). Leave empty to show every album, each under its own title.",
+    showWhen: WHEN_DASHBOARD,
+  },
   {
     name: "images",
     label: "Images",
     type: "list",
-    min: 1,
+    min: 0,
     max: 40,
+    showWhen: WHEN_MANUAL,
     bulkUpload: { imageField: "src", labelField: "alt", folder: "gallery" },
     of: [
       { name: "src", label: "Image", type: "image", required: true },

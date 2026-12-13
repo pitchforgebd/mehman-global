@@ -15,7 +15,14 @@ Navigation items are shown only if the user has the required permission (and eve
 │   ├── /admin/posts            Blog posts → /admin/posts/[id]
 │   ├── /admin/posts/categories · /admin/posts/tags
 │   ├── /admin/menus            Menu manager (header, footer-services, footer-quick)
-│   └── /admin/media            Media library
+│   ├── /admin/media            Media library
+│   ├── /admin/gallery          Photograph albums (+ /admin/gallery/[id] for one album's photographs)
+│   ├── /admin/videos           YouTube videos
+│   ├── /admin/clients          Client logos
+│   └── /admin/company-documents  Licences & certificates (public scans; the route keeps its old name)
+├── Documents
+│   ├── /admin/documents        Office spreadsheets (CSV/XLSX): list + Add
+│   └── /admin/documents/[id]   The sheet as an editable, markable table
 ├── Leads
 │   ├── /admin/leads/inquiries      Contact / consultation / quick demand
 │   ├── /admin/leads/job-orders     Employer job orders → detail with items, PDF, timeline
@@ -68,6 +75,14 @@ Cards (each permission-aware):
 - Grid + list views, folders, search by name/alt, filter by type, "unused" filter.
 - Upload: drag & drop, multiple; browser-side resize & WebP conversion with progress (see `11`); alt text prompt.
 - Detail drawer: preview, alt, caption, dimensions, size, where-used list (pages/posts/settings), replace file (keeps ID), copy URL, delete (blocked if in use, unless forced by Admin).
+
+### Gallery, Videos, Clients, Company documents
+
+Four screens that keep a list the public site reads (D-156). Each is a drag-to-reorder list with an edit dialog (hide/show, delete behind a named confirmation). Gallery has albums, each with its own screen where several photographs are dropped at once; Videos takes a pasted YouTube link (id stored, poster optional); Clients takes several logos at once; Company documents takes page scans (alt text each) plus an optional PDF. A page shows them through the `image-gallery`, `video-gallery`, `logo-wall` and `document-gallery` sections with **Where the items come from** set to the matching screen; the sections' typed-in mode still works.
+
+### Documents (office spreadsheets)
+
+Internal only, never public. List with title, date, type, sheets/rows, last edit; **Add document** takes a title, the document's date and a CSV or XLSX (read in the browser). The file opens as a table: sheet tabs, column letters and row numbers, click or arrow keys to move, Enter/F2/typing to edit, drag or Shift to select, four mark colours plus Clear, Add row, Undo, Save (Ctrl+S), Download XLSX or CSV, Delete file. Admin and the office user see the same grid and marks. Saves are refused with the saver's name if someone saved first. D-157.
 
 ### Menus
 

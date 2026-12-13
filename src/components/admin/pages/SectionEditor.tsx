@@ -29,6 +29,7 @@ import { Icon } from "@/icons/Icon";
 import { iconNames } from "@/icons/registry";
 import { cx } from "@/lib/cx";
 import { thumbSrc } from "@/lib/media-url";
+import { extractYouTubeId } from "@/lib/youtube";
 import type { Result } from "@/lib/result";
 import type { LinkValue } from "@/sections/link";
 import { sectionSchema, type Section, type SectionType } from "@/sections/section";
@@ -118,7 +119,7 @@ export function SectionEditor({
   canUpload: boolean;
 }) {
   const schema = useMemo(() => memberSchemaFor(section.type), [section.type]);
-  const { control, watch, getValues } = useForm<FormValues>({
+  const { control, subscribe, getValues } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: section as unknown as FormValues,
     mode: "onChange",
@@ -128,9 +129,13 @@ export function SectionEditor({
   // debounces the network call, not local state, so nothing typed in the 3
   // seconds before a save is ever at risk of being lost to a stale snapshot.
   useEffect(() => {
-    const subscription = watch((value) => onChange(value as unknown as Section));
-    return () => subscription.unsubscribe();
-  }, [watch, onChange]);
+    // `subscribe`, not `watch(callback)`: same stream of changes, but it is not
+    // a function React Compiler refuses to memoise around.
+    return subscribe({
+      formState: { values: true },
+      callback: ({ values }) => onChange(values as unknown as Section),
+    });
+  }, [subscribe, onChange]);
 
   const variant =
     (useWatch({ control, name: "variant" }) as string | undefined) ?? definition.variants[0];
@@ -347,7 +352,16 @@ function EnvelopeFields({ variants }: { variants: readonly string[] }) {
         render={({ field: rhf }) => (
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium text-ink">Background photograph</p>
-            <MediaField kind="image" value={rhf.value} onChange={rhf.onChange} />
+            <p className="text-sm text-ink-3">
+              Shown as a faint texture behind the whole section. For a visible picture, use the
+              section&apos;s own photograph field.
+            </p>
+            <MediaField
+              kind="image"
+              value={rhf.value}
+              onChange={rhf.onChange}
+              emptyShape="string"
+            />
           </div>
         )}
       />
@@ -404,7 +418,7 @@ const EMPTY_RICH_DOC = { type: "doc", content: [{ type: "paragraph" }] };
 function blankLeaf(descriptor: FieldDescriptor): unknown {
   switch (descriptor.type) {
     case "toggle":
-      return false;
+      return descriptor.defaultOn === true;
     case "number":
       return undefined;
     case "select":
@@ -1173,7 +1187,14 @@ function LeafInput({
             {required ? <span className="text-danger"> *</span> : null}
           </p>
           {descriptor.help ? <p className="text-sm text-ink-3">{descriptor.help}</p> : null}
-          <MediaField kind={descriptor.type} value={value} onChange={onChange} />
+          <MediaField
+            kind={descriptor.type}
+            value={value}
+            onChange={onChange}
+            {...(descriptor.type === "image" && descriptor.ratio
+              ? { ratio: descriptor.ratio }
+              : {})}
+          />
         </div>
       );
 
@@ -1209,25 +1230,6 @@ function LeafInput({
   }
 }
 
-/** A full URL, `youtu.be/…`, or an 11-character id already. */
-function extractYouTubeId(input: string): string {
-  const trimmed = input.trim();
-  if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
-
-  try {
-    const url = new URL(trimmed);
-    if (url.hostname.includes("youtu.be")) return url.pathname.slice(1);
-    const v = url.searchParams.get("v");
-    if (v) return v;
-    const shorts = /\/shorts\/([A-Za-z0-9_-]{11})/.exec(url.pathname);
-    if (shorts?.[1]) return shorts[1];
-  } catch {
-    // Not a URL yet — the editor is still typing, so keep what they typed
-    // rather than discard it.
-  }
-  return trimmed;
-}
-
 /* ── image / file picker ──────────────────────────────────────────────────  */
 
 /**
@@ -1250,10 +1252,21 @@ function MediaField({
   kind,
   value,
   onChange,
+  ratio = "4/3",
+  emptyShape = "object",
 }: {
   kind: "image" | "file";
   value: unknown;
   onChange: (next: unknown) => void;
+  ratio?: string;
+  /**
+   * What an unset field becomes when a file is chosen. A section's own
+   * `media` slot is an object (`brief`, `ratio`, `src`, `alt`) and starts out
+   * `undefined` on a page that never had a photograph; storing a bare string
+   * there saved a value the section's schema then rejected, so the picture
+   * never showed. The envelope's background photograph is a plain string.
+   */
+  emptyShape?: "object" | "string";
 }) {
   const { canUpload } = useFormEngine();
   const [uploading, setUploading] = useState(false);
@@ -1291,6 +1304,12 @@ function MediaField({
     const stored = result.data;
     if (isRecord(value)) {
       onChange({ ...value, src: stored.src, alt: value["alt"] || stored.alt || "" });
+    } else if (
+      kind === "image" &&
+      emptyShape === "object" &&
+      (value === undefined || value === null)
+    ) {
+      onChange({ brief: "Photograph", ratio, src: stored.src, alt: stored.alt || "" });
     } else {
       onChange(stored.src);
     }

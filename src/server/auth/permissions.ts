@@ -35,6 +35,15 @@ export const PERMISSIONS = [
   "media:upload_svg",
   "media:delete",
 
+  "gallery:view",
+  "gallery:manage",
+  "videos:view",
+  "videos:manage",
+  "clients:view",
+  "clients:manage",
+  "company_documents:view",
+  "company_documents:manage",
+
   "leads.inquiry:view",
   "leads.inquiry:manage",
   "leads.job_order:view",
@@ -58,13 +67,28 @@ export const PERMISSIONS = [
 
   "audit:view",
   "system:maintenance",
+
+  // Office spreadsheets (CSV/XLSX). Internal only: never on a public page.
+  "documents:view",
+  "documents:manage",
+  "documents:delete",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** Every `*:view` key, for the Viewer role. */
+/**
+ * Every `*:view` key, for the Viewer role.
+ *
+ * Not `users`, the audit log, or `documents`: the office's own spreadsheets
+ * (staff lists, payroll sheets) are the one thing a read-only role must not
+ * see by default. Whoever needs them gets a role that names `documents:*`.
+ */
 const VIEW_ONLY = PERMISSIONS.filter(
-  (key) => key.endsWith(":view") && !key.startsWith("users") && key !== "audit:view",
+  (key) =>
+    key.endsWith(":view") &&
+    !key.startsWith("users") &&
+    !key.startsWith("documents") &&
+    key !== "audit:view",
 );
 
 export type RoleSeed = {
@@ -109,6 +133,14 @@ export const DEFAULT_ROLES: RoleSeed[] = [
       "menus:manage",
       "media:view",
       "media:upload",
+      "gallery:view",
+      "gallery:manage",
+      "videos:view",
+      "videos:manage",
+      "clients:view",
+      "clients:manage",
+      "company_documents:view",
+      "company_documents:manage",
     ],
     isSystem: false,
   },
@@ -139,6 +171,13 @@ export const DEFAULT_ROLES: RoleSeed[] = [
       "leads:export",
       "media:view",
     ],
+    isSystem: false,
+  },
+  {
+    name: "Documents Manager",
+    description:
+      "Office staff (HR, manager, moderator). Adds, edits and marks CSV/XLSX sheets under Documents, and can delete them. Sees nothing else.",
+    permissions: ["dashboard:view", "documents:view", "documents:manage", "documents:delete"],
     isSystem: false,
   },
   {

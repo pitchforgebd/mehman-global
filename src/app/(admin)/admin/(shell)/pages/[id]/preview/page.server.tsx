@@ -8,6 +8,8 @@ import { getPageDetail } from "@/server/repositories/pages";
 import { getPreviewLinkIndex } from "@/server/repositories/preview";
 import type { PublicPage, Seo } from "@/content/contract";
 import type { SectionContext } from "@/sections/context";
+import { db } from "@/server/db";
+import { readManagedContent } from "@/server/repositories/managed-public";
 
 export const instant = false;
 
@@ -82,12 +84,14 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
   };
 
   const opts = await readOptions();
-  const [settings, services, posts, linkIndex, breadcrumbs] = await Promise.all([
+  const [settings, services, posts, linkIndex, breadcrumbs, managed] = await Promise.all([
     content.getSettings(opts),
     content.listServices(opts),
     content.listPosts({ perPage: 6 }, opts),
     getPreviewLinkIndex(),
     content.getBreadcrumbs(page.id, opts),
+    // Uncached, like the link index: a gallery image added a moment ago must show.
+    readManagedContent(db),
   ]);
 
   const ctx: SectionContext = {
@@ -95,6 +99,7 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
     settings,
     services,
     posts: posts.items,
+    managed,
     currentPageId: page.id,
     breadcrumbs,
   };

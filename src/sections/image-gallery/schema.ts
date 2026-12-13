@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { sourceSchema } from "@/sections/source";
+
 /**
  * A set of photographs — docs/03 section 3.3.
  *
@@ -14,7 +16,11 @@ export const galleryImageSchema = z.object({
 });
 
 export const imageGallerySchema = z.object({
-  images: z.array(galleryImageSchema).min(1).max(40),
+  source: sourceSchema,
+  /** `dashboard` only: one album's slug. Empty shows every album, each under its title. */
+  album: z.string().max(120).optional(),
+  /** Used when `source` is `manual`; ignored otherwise. */
+  images: z.array(galleryImageSchema).max(40).default([]),
   lightbox: z.boolean().default(true),
 });
 

@@ -6,6 +6,7 @@ import type { Result } from "@/lib/result";
 import { fail, ok } from "@/lib/result";
 import { createAction } from "@/server/actions/create-action";
 import { db } from "@/server/db";
+import { pruneEmpty } from "@/sections/prune";
 import { parseSections } from "@/sections/section";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -54,7 +55,19 @@ const saveSectionsForPage = createAction<typeof sectionsSchema, SavedSections>({
 
     let sections;
     try {
-      sections = parseSections(input.sections);
+      try {
+        sections = parseSections(input.sections);
+      } catch (first) {
+        // An optional group nobody filled in arrives as empty keys and fails
+        // its own schema (`pruneEmpty` explains). One more try without them.
+        // If it still fails, the original error is the one that names the
+        // field the editor actually has to fix.
+        try {
+          sections = parseSections(input.sections.map(pruneEmpty));
+        } catch {
+          throw first;
+        }
+      }
     } catch (error) {
       // `parseSections` throws with the section index and the zod issues
       // already formatted into its message (see its own comment) — exactly

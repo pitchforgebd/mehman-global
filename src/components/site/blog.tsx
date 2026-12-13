@@ -10,6 +10,7 @@ import { cx } from "@/lib/cx";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { Category, PostSummary } from "@/content/contract";
 import type { TocEntry } from "@/lib/rich-text-toc";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * The blog's own furniture — docs/03 section 3.8.
@@ -52,10 +53,9 @@ export function PostCard({ post, featured = false }: { post: PostSummary; featur
       )}
     >
       {post.cover ? (
-        /* eslint-disable-next-line @next/next/no-img-element -- plain file
-           until the media library lands in Phase 4. */
+        // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
         <img
-          src={post.cover}
+          {...mediaImgProps(post.cover)}
           alt={post.coverAlt ?? ""}
           aria-hidden={post.coverAlt ? undefined : "true"}
           loading="eager"

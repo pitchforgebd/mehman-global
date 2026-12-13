@@ -15,6 +15,7 @@ import { revealDelay } from "@/lib/reveal-delay";
 import type { CardGridData } from "@/sections/card-grid/schema";
 import type { LinkIndex } from "@/sections/link";
 import type { SectionProps } from "@/sections/render-props";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * The workhorse grid — docs/04 section 3.
@@ -280,10 +281,9 @@ function TileCard({ card, variant, index_ }: { card: Card; variant: string; inde
 function PhotoTile({ card }: { card: Card }) {
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- plain file until
-          the media library lands in Phase 4. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
       <img
-        src={card.media?.src}
+        {...(card.media?.src ? mediaImgProps(card.media.src) : {})}
         alt=""
         aria-hidden="true"
         loading="lazy"

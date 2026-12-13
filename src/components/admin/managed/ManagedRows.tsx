@@ -1,0 +1,155 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { SortableList } from "@/components/admin/SortableList";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { useToast } from "@/components/ui/Toast";
+import type { Result } from "@/lib/result";
+
+/**
+ * The list every dashboard-content screen shares: drag to reorder, edit in a
+ * dialog, delete behind a confirmation that names the item.
+ *
+ * Written once because Videos, Clients and Company documents are the same
+ * screen with a different form, and the three places this could go wrong — an
+ * optimistic order that is never rolled back, a delete with no confirmation, a
+ * dialog that is never closed after a save — are the ones that should not be
+ * fixed three times.
+ *
+ * Reordering is optimistic and saved in the background, as `ServiceOrderList`
+ * does; on a refused save the list goes back to what the server has.
+ */
+export function ManagedRows<Row extends { readonly id: string }>({
+  rows,
+  label,
+  canEdit,
+  summary,
+  nameOf,
+  editor,
+  editTitle,
+  onReorder,
+  onDelete,
+}: {
+  rows: readonly Row[];
+  /** Names the list for a screen reader. */
+  label: string;
+  canEdit: boolean;
+  summary: (row: Row) => React.ReactNode;
+  nameOf: (row: Row) => string;
+  /** The edit form. Call `done()` after a successful save to close the dialog. */
+  editor: (row: Row, done: () => void) => React.ReactNode;
+  editTitle: string;
+  onReorder: (ids: string[]) => Promise<Result<unknown>>;
+  onDelete: (id: string) => Promise<Result<unknown>>;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [deleting, setDeleting] = useState<Row | null>(null);
+  const [pending, setPending] = useState(false);
+
+  // The server's list is the truth; a local order only lasts until the next
+  // refresh brings a new `rows`.
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const shown = (order ?? rows.map((row) => row.id))
+    .map((id) => byId.get(id))
+    .filter((row): row is Row => row !== undefined);
+
+  async function reorder(ids: string[]) {
+    setOrder(ids);
+    const result = await onReorder(ids);
+    if (!result.ok) {
+      toast(result.error, "error");
+      setOrder(null);
+      return;
+    }
+    router.refresh();
+    setOrder(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    setPending(true);
+    const result = await onDelete(deleting.id);
+    setPending(false);
+    if (!result.ok) {
+      toast(result.error, "error");
+      return;
+    }
+    toast(`Deleted “${nameOf(deleting)}”.`);
+    setDeleting(null);
+    router.refresh();
+  }
+
+  return (
+    <>
+      <SortableList
+        items={shown}
+        label={label}
+        onReorder={(ids) => void reorder(ids)}
+        renderItem={(row) => (
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">{summary(row)}</div>
+            {canEdit ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  icon="edit"
+                  iconPosition="start"
+                  onClick={() => setEditing(row)}
+                  aria-label={`Edit ${nameOf(row)}`}
+                >
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  icon="trash"
+                  iconPosition="start"
+                  className="hover:text-danger"
+                  onClick={() => setDeleting(row)}
+                  aria-label={`Delete ${nameOf(row)}`}
+                >
+                  Delete
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )}
+      />
+
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editTitle} size="lg">
+        {editing
+          ? editor(editing, () => {
+              setEditing(null);
+              router.refresh();
+            })
+          : null}
+      </Dialog>
+
+      <Dialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={deleting ? `Delete “${nameOf(deleting)}”?` : "Delete"}
+        description="It disappears from the website straight away. The uploaded file stays in the media library."
+        size="sm"
+      >
+        <div className="flex items-center gap-3">
+          <Button type="button" onClick={() => void confirmDelete()} disabled={pending}>
+            {pending ? "Deleting…" : "Delete it"}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setDeleting(null)}>
+            Cancel
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}

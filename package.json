@@ -45,6 +45,7 @@
     "@tiptap/react": "3.35.1",
     "@tiptap/starter-kit": "3.35.1",
     "client-only": "0.0.1",
+    "fflate": "0.8.2",
     "image-size": "2.2.0",
     "motion": "14.14.0",
     "next": "16.4.6",

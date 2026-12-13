@@ -20,8 +20,8 @@ export function Field({
 }: {
   id: string;
   label: string;
-  help?: string;
-  error?: string;
+  help?: string | undefined;
+  error?: string | undefined;
   required?: boolean;
   children: (props: {
     id: string;

@@ -55,7 +55,29 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     label: "Library",
-    items: [{ href: "/admin/media", label: "Media", icon: "media", permission: "media:view" }],
+    items: [
+      { href: "/admin/media", label: "Media", icon: "media", permission: "media:view" },
+      { href: "/admin/gallery", label: "Gallery", icon: "media", permission: "gallery:view" },
+      { href: "/admin/videos", label: "Videos", icon: "youtube", permission: "videos:view" },
+      { href: "/admin/clients", label: "Clients", icon: "partnership", permission: "clients:view" },
+      {
+        href: "/admin/company-documents",
+        label: "Licences & certificates",
+        icon: "certificate",
+        permission: "company_documents:view",
+      },
+    ],
+  },
+  {
+    label: "Documents",
+    items: [
+      {
+        href: "/admin/documents",
+        label: "Documents",
+        icon: "jobOrder",
+        permission: "documents:view",
+      },
+    ],
   },
   {
     label: "Leads",

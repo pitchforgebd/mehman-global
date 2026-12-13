@@ -19,10 +19,62 @@ import type { SectionProps } from "@/sections/render-props";
  * of being cropped to a grid; `grid` crops to a consistent ratio where the set
  * is mixed and tidiness matters more.
  */
-export function ImageGallerySection({ section, headingId }: SectionProps<"image-gallery">) {
+type GalleryImage = { src: string; alt: string; caption?: string | undefined };
+type ImageSet = { key: string; title?: string; images: GalleryImage[] };
+
+export function ImageGallerySection({ section, ctx, headingId }: SectionProps<"image-gallery">) {
   const { data, variant } = section;
 
-  const items = data.images.map((image, index) => (
+  // `dashboard` reads the Gallery screen: every visible album, each under its
+  // own title, or just the one named in `album`. `manual` is the images typed
+  // into the section, exactly as before.
+  const sets: ImageSet[] =
+    data.source === "dashboard"
+      ? ctx.managed.albums
+          .filter((album) => !data.album || album.slug === data.album)
+          .map((album) => ({
+            key: album.id,
+            title: album.title,
+            images: album.images.map((image) => ({
+              src: image.src,
+              alt: image.alt,
+              ...(image.caption ? { caption: image.caption } : {}),
+            })),
+          }))
+      : [{ key: "manual", images: data.images }];
+
+  if (sets.every((set) => set.images.length === 0)) return null;
+
+  return (
+    <Section {...envelopeProps(section)} labelledBy={headingId}>
+      <Reveal>
+        <Heading id={headingId} {...headingProps(section.heading)} />
+      </Reveal>
+
+      <div className="mt-10 flex flex-col gap-12">
+        {sets.map((set) => (
+          <div key={set.key} className="flex flex-col gap-5">
+            {set.title && sets.length > 1 ? (
+              <h3 className="text-h3 text-ink">{set.title}</h3>
+            ) : null}
+            <ImageSetGrid images={set.images} variant={variant} lightbox={data.lightbox} />
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function ImageSetGrid({
+  images,
+  variant,
+  lightbox,
+}: {
+  images: GalleryImage[];
+  variant: "grid" | "masonry";
+  lightbox: boolean;
+}) {
+  const items = images.map((image, index) => (
     <Reveal
       key={image.src + index}
       delay={revealDelay(index)}
@@ -30,8 +82,7 @@ export function ImageGallerySection({ section, headingId }: SectionProps<"image-
       className={cx(variant === "masonry" && "mb-4 break-inside-avoid")}
     >
       <figure className="overflow-hidden rounded-lg border border-rule">
-        {/* eslint-disable-next-line @next/next/no-img-element -- plain file
-            until the media library lands in Phase 4. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
         <img
           {...mediaImgProps(image.src)}
           alt={image.alt}
@@ -45,28 +96,17 @@ export function ImageGallerySection({ section, headingId }: SectionProps<"image-
     </Reveal>
   ));
 
-  return (
-    <Section {...envelopeProps(section)} labelledBy={headingId}>
-      <Reveal>
-        <Heading id={headingId} {...headingProps(section.heading)} />
-      </Reveal>
-
-      {data.lightbox ? (
-        <Lightbox images={data.images} className="mt-10">
-          {items}
-        </Lightbox>
-      ) : (
-        <div
-          className={cx(
-            "mt-10",
-            variant === "masonry"
-              ? "columns-1 gap-4 sm:columns-2 lg:columns-3"
-              : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
-          )}
-        >
-          {items}
-        </div>
+  return lightbox ? (
+    <Lightbox images={images}>{items}</Lightbox>
+  ) : (
+    <div
+      className={cx(
+        variant === "masonry"
+          ? "columns-1 gap-4 sm:columns-2 lg:columns-3"
+          : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
       )}
-    </Section>
+    >
+      {items}
+    </div>
   );
 }

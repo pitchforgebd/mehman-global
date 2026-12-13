@@ -108,6 +108,30 @@ page's Content tab, a post's cover image, or anywhere else that needs one.
 A file already in use elsewhere cannot be deleted until nothing references
 it — the system will say where it's used if you try.
 
+### Gallery, Videos, Clients and Company documents
+
+These four sidebar screens (under Library) hold the pictures, videos, client logos and licence/certificate scans that appear on the public site. Add or change something there and the website updates by itself, as long as the page's section is set to read from it.
+
+- **Gallery:** make an album, open it, drop several photographs at once. Give each real alt text (it is read aloud to blind visitors). Drag to reorder; Hide keeps a photograph without showing it.
+- **Videos:** paste any YouTube link. A poster image is optional; without one YouTube's own thumbnail is shown. The video loads only when a visitor clicks it.
+- **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if the logo should link.
+- **Company documents:** pick the heading it is filed under, add the page scans and an optional PDF. **Scans are public as soon as you save, so cover names, passport numbers and salaries first.**
+- **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
+- A file used by any of these cannot be deleted from Media until it is removed here first.
+
+### Documents (office spreadsheets)
+
+For staff who keep sheets such as a staff list or a payroll month. These are private: they appear only here, never on the website. Give someone the **Documents Manager** role (Users & Roles) and they see this screen and nothing else.
+
+1. **Add document:** type a title, choose the document's date (the month the sheet is about, not necessarily today), choose a CSV or XLSX file up to 2 MB. It opens at once as a table.
+2. **Edit:** click a cell and type, or press Enter or F2 to change what is there. Enter moves down. Escape cancels. Delete clears the selected cells. Undo reverses the last change.
+3. **Mark:** select cells (drag, or hold Shift and click) and press a colour. **Clear mark** removes it. Everyone who opens the file sees the same marks.
+4. **Save changes** (or Ctrl+S). If someone else saved first you are told who, and your edits stay on screen; download them, then reload.
+5. **Download XLSX / CSV** gives the file back, with marked cells coloured in the XLSX. Formulas are kept as the value they last calculated, and the sheet will not recalculate.
+6. **Delete file** removes it for everyone and cannot be undone. Who can delete is a separate permission.
+
+Only values are kept: fonts, column widths, merged cells and charts are not. A file over 5,000 rows or 60 columns must be split.
+
 ## 8. Leads
 
 Every form submission on the public site (a job order, an inquiry, a

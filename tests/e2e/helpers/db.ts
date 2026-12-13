@@ -123,6 +123,8 @@ export const TEST_PASSWORD = "dhaka manifest tuesday";
 export type TestUsers = {
   readonly super: string;
   readonly viewer: string;
+  /** The "Documents Manager" role: office staff who keep spreadsheets and nothing else. */
+  readonly hr: string;
   readonly locked: string;
   readonly firstRun: string;
 };
@@ -152,6 +154,7 @@ export function testUsers(project: string): TestUsers {
   return {
     super: `e2e-super-${suffix}@example.test`,
     viewer: `e2e-viewer-${suffix}@example.test`,
+    hr: `e2e-hr-${suffix}@example.test`,
     locked: `e2e-locked-${suffix}@example.test`,
     firstRun: `e2e-firstrun-${suffix}@example.test`,
   };
@@ -182,9 +185,10 @@ let cachedHash: string | undefined;
 
 export async function resetTestUsers(project: string): Promise<TestUsers> {
   const users = testUsers(project);
-  const roles = await query("SELECT id, name FROM roles WHERE name IN (?, ?)", [
+  const roles = await query("SELECT id, name FROM roles WHERE name IN (?, ?, ?)", [
     "Super Admin",
     "Viewer",
+    "Documents Manager",
   ]);
   const roleId = (name: string): string => {
     const found = roles.find((row) => row.name === name);
@@ -202,6 +206,7 @@ export async function resetTestUsers(project: string): Promise<TestUsers> {
   const accounts = [
     { email: users.super, name: "E2E Super", role: "Super Admin", first: false },
     { email: users.viewer, name: "E2E Viewer", role: "Viewer", first: false },
+    { email: users.hr, name: "E2E HR", role: "Documents Manager", first: false },
     { email: users.locked, name: "E2E Locked", role: "Viewer", first: false },
     // Its two timestamps are equal, which is what the application reads as "the
     // password has never been changed since this account was made".
@@ -273,6 +278,24 @@ export async function deletePagesTitled(prefix: string): Promise<void> {
 }
 
 /** Same idea as `deletePagesTitled`, for a test's own scratch posts. */
+/**
+ * Removes the Gallery, Videos, Clients and Company documents rows a run of
+ * `managed-content.spec.ts` created, by a name prefix unique to that run. The
+ * uploaded media files stay, as they do for every other spec.
+ */
+/** Removes the office spreadsheets a run of `documents.spec.ts` created, by title prefix. */
+export async function deleteDocumentsLike(prefix: string): Promise<void> {
+  await query("DELETE FROM sheet_documents WHERE title LIKE ?", [`${prefix}%`]);
+}
+
+export async function deleteManagedContentLike(prefix: string): Promise<void> {
+  const like = `${prefix}%`;
+  await query("DELETE FROM gallery_albums WHERE title LIKE ?", [like]);
+  await query("DELETE FROM videos WHERE title LIKE ?", [like]);
+  await query("DELETE FROM clients WHERE name LIKE ?", [like]);
+  await query("DELETE FROM company_documents WHERE title LIKE ?", [like]);
+}
+
 export async function deletePostsTitled(prefix: string): Promise<void> {
   await query("DELETE FROM posts WHERE title LIKE ?", [`${prefix}%`]);
 }

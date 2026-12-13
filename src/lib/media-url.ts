@@ -22,6 +22,19 @@ export function mediaImgProps(src: string): { src: string; srcSet?: string; size
   };
 }
 
+/**
+ * A URL that can be fetched directly, for the places that cannot take an
+ * `<img srcset>`: a CSS `background-image`, an Open Graph tag, a sitemap entry.
+ *
+ * A stored raster is `/media/<base>` with no extension and `/media/<base>` on
+ * its own is a 404, so it gets one real width. Anything else (an SVG, a PDF, an
+ * absolute URL, `/api/og?...`) is returned untouched.
+ */
+export function mediaFileUrl(src: string, width: number = 1280): string {
+  if (!src.startsWith("/media/") || HAS_EXTENSION.test(src)) return src;
+  return imageLoader({ src, width });
+}
+
 /** A small variant for an admin thumbnail; a path that already names a file is used as is. */
 export function thumbSrc(src: string): string {
   return HAS_EXTENSION.test(src) ? src : imageLoader({ src, width: 480 });

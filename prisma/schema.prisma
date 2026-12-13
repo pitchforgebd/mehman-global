@@ -374,6 +374,11 @@ model Media {
   createdAt    DateTime  @default(now())
 
   postCovers Post[] @relation("PostCover")
+  galleryImages       GalleryImage[]
+  videoPosters        Video[]
+  clientLogos         Client[]
+  companyDocPages     CompanyDocumentPage[]
+  companyDocPdfs      CompanyDocument[]
 
   @@index([folder, createdAt])
   @@index([checksum])
@@ -403,6 +408,149 @@ model PrivateFile {
 
   @@index([ownerType, ownerId])
   @@map("private_files")
+}
+
+// ───────────────────── Dashboard-managed public content ─────────────────────
+// Gallery, videos, client logos and company documents (licences, certificates).
+// Each is edited on its own admin screen and read by the public `source:
+// "dashboard"` sections through `content.getManaged()` — docs/04.
+
+model GalleryAlbum {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  title     String   @db.VarChar(120)
+  slug      String   @unique @db.VarChar(120)
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  images GalleryImage[]
+
+  @@index([sortOrder])
+  @@map("gallery_albums")
+}
+
+model GalleryImage {
+  id        String       @id @default(cuid()) @db.VarChar(30)
+  albumId   String       @db.VarChar(30)
+  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId   String       @db.VarChar(30)
+  media     Media        @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  alt       String       @db.VarChar(200)
+  caption   String?      @db.VarChar(160)
+  sortOrder Int          @default(0)
+  isVisible Boolean      @default(true)
+  createdAt DateTime     @default(now())
+
+  @@index([albumId, sortOrder])
+  @@index([mediaId])
+  @@map("gallery_images")
+}
+
+model Video {
+  id            String   @id @default(cuid()) @db.VarChar(30)
+  title         String   @db.VarChar(120)
+  /// The 11-character id only, never a URL (`parseYouTubeId`).
+  youtubeId     String   @db.VarChar(20)
+  /// Optional; the video's own YouTube thumbnail is used without one.
+  posterMediaId String?  @db.VarChar(30)
+  poster        Media?   @relation(fields: [posterMediaId], references: [id], onDelete: SetNull)
+  duration      String?  @db.VarChar(8)
+  sortOrder     Int      @default(0)
+  isVisible     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@index([posterMediaId])
+  @@map("videos")
+}
+
+model Client {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  name        String   @db.VarChar(60)
+  logoMediaId String?  @db.VarChar(30)
+  logo        Media?   @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
+  websiteUrl  String?  @db.VarChar(255)
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@index([logoMediaId])
+  @@map("clients")
+}
+
+/// A licence, certificate or letter shown on the public documents pages.
+/// Not the HR spreadsheet feature (`SheetDocument`), which is never public.
+model CompanyDocument {
+  id         String   @id @default(cuid()) @db.VarChar(30)
+  /// The heading it is listed under ("Company licence", "ISO certificates", …).
+  groupName  String   @db.VarChar(80)
+  title      String   @db.VarChar(120)
+  issuer     String?  @db.VarChar(80)
+  number     String?  @db.VarChar(40)
+  year       String?  @db.VarChar(8)
+  note       String?  @db.VarChar(160)
+  pdfMediaId String?  @db.VarChar(30)
+  pdf        Media?   @relation(fields: [pdfMediaId], references: [id], onDelete: SetNull)
+  sortOrder  Int      @default(0)
+  isVisible  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  pages CompanyDocumentPage[]
+
+  @@index([groupName, sortOrder])
+  @@index([pdfMediaId])
+  @@map("company_documents")
+}
+
+model CompanyDocumentPage {
+  id         String          @id @default(cuid()) @db.VarChar(30)
+  documentId String          @db.VarChar(30)
+  document   CompanyDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  mediaId    String          @db.VarChar(30)
+  media      Media           @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  alt        String          @db.VarChar(200)
+  sortOrder  Int             @default(0)
+
+  @@index([documentId, sortOrder])
+  @@index([mediaId])
+  @@map("company_document_pages")
+}
+
+// ───────────────────── Office spreadsheets (never public) ─────────────────────
+
+/// A CSV or XLSX an office user (HR, manager, moderator) keeps in the dashboard.
+/// Never reachable from the public site and never in a sitemap. The grid is
+/// stored as values only: `[{ name, rows: string[][], marks: { "row:col": 1-4 } }]`.
+model SheetDocument {
+  id           String      @id @default(cuid()) @db.VarChar(30)
+  title        String      @db.VarChar(160)
+  /// The date the document is about, chosen by whoever adds it.
+  docDate      DateTime    @db.Date
+  sourceFormat SheetFormat
+  originalName String      @db.VarChar(191)
+  sheets       Json
+  sheetCount   Int
+  rowCount     Int
+  /// Optimistic lock: a save names the version it was based on.
+  version      Int         @default(1)
+  createdById  String?     @db.VarChar(30)
+  updatedById  String?     @db.VarChar(30)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([docDate])
+  @@index([createdAt])
+  @@map("sheet_documents")
+}
+
+enum SheetFormat {
+  CSV
+  XLSX
 }
 
 // ───────────────────────────── SEO ─────────────────────────────

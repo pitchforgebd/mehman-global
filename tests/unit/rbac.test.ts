@@ -174,3 +174,32 @@ describe("removalProblem", () => {
     ).toMatch(/only Super Admin/i);
   });
 });
+
+describe("office documents (documents:*)", () => {
+  it("are kept out of the read-only Viewer role and every role that does not name them", async () => {
+    const { DEFAULT_ROLES } = await permissions();
+    const holders = DEFAULT_ROLES.filter((role) =>
+      role.permissions.some((key) => key.startsWith("documents:")),
+    ).map((role) => role.name);
+    // Super Admin and Admin hold every key; the dedicated role names its own three.
+    expect(holders.sort()).toEqual(["Admin", "Documents Manager", "Super Admin"]);
+  });
+
+  it("gives the office role add, edit and delete, and nothing that reaches users or settings", async () => {
+    const { DEFAULT_ROLES } = await permissions();
+    const role = DEFAULT_ROLES.find((entry) => entry.name === "Documents Manager");
+    expect(role?.permissions).toEqual([
+      "dashboard:view",
+      "documents:view",
+      "documents:manage",
+      "documents:delete",
+    ]);
+  });
+
+  it("lets a role that can edit documents still be refused the delete", async () => {
+    const { can } = await rbac();
+    const editor = actor("editor", ["dashboard:view", "documents:view", "documents:manage"]);
+    expect(can(editor, "documents:manage")).toBe(true);
+    expect(can(editor, "documents:delete")).toBe(false);
+  });
+});

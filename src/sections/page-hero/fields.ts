@@ -4,7 +4,15 @@ export const pageHeroFields: Fields = [
   { name: "eyebrow", label: "Eyebrow", type: "text", maxLength: 60 },
   { name: "title", label: "Title", type: "text", maxLength: 120, required: true },
   { name: "intro", label: "Intro", type: "textarea", maxLength: 320 },
-  { name: "media", label: "Photograph", type: "image", showWhen: { variant: ["with-image"] } },
+  {
+    name: "media",
+    label: "Photograph",
+    type: "image",
+    // Shown for the text-only layout too: adding a photograph there turns it
+    // into the picture layout (see render.tsx), rather than the field being
+    // hidden and the picture going into the faint background slot instead.
+    showWhen: { variant: ["default", "with-image"] },
+  },
   {
     name: "ctas",
     label: "Buttons",

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { sourceSchema } from "@/sections/source";
+
 /**
  * Licences, certificates and demand letters — docs/03 sections 3.4 to 3.6.
  *
@@ -22,12 +24,14 @@ export const documentSchema = z.object({
 });
 
 export const documentGallerySchema = z.object({
+  source: sourceSchema,
+  /** Used when `source` is `manual`; ignored otherwise. */
   groups: z
     .array(
       z.object({ title: z.string().min(1).max(80), items: z.array(documentSchema).min(1).max(20) }),
     )
-    .min(1)
-    .max(8),
+    .max(8)
+    .default([]),
 });
 
 export type DocumentGalleryData = z.infer<typeof documentGallerySchema>;

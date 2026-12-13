@@ -1,4 +1,11 @@
-import type { Crumb, Office, PostSummary, PublicSettings, ServiceLink } from "@/content/contract";
+import type {
+  Crumb,
+  ManagedContent,
+  Office,
+  PostSummary,
+  PublicSettings,
+  ServiceLink,
+} from "@/content/contract";
 import type { LinkIndex } from "@/sections/link";
 
 /**
@@ -15,6 +22,8 @@ export type SectionContext = {
   services: ServiceLink[];
   /** Posts for `blog-feed`, already ordered newest first. */
   posts: PostSummary[];
+  /** Gallery, videos, clients and company documents, for sections set to `source: "dashboard"`. */
+  managed: ManagedContent;
   /** The page being rendered, so `related-services` can leave it out. */
   currentPageId?: string;
   /** The trail for this page; empty on the home page. */

@@ -24,7 +24,11 @@ import type { SectionProps } from "@/sections/render-props";
 export function PageHeroSection({ section, ctx, headingId }: SectionProps<"page-hero">) {
   const { data, variant } = section;
   const compact = variant === "compact";
-  const withImage = variant === "with-image" && data.media;
+  // The picture layout is chosen by the layout setting *or* by there being a
+  // photograph: an editor who adds one to the text-only layout expects to see
+  // it, not a field that saved and did nothing. `with-image` with no photograph
+  // yet still shows the "Photo required" frame, as before.
+  const withImage = !compact && data.media && (variant === "with-image" || Boolean(data.media.src));
 
   return (
     <Section

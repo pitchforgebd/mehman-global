@@ -7,6 +7,7 @@ import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * The latest posts — docs/04 section 3.
@@ -36,10 +37,9 @@ export function BlogFeedSection({ section, ctx, headingId }: SectionProps<"blog-
               className="group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card) transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-brand hover:shadow-(--shadow-card-hover)"
             >
               {post.cover ? (
-                /* eslint-disable-next-line @next/next/no-img-element -- plain
-                   file until the media library lands in Phase 4. */
+                // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
                 <img
-                  src={post.cover}
+                  {...mediaImgProps(post.cover)}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"

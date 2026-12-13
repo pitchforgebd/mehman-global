@@ -414,7 +414,72 @@ export type ReadOptions = {
   preview?: boolean;
 };
 
+/* ── dashboard-managed content ───────────────────────────────────────────── */
+
+/**
+ * Gallery, videos, client logos and company documents, as the admin screens
+ * keep them — read by the `source: "dashboard"` sections through
+ * `content.getManaged()`. Plain data: every media reference is already turned
+ * into a `/media/…` path, so no section needs to know how files are stored.
+ */
+export type ManagedGalleryImage = {
+  readonly id: string;
+  readonly src: string;
+  readonly alt: string;
+  readonly caption?: string;
+};
+
+export type ManagedAlbum = {
+  readonly id: string;
+  readonly title: string;
+  readonly slug: string;
+  readonly images: readonly ManagedGalleryImage[];
+};
+
+export type ManagedVideo = {
+  readonly id: string;
+  readonly title: string;
+  readonly youtubeId: string;
+  readonly poster?: string;
+  readonly duration?: string;
+};
+
+export type ManagedClient = {
+  readonly id: string;
+  readonly name: string;
+  readonly src?: string;
+  readonly websiteUrl?: string;
+};
+
+export type ManagedDocument = {
+  readonly id: string;
+  readonly groupName: string;
+  readonly title: string;
+  readonly issuer?: string;
+  readonly number?: string;
+  readonly year?: string;
+  readonly note?: string;
+  readonly pages: readonly { readonly src: string; readonly alt: string }[];
+  readonly pdf?: string;
+};
+
+export type ManagedContent = {
+  readonly albums: readonly ManagedAlbum[];
+  readonly videos: readonly ManagedVideo[];
+  readonly clients: readonly ManagedClient[];
+  readonly documents: readonly ManagedDocument[];
+};
+
+export const EMPTY_MANAGED: ManagedContent = {
+  albums: [],
+  videos: [],
+  clients: [],
+  documents: [],
+};
+
 export interface ContentSource {
+  /** Visible gallery albums, videos, clients and company documents, in admin order. */
+  getManaged(opts: ReadOptions): Promise<ManagedContent>;
   getSettings(opts: ReadOptions): Promise<PublicSettings>;
   getMenus(opts: ReadOptions): Promise<PublicMenus>;
   getPageByPath(path: string, opts: ReadOptions): Promise<PublicPage | null>;

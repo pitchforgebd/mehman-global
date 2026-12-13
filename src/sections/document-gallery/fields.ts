@@ -1,12 +1,15 @@
 import type { Fields } from "@/sections/fields";
+import { sourceField, WHEN_MANUAL } from "@/sections/source";
 
 export const documentGalleryFields: Fields = [
+  sourceField("Licences & certificates"),
   {
     name: "groups",
     label: "Groups",
     type: "list",
-    min: 1,
+    min: 0,
     max: 8,
+    showWhen: WHEN_MANUAL,
     of: [
       { name: "title", label: "Group title", type: "text", maxLength: 80, required: true },
       {

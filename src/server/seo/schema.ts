@@ -1,5 +1,6 @@
 import type { Crumb, Office, PublicPage, PublicPost, PublicSettings } from "@/content/contract";
 import type { Section } from "@/sections/section";
+import { youtubeEmbedUrl, youtubeThumbnail } from "@/lib/youtube";
 
 /**
  * JSON-LD builders — docs/08 section A4.
@@ -157,8 +158,10 @@ export function videoSchemas(sections: Section[], base: string): JsonLd[] {
       .map((video) => ({
         "@type": "VideoObject",
         name: video.title,
-        thumbnailUrl: absolute(base, video.poster),
-        embedUrl: `https://www.youtube-nocookie.com/embed/${video.youtubeId}`,
+        thumbnailUrl: video.poster
+          ? absolute(base, video.poster)
+          : youtubeThumbnail(video.youtubeId),
+        embedUrl: youtubeEmbedUrl(video.youtubeId),
       }))
   );
 }

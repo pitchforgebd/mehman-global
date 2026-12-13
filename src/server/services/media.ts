@@ -612,7 +612,36 @@ export async function deleteMedia(
     }
   }
 
-  await db.media.delete({ where: { id } });
+  // The dashboard screens link media by foreign key, so unlike section JSON
+  // their use *is* known. A gallery image or document page cannot exist
+  // without its file (`Restrict`), so it is named here instead of surfacing
+  // as a database error; a poster, logo or PDF just becomes empty (`SetNull`).
+  const [galleryImages, docPages, posters, logos, pdfs] = await Promise.all([
+    db.galleryImage.count({ where: { mediaId: id } }),
+    db.companyDocumentPage.count({ where: { mediaId: id } }),
+    db.video.count({ where: { posterMediaId: id } }),
+    db.client.count({ where: { logoMediaId: id } }),
+    db.companyDocument.count({ where: { pdfMediaId: id } }),
+  ]);
+  const uses = [
+    galleryImages > 0 ? `${galleryImages} gallery image${galleryImages === 1 ? "" : "s"}` : null,
+    docPages > 0 ? `${docPages} company document page${docPages === 1 ? "" : "s"}` : null,
+    posters > 0 ? `${posters} video poster${posters === 1 ? "" : "s"}` : null,
+    logos > 0 ? `${logos} client logo${logos === 1 ? "" : "s"}` : null,
+    pdfs > 0 ? `${pdfs} document PDF${pdfs === 1 ? "" : "s"}` : null,
+  ].filter((use): use is string => use !== null);
+  if (uses.length > 0 && !options.force) {
+    return fail(
+      `That file is used by ${uses.join(", ")}. Remove it there first, or delete it anyway.`,
+    );
+  }
+
+  // Forced: the rows that cannot outlive their file go with it.
+  await db.$transaction([
+    db.galleryImage.deleteMany({ where: { mediaId: id } }),
+    db.companyDocumentPage.deleteMany({ where: { mediaId: id } }),
+    db.media.delete({ where: { id } }),
+  ]);
 
   const files = readVariants(row.variants).map((variant) => variant.file);
   // An image's `fileName` is a base path with no extension, so it is not a
@@ -624,7 +653,7 @@ export async function deleteMedia(
     if (await deleteStored("media", file)) filesRemoved += 1;
   }
 
-  await publishContent(["media"]);
+  await publishContent(["media", "managed"]);
   return ok({ id, originalName: row.originalName, filesRemoved });
 }
 

@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { categories } from "@/content/fixtures/posts";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { mediaFileUrl } from "@/lib/media-url";
 import { ogImageFallbackUrl } from "@/lib/og-image";
 import { verificationOf } from "@/lib/seo-verification";
 import { breadcrumbSchema, graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       type: "website",
       title,
       description: `Posts about ${category.name.toLowerCase()} from Mehman Global Services.`,
-      images: [ogImage],
+      images: [mediaFileUrl(ogImage)],
     },
     ...(settings.crawl.discourageIndexing ? { robots: { index: false, follow: false } } : {}),
     ...verificationOf(settings),

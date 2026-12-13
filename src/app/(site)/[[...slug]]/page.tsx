@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import { PageTemplate } from "@/components/site/PageTemplate";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { mediaFileUrl } from "@/lib/media-url";
 import { ogImageFallbackUrl } from "@/lib/og-image";
 import { verificationOf } from "@/lib/seo-verification";
 import { pageGraph } from "@/server/seo/schema";
@@ -68,7 +69,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       url: canonical,
       title: page.seo.title,
       description: page.seo.description,
-      images: [ogImage],
+      images: [mediaFileUrl(ogImage)],
     },
     ...(page.seo.noIndex || settings.crawl.discourageIndexing
       ? { robots: { index: false, follow: false } }
@@ -82,12 +83,13 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   const path = pathOf(slug);
   const opts = await readOptions();
 
-  const [page, settings, services, linkIndex, posts] = await Promise.all([
+  const [page, settings, services, linkIndex, posts, managed] = await Promise.all([
     content.getPageByPath(path, opts),
     content.getSettings(opts),
     content.listServices(opts),
     content.getLinkIndex(opts),
     content.listPosts({ perPage: 6 }, opts),
+    content.getManaged(opts),
   ]);
 
   if (!page) notFound();
@@ -99,6 +101,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     settings,
     services,
     posts: posts.items,
+    managed,
     currentPageId: page.id,
     breadcrumbs,
   };

@@ -5,6 +5,7 @@ import { DataBadge } from "@/components/ui/Badge";
 import { ParallaxFrame } from "@/components/motion/ParallaxLayer";
 import { RouteCode } from "@/components/ui/DataLabel";
 import type { SectionProps } from "@/sections/render-props";
+import { mediaImgProps } from "@/lib/media-url";
 
 /**
  * Home hero — docs/03 section 3.1 item 1.
@@ -48,10 +49,10 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
       className="relative isolate flex min-h-[32rem] flex-col justify-end overflow-hidden sm:min-h-[36rem] lg:min-h-[clamp(34rem,80vh,46rem)]"
     >
       <ParallaxFrame className="absolute inset-0 -z-20" distance={5}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- the variant
-            loader and media library arrive in Phase 4; this is a plain file. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
         <img
-          src={slide.image}
+          {...mediaImgProps(slide.image)}
+          sizes="100vw"
           alt=""
           aria-hidden="true"
           loading={index === 0 ? "eager" : "lazy"}

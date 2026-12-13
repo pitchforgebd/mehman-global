@@ -21,10 +21,33 @@ import type { SectionProps } from "@/sections/render-props";
 export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-wall">) {
   const { data, variant } = section;
 
+  // `dashboard` reads the Clients screen. A client's website becomes an
+  // external link; one without a website is a plain tile.
+  const logos: LogoWallData["logos"] =
+    data.source === "dashboard"
+      ? ctx.managed.clients.map((client) => ({
+          name: client.name,
+          ...(client.src ? { src: client.src } : {}),
+          ...(client.websiteUrl
+            ? {
+                link: {
+                  kind: "url" as const,
+                  href: client.websiteUrl,
+                  newTab: true,
+                  label: client.name,
+                  style: "link" as const,
+                },
+              }
+            : {}),
+        }))
+      : data.logos;
+
+  if (logos.length === 0) return null;
+
   const body =
     variant === "marquee" ? (
       <Marquee className="mt-10" speedSeconds={60}>
-        {data.logos.map((logo) => (
+        {logos.map((logo) => (
           <LogoItem
             key={logo.name}
             logo={logo}
@@ -35,11 +58,11 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
       </Marquee>
     ) : variant === "single" ? (
       <div className="mt-10 max-w-xs">
-        {data.logos[0] ? <LogoItem logo={data.logos[0]} index={ctx.linkIndex} /> : null}
+        {logos[0] ? <LogoItem logo={logos[0]} index={ctx.linkIndex} /> : null}
       </div>
     ) : (
       <ul className="mt-10 grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-4">
-        {data.logos.map((logo) => (
+        {logos.map((logo) => (
           <li key={logo.name}>
             <LogoItem logo={logo} index={ctx.linkIndex} />
           </li>

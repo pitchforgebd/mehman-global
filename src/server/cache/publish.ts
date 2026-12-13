@@ -22,7 +22,7 @@ import { db } from "@/server/db";
  * five seconds; doing only the second leaves every other worker stale for
  * ever. The pair is the whole mechanism.
  */
-export const CONTENT_TAGS = ["settings", "menus", "pages", "posts", "media"] as const;
+export const CONTENT_TAGS = ["settings", "menus", "pages", "posts", "media", "managed"] as const;
 
 export type ContentTag = (typeof CONTENT_TAGS)[number];
 

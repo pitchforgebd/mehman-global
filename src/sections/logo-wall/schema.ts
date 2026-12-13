@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { linkValueSchema } from "@/sections/link";
+import { sourceSchema } from "@/sections/source";
 
 /**
  * Partner, parent and sister-concern marks — docs/03 section 3.1 items 14-16.
@@ -15,7 +16,9 @@ export const logoSchema = z.object({
 });
 
 export const logoWallSchema = z.object({
-  logos: z.array(logoSchema).min(1).max(40),
+  source: sourceSchema,
+  /** Used when `source` is `manual`; ignored otherwise. */
+  logos: z.array(logoSchema).max(40).default([]),
   note: z.string().max(160).optional(),
 });
 

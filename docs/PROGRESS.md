@@ -913,4 +913,11 @@ Fixed properly, not patched around: `tests/e2e` now runs against its own databas
 - Uploaded raster images now actually render on the public site in the gallery, lightbox, logo wall and every `MediaImage` slot, and small originals no longer 404 (nearest stored width is served).
 - Checks and limits are in D-154: e2e passes on chromium; a visual check at phone/tablet/desktop widths is still the owner's.
 
+
+### Gallery, YouTube and Documents work (D-155 onward)
+
+- **Stage A done (2026-12-13):** lint is warning-free, the last five bare-path image renderers fixed, YouTube videos no longer need a poster or a manual flag. Details and the config that must not be set are in D-155.
+- **Stage B done (2026-12-13):** Gallery, Videos, Clients and Company documents are admin screens, and the four matching sections can read them (`source: dashboard`). D-156.
+- **Stage C done (2026-12-13):** Documents. Office staff add CSV/XLSX sheets (title + date), edit and mark them in a table, admin sees the same file, delete later. New role Documents Manager. D-157. The public module was renamed in the UI to Licences & certificates.
+
 <!-- Copy the block above for each phase as it starts -->

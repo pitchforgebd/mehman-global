@@ -20,16 +20,39 @@ import type { SectionProps } from "@/sections/render-props";
  *
  * `single` stays a single player for a page with one clip to make.
  */
-export function VideoGallerySection({ section, headingId }: SectionProps<"video-gallery">) {
+type Clip = {
+  youtubeId: string;
+  title: string;
+  poster?: string | undefined;
+  duration?: string | undefined;
+  available: boolean;
+};
+
+export function VideoGallerySection({ section, ctx, headingId }: SectionProps<"video-gallery">) {
   const { data, variant } = section;
 
-  const player = (video: (typeof data.videos)[number], index: number) => (
+  // `dashboard` reads the Videos screen; a video added there is playable from
+  // the start, so `available` is always true for it.
+  const videos: Clip[] =
+    data.source === "dashboard"
+      ? ctx.managed.videos.map((video) => ({
+          youtubeId: video.youtubeId,
+          title: video.title,
+          poster: video.poster,
+          duration: video.duration,
+          available: true,
+        }))
+      : data.videos;
+
+  if (videos.length === 0) return null;
+
+  const player = (video: Clip, index: number) => (
     <LazyVideo
-      key={video.title}
+      key={video.youtubeId + index}
       index={index}
       youtubeId={video.youtubeId}
       title={video.title}
-      poster={video.poster}
+      {...(video.poster ? { poster: video.poster } : {})}
       available={video.available}
       {...(video.duration ? { duration: video.duration } : {})}
     />
@@ -42,13 +65,13 @@ export function VideoGallerySection({ section, headingId }: SectionProps<"video-
       </Reveal>
 
       {variant === "single" ? (
-        <div className="mt-12 max-w-3xl">{data.videos.slice(0, 1).map(player)}</div>
+        <div className="mt-12 max-w-3xl">{videos.slice(0, 1).map(player)}</div>
       ) : (
         <TrackCarousel
           className="mt-12"
           label={section.heading?.title ?? "Videos"}
           perView={2}
-          items={data.videos.map(player)}
+          items={videos.map(player)}
         />
       )}
     </Section>

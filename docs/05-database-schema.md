@@ -549,6 +549,14 @@ model EmailLog {
 enum EmailStatus { QUEUED SENT FAILED GAVE_UP }
 ```
 
+### 2.y Office spreadsheets (D-157)
+
+`sheet_documents`: title, `docDate` (DATE), `sourceFormat` (CSV/XLSX), `originalName`, `sheets` (JSON grid + marks, values only), `sheetCount`, `rowCount` (so the list never reads the JSON), `version` (optimistic lock), `createdById`, `updatedById`. No relation to `media`; never public.
+
+### 2.x Dashboard-managed public content (D-156)
+
+`gallery_albums` (title, unique slug, sortOrder, isVisible) → `gallery_images` (mediaId, alt, caption, sortOrder, isVisible); `videos` (title, youtubeId, optional posterMediaId, duration); `clients` (name, optional logoMediaId, websiteUrl); `company_documents` (groupName, title, issuer, number, year, note, optional pdfMediaId) → `company_document_pages` (mediaId, alt). All carry `sortOrder` and `isVisible`. Media links are real foreign keys: a gallery image or document page cannot outlive its file (`Restrict`), a poster, logo or PDF just becomes empty (`SetNull`); `deleteMedia` names these uses instead of surfacing a database error. Every write calls `publishContent(["managed"])`; the public read is one cached `content.getManaged()`.
+
 ## 3. Indexing & query rules
 
 - Public page read: `Page` by `slug` (unique) + `publishedRevision` → 1 round-trip with `include`.

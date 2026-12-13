@@ -6,6 +6,9 @@ import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
+import { mediaImgProps } from "@/lib/media-url";
+import type { ManagedDocument } from "@/content/contract";
+import type { DocumentGalleryData } from "@/sections/document-gallery/schema";
 
 /**
  * Licences, certificates and demand letters — docs/03 sections 3.4 to 3.6.
@@ -17,9 +20,20 @@ import type { SectionProps } from "@/sections/render-props";
  * Editors are told on the field itself to redact personal data before upload;
  * this renders what it is given and cannot check that for them.
  */
-export function DocumentGallerySection({ section, headingId }: SectionProps<"document-gallery">) {
+export function DocumentGallerySection({
+  section,
+  ctx,
+  headingId,
+}: SectionProps<"document-gallery">) {
   const { data, variant } = section;
   const stacked = variant === "stacked";
+
+  // `dashboard` reads the Company documents screen, grouped by each
+  // document's group name in the order the groups first appear.
+  const groups: DocumentGalleryData["groups"] =
+    data.source === "dashboard" ? groupManaged(ctx.managed.documents) : data.groups;
+
+  if (groups.length === 0) return null;
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -28,7 +42,7 @@ export function DocumentGallerySection({ section, headingId }: SectionProps<"doc
       </Reveal>
 
       <div className="mt-12 flex flex-col gap-12">
-        {data.groups.map((group) => (
+        {groups.map((group) => (
           <section key={group.title} className="flex flex-col gap-5">
             <h3 className="text-h3 text-ink">{group.title}</h3>
 
@@ -43,10 +57,9 @@ export function DocumentGallerySection({ section, headingId }: SectionProps<"doc
                   className="flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card)"
                 >
                   {item.pages[0] ? (
-                    /* eslint-disable-next-line @next/next/no-img-element -- plain
-                       file until the media library lands in Phase 4. */
+                    // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
                     <img
-                      src={item.pages[0].src}
+                      {...mediaImgProps(item.pages[0].src)}
                       alt={item.pages[0].alt}
                       loading="lazy"
                       className={cx(
@@ -106,4 +119,22 @@ export function DocumentGallerySection({ section, headingId }: SectionProps<"doc
       </div>
     </Section>
   );
+}
+
+function groupManaged(documents: readonly ManagedDocument[]): DocumentGalleryData["groups"] {
+  const groups = new Map<string, DocumentGalleryData["groups"][number]["items"]>();
+  for (const doc of documents) {
+    const items = groups.get(doc.groupName) ?? [];
+    items.push({
+      title: doc.title,
+      pages: doc.pages.map((page) => ({ src: page.src, alt: page.alt })),
+      ...(doc.issuer ? { issuer: doc.issuer } : {}),
+      ...(doc.number ? { number: doc.number } : {}),
+      ...(doc.year ? { year: doc.year } : {}),
+      ...(doc.note ? { note: doc.note } : {}),
+      ...(doc.pdf ? { pdf: doc.pdf } : {}),
+    });
+    groups.set(doc.groupName, items);
+  }
+  return [...groups].map(([title, items]) => ({ title, items }));
 }

@@ -31,6 +31,7 @@ export function MediaPicker({
   canUpload = false,
   uploadKind = "image",
   folder,
+  allowSvg = false,
 }: {
   id: string;
   label: string;
@@ -42,6 +43,8 @@ export function MediaPicker({
   /** Images go through the resize pipeline; a PDF is stored as it arrives. */
   uploadKind?: "image" | "pdf";
   folder?: string;
+  /** The caller has checked `media:upload_svg`; without it an SVG is refused. */
+  allowSvg?: boolean;
 }) {
   const [chosen, setChosen] = useState<MediaRow | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -65,7 +68,7 @@ export function MediaPicker({
     if (!file) return;
     setUploadError(null);
     setUploading(true);
-    const result = await uploadMediaFile(file, { kind: uploadKind, folder });
+    const result = await uploadMediaFile(file, { kind: uploadKind, folder, allowSvg });
     setUploading(false);
     if (!result.ok) {
       setUploadError(result.error);
@@ -148,7 +151,7 @@ export function MediaPicker({
             id={id}
             type="file"
             aria-labelledby={labelId}
-            accept={acceptFor({ kind: uploadKind })}
+            accept={acceptFor({ kind: uploadKind, allowSvg })}
             disabled={uploading}
             onChange={(event) => {
               void handleFile(event.target.files?.[0]);

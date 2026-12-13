@@ -22,15 +22,23 @@ import type * as StorageFiles from "@/server/storage/files";
  * hand, so the dimension check is measured against a genuine header rather
  * than against a stub that agrees by construction.
  */
-const { mediaFindFirst, mediaCreate, mediaFindUnique, mediaDelete, postFindMany } = vi.hoisted(
-  () => ({
+const { mediaFindFirst, mediaCreate, mediaFindUnique, mediaDelete, postFindMany, usage } =
+  vi.hoisted(() => ({
     mediaFindFirst: vi.fn(),
     mediaCreate: vi.fn(),
     mediaFindUnique: vi.fn(),
     mediaDelete: vi.fn(),
     postFindMany: vi.fn(),
-  }),
-);
+    usage: {
+      galleryImageCount: vi.fn(),
+      galleryImageDeleteMany: vi.fn(),
+      docPageCount: vi.fn(),
+      docPageDeleteMany: vi.fn(),
+      videoCount: vi.fn(),
+      clientCount: vi.fn(),
+      docCount: vi.fn(),
+    },
+  }));
 
 const { writeStored, deleteStored, publishContent } = vi.hoisted(() => ({
   writeStored: vi.fn(),
@@ -49,6 +57,12 @@ vi.mock("@/server/db", () => ({
       delete: mediaDelete,
     },
     post: { findMany: postFindMany },
+    galleryImage: { count: usage.galleryImageCount, deleteMany: usage.galleryImageDeleteMany },
+    companyDocumentPage: { count: usage.docPageCount, deleteMany: usage.docPageDeleteMany },
+    video: { count: usage.videoCount },
+    client: { count: usage.clientCount },
+    companyDocument: { count: usage.docCount },
+    $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   },
 }));
 
@@ -627,7 +641,58 @@ describe("uploadImage — what is written and what is recorded", () => {
 
 /* ── deleting ───────────────────────────────────────────────────────────── */
 
+function noDashboardUse(): void {
+  usage.galleryImageCount.mockResolvedValue(0);
+  usage.docPageCount.mockResolvedValue(0);
+  usage.videoCount.mockResolvedValue(0);
+  usage.clientCount.mockResolvedValue(0);
+  usage.docCount.mockResolvedValue(0);
+  usage.galleryImageDeleteMany.mockResolvedValue({ count: 0 });
+  usage.docPageDeleteMany.mockResolvedValue({ count: 0 });
+}
+
 describe("deleteMedia", () => {
+  it("refuses while the Gallery or a Clients logo uses the file, and says where", async () => {
+    const { deleteMedia } = await service();
+    mediaFindUnique.mockResolvedValue({
+      id: "m3",
+      originalName: "logo.png",
+      fileName: "2026/02/m3-logo",
+      variants: [],
+    });
+    postFindMany.mockResolvedValue([]);
+    noDashboardUse();
+    usage.galleryImageCount.mockResolvedValue(2);
+    usage.clientCount.mockResolvedValue(1);
+
+    const result = await deleteMedia("m3");
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/2 gallery images, 1 client logo/);
+    expect(mediaDelete).not.toHaveBeenCalled();
+    expect(deleteStored).not.toHaveBeenCalled();
+  });
+
+  it("when forced, takes the gallery images and document pages that cannot outlive the file", async () => {
+    const { deleteMedia } = await service();
+    mediaFindUnique.mockResolvedValue({
+      id: "m4",
+      originalName: "scan.jpg",
+      fileName: "2026/02/m4-scan",
+      variants: [],
+    });
+    noDashboardUse();
+    usage.galleryImageCount.mockResolvedValue(1);
+    deleteStored.mockResolvedValue(true);
+
+    const result = await deleteMedia("m4", { force: true });
+
+    expect(result.ok).toBe(true);
+    expect(usage.galleryImageDeleteMany).toHaveBeenCalledWith({ where: { mediaId: "m4" } });
+    expect(usage.docPageDeleteMany).toHaveBeenCalledWith({ where: { mediaId: "m4" } });
+    expect(mediaDelete).toHaveBeenCalled();
+  });
+
   it("refuses while a post uses the file as its cover, and names the post", async () => {
     const { deleteMedia } = await service();
     mediaFindUnique.mockResolvedValue({
@@ -659,6 +724,7 @@ describe("deleteMedia", () => {
     });
     postFindMany.mockResolvedValue([]);
     deleteStored.mockResolvedValue(true);
+    noDashboardUse();
 
     const result = await deleteMedia("m1");
 
@@ -682,6 +748,7 @@ describe("deleteMedia", () => {
     });
     postFindMany.mockResolvedValue([]);
     deleteStored.mockResolvedValue(true);
+    noDashboardUse();
 
     const result = await deleteMedia("m2", { force: true });
 

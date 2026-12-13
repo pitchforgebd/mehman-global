@@ -24,6 +24,7 @@ function unreachable(method: string): never {
 }
 
 export const databaseSource: ContentSource = {
+  getManaged: () => unreachable("getManaged"),
   getSettings: () => unreachable("getSettings"),
   getMenus: () => unreachable("getMenus"),
   getPageByPath: () => unreachable("getPageByPath"),

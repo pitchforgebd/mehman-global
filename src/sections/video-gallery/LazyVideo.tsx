@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { Icon } from "@/icons/Icon";
+import { mediaImgProps } from "@/lib/media-url";
+import { youtubeEmbedUrl, youtubeThumbnail } from "@/lib/youtube";
 
 /**
  * A video card that costs nothing until it is wanted — docs/12 section 3.
@@ -25,7 +27,7 @@ export function LazyVideo({
 }: {
   youtubeId: string;
   title: string;
-  poster: string;
+  poster?: string | undefined;
   duration?: string | undefined;
   available: boolean;
   /** Numbered like the rest of the site's data (D-089). Omitted on a single. */
@@ -38,7 +40,7 @@ export function LazyVideo({
     return (
       <div className="aspect-video overflow-hidden rounded-lg border border-rule">
         <iframe
-          src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1`}
+          src={youtubeEmbedUrl(youtubeId, { autoplay: true })}
           title={title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -55,10 +57,9 @@ export function LazyVideo({
         onClick={() => (available ? setPlaying(true) : setNotified(true))}
         className="group/video relative block w-full overflow-hidden rounded-lg text-left focus-visible:outline-offset-4 focus-visible:outline-brand"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- plain file
-            until the media library lands in Phase 4. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a YouTube thumbnail or a stored poster, neither goes through the image loader */}
         <img
-          src={poster}
+          {...(poster ? mediaImgProps(poster) : { src: youtubeThumbnail(youtubeId) })}
           alt=""
           aria-hidden="true"
           loading="lazy"

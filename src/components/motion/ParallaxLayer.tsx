@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 
+import { mediaFileUrl } from "@/lib/media-url";
+
 /**
  * A background photograph that drifts as the section passes — docs/09 section 8.
  *
@@ -39,7 +41,9 @@ export function ParallaxLayer({ image }: { image: string }) {
       data-parallax-layer
       className="absolute inset-0 -z-20 bg-cover bg-center will-change-transform"
       style={{
-        backgroundImage: `url(${image})`,
+        // An uploaded photograph is a base path with no extension; a CSS
+        // background cannot pick a width itself, so it gets the largest one.
+        backgroundImage: `url(${mediaFileUrl(image, 1920)})`,
         scale: 1.12,
         ...(enabled ? { y } : {}),
       }}
