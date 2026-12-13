@@ -46,7 +46,7 @@ else
   echo "    archive: $ARCHIVE"
   if [ "$DRY_RUN" -eq 0 ]; then
     scp -P "${SSH_PORT}" "$ARCHIVE" "${TARGET}:${CPANEL_APP_ROOT}/_deploy.zip"
-    ssh -p "${SSH_PORT}" "${TARGET}" "cd '${CPANEL_APP_ROOT}' && unzip -oq _deploy.zip && rm -f _deploy.zip"
+    ssh -p "${SSH_PORT}" "${TARGET}" "cd '${CPANEL_APP_ROOT}' && chmod -R u+rwX .next prisma public src 2>/dev/null; unzip -oq _deploy.zip; rc=\$?; [ \$rc -le 1 ] && rm -f _deploy.zip"
   fi
 fi
 
