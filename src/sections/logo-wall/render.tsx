@@ -22,25 +22,27 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
   const { data, variant } = section;
 
   // `dashboard` reads the Clients screen. A client's website becomes an
-  // external link; one without a website is a plain tile.
-  const logos: LogoWallData["logos"] =
-    data.source === "dashboard"
-      ? ctx.managed.clients.map((client) => ({
-          name: client.name,
-          ...(client.src ? { src: client.src } : {}),
-          ...(client.websiteUrl
-            ? {
-                link: {
-                  kind: "url" as const,
-                  href: client.websiteUrl,
-                  newTab: true,
-                  label: client.name,
-                  style: "link" as const,
-                },
-              }
-            : {}),
-        }))
-      : data.logos;
+  // external link; one without a website is a plain tile. While the screen is
+  // still empty the typed logos are shown, so a site that has not added its
+  // first client yet is not left with a heading and nothing under it.
+  const fromScreen = data.source === "dashboard" && ctx.managed.clients.length > 0;
+  const logos: LogoWallData["logos"] = fromScreen
+    ? ctx.managed.clients.map((client) => ({
+        name: client.name,
+        ...(client.src ? { src: client.src } : {}),
+        ...(client.websiteUrl
+          ? {
+              link: {
+                kind: "url" as const,
+                href: client.websiteUrl,
+                newTab: true,
+                label: client.name,
+                style: "link" as const,
+              },
+            }
+          : {}),
+      }))
+    : data.logos;
 
   if (logos.length === 0) return null;
 

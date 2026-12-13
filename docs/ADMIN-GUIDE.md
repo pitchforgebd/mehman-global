@@ -116,6 +116,7 @@ These four sidebar screens (under Library) hold the pictures, videos, client log
 - **Videos:** paste any YouTube link. A poster image is optional; without one YouTube's own thumbnail is shown. The video loads only when a visitor clicks it.
 - **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if the logo should link.
 - **Company documents:** pick the heading it is filed under, add the page scans and an optional PDF. **Scans are public as soon as you save, so cover names, passport numbers and salaries first.**
+- **Home page "Employers we deploy to":** this logo wall reads Clients on its own. Add logos under Clients and they replace the placeholder names; until the first one is added the placeholders still show.
 - **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
 - A file used by any of these cannot be deleted from Media until it is removed here first.
 

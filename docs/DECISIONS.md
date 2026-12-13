@@ -1437,6 +1437,8 @@ A second consequence of the same root cause, found while mirroring the real data
 - A document scan is public as soon as it is saved; the form says so. Redaction is the editor's job, as for the typed-in document gallery.
 - `Field`'s `help`/`error` accept `undefined` (needed under `exactOptionalPropertyTypes`); no behaviour change.
 
+**Amended 2026-12-13 (logo wall).** The owner asked for the Clients logos to appear in the home page's "Employers we deploy to". The logo wall's `source` now defaults to the Clients screen (every saved section has no `source`, so it takes effect with no page edit and no data migration), and while the screen has no client the typed logos still show, so the section is never a heading over nothing. The other three sections keep `manual` as the default. Setting it to "Typed into this section" shows only the typed logos.
+
 **Left for the owner.** The home page's logo wall and video section still hold placeholder items typed into them (`/img/logos/*`, fixture clips). They are not switched, because switching an empty dashboard would blank them: add real logos and videos, then set each section's source. Existing local DB: `pnpm db:seed` re-syncs roles on a deployed database; on the local one only the role rows were synced, not the page content.
 
 **Verified:** typecheck, lint, 618+ unit tests (10 new render tests for the four sections, 3 for `deleteMedia`, 22 for the YouTube parser), `managed-content.spec.ts` on chromium against the isolated test database (admin add/edit/hide/delete, public images load with `naturalWidth > 0`, no iframe before a click, hidden and deleted items disappear from the page), axe on the four new screens.

@@ -1,15 +1,20 @@
 import type { Fields } from "@/sections/fields";
-import { sourceField, WHEN_MANUAL } from "@/sections/source";
+import { sourceField } from "@/sections/source";
 
 export const logoWallFields: Fields = [
-  sourceField("Clients"),
+  {
+    ...sourceField("Clients"),
+    help: "Add or change logos under Library > Clients and every page showing this section updates. Until the first client is added, the logos typed below are shown.",
+  },
   {
     name: "logos",
-    label: "Logos",
+    label: "Logos (shown until a client is added)",
     type: "list",
     min: 0,
     max: 40,
-    showWhen: WHEN_MANUAL,
+    // Shown for both, because the typed logos are the fallback until the Clients
+    // screen has an entry.
+
     bulkUpload: { imageField: "src", labelField: "name", folder: "clients", allowSvg: true },
     of: [
       {

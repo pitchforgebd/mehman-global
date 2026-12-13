@@ -172,8 +172,25 @@ describe("logo-wall from the dashboard", () => {
     expect(html.match(/<a /g)?.length).toBe(1);
   });
 
-  it("renders nothing without clients", () => {
+  it("is the default, so a section saved before the switch picks the screen up", () => {
+    const html = render(section({ logos: [{ name: "Typed Co" }] }), MANAGED);
+    expect(html).toContain("Al Rashid Construction");
+    expect(html).not.toContain("Typed Co");
+  });
+
+  it("shows the typed logos while the Clients screen is still empty, and nothing if there are none", () => {
+    const typed = render(
+      section({ source: "dashboard", logos: [{ name: "Typed Co" }] }),
+      EMPTY_MANAGED,
+    );
+    expect(typed).toContain("Typed Co");
     expect(render(section({ source: "dashboard" }), EMPTY_MANAGED)).toBe("");
+  });
+
+  it("shows only the typed logos when the section is set to manual", () => {
+    const html = render(section({ source: "manual", logos: [{ name: "Typed Co" }] }), MANAGED);
+    expect(html).toContain("Typed Co");
+    expect(html).not.toContain("Al Rashid Construction");
   });
 });
 

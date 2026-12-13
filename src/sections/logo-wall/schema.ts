@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { linkValueSchema } from "@/sections/link";
-import { sourceSchema } from "@/sections/source";
 
 /**
  * Partner, parent and sister-concern marks — docs/03 section 3.1 items 14-16.
@@ -16,7 +15,14 @@ export const logoSchema = z.object({
 });
 
 export const logoWallSchema = z.object({
-  source: sourceSchema,
+  /**
+   * Defaults to the Clients screen, unlike the other gallery sections: this is
+   * the home page's "Employers we deploy to", and the owner asked for the logos
+   * added under Clients to appear there. A section saved before the switch has
+   * no `source`, so it picks the screen up with no page edit; until a client is
+   * added the typed logos below still show (see render.tsx).
+   */
+  source: z.enum(["manual", "dashboard"]).default("dashboard"),
   /** Used when `source` is `manual`; ignored otherwise. */
   logos: z.array(logoSchema).max(40).default([]),
   note: z.string().max(160).optional(),
