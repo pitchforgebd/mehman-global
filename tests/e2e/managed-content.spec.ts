@@ -168,7 +168,9 @@ test("what is added on the four screens shows on a page, and what is hidden or d
 
   // Gallery: both images load (a bare stored path would 404 here).
   const photos = page.locator("main figure img");
-  await expect(photos).toHaveCount(2);
+  // The three browser projects run in parallel and each adds its own album, so
+  // the page can show more than this run's two pictures; never fewer.
+  await expect.poll(() => photos.count()).toBeGreaterThanOrEqual(2);
   for (const image of await photos.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect
@@ -187,7 +189,7 @@ test("what is added on the four screens shows on a page, and what is hidden or d
   );
 
   // Document: grouped under its heading, with the reference number.
-  await expect(page.getByText("RL-0000")).toBeVisible();
+  await expect(page.getByText("RL-0000").first()).toBeVisible();
 
   /* ── hide and delete on the admin side ─────────────────────────────────── */
   await page.goto("/admin/videos");

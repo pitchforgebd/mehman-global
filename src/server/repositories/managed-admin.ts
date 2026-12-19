@@ -172,3 +172,55 @@ export async function listCompanyDocuments(): Promise<CompanyDocumentRow[]> {
     })),
   }));
 }
+
+/* ── where it shows ──────────────────────────────────────────────────────── */
+
+export type ShownOnPage = {
+  readonly id: string;
+  readonly title: string;
+  readonly path: string;
+};
+
+const SECTION_FOR = {
+  gallery: "image-gallery",
+  videos: "video-gallery",
+  clients: "logo-wall",
+  documents: "document-gallery",
+} as const;
+
+export type ManagedKind = keyof typeof SECTION_FOR;
+
+/**
+ * The published pages whose sections read this screen.
+ *
+ * A screen only fills the website through a section set to it, and an editor
+ * adding a photograph has no way to tell whether any page is doing that. The
+ * answer is shown above each list so "I added it and nothing appeared" is
+ * explained on the screen where it happens. The logo wall is the one section
+ * that reads Clients unless told otherwise (D-156 amendment).
+ */
+export async function pagesShowing(kind: ManagedKind): Promise<ShownOnPage[]> {
+  const rows = await db.pageSection.findMany({
+    where: { type: SECTION_FOR[kind], isVisible: true, page: { status: "PUBLISHED" } },
+    select: {
+      data: true,
+      page: { select: { id: true, title: true, slug: true } },
+    },
+    orderBy: { page: { title: "asc" } },
+  });
+
+  const seen = new Set<string>();
+  const pages: ShownOnPage[] = [];
+  for (const row of rows) {
+    const source = (row.data as { source?: unknown } | null)?.source;
+    const reads = kind === "clients" ? source !== "manual" : source === "dashboard";
+    if (!reads || seen.has(row.page.id)) continue;
+    seen.add(row.page.id);
+    pages.push({
+      id: row.page.id,
+      title: row.page.title,
+      path: row.page.slug === "" ? "/" : `/${row.page.slug}`,
+    });
+  }
+  return pages;
+}

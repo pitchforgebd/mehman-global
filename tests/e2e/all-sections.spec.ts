@@ -64,7 +64,12 @@ test("every section type can be added, saved, published and rendered", async ({
   const title = `E2E all sections ${scopeFor(testInfo)}`;
   await deletePagesTitled(title);
   const pageErrors: string[] = [];
-  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("pageerror", (error) => {
+    // WebKit reports a link prefetch it cancelled on navigation as a page error
+    // ("…?_rsc=… due to access control checks."). That is not a page fault.
+    if (/\?_rsc=.*access control checks/.test(error.message)) return;
+    pageErrors.push(error.message);
+  });
 
   await signIn(page, users.super);
   await page.goto("/admin/pages");

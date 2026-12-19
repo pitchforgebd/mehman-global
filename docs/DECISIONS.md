@@ -1473,3 +1473,15 @@ A second consequence of the same root cause, found while mirroring the real data
 4. A new Page hero could not be saved: its optional route code `{from, to}` came back as empty keys and failed `length(3)`. `pruneEmpty` (second attempt only, after the data as sent failed) drops groups whose every field is empty. It cannot change anything that already saved.
 
 **Guards.** `tests/unit/uploaded-images.test.tsx` swaps every fixture picture for a bare upload path, renders each section and requires the bare path to appear nowhere a browser would fetch it (it fails on the old `ParallaxLayer`). `tests/e2e/hero-image.spec.ts` adds a photograph and a background through the editor and checks both load. `tests/e2e/all-sections.spec.ts` adds every section type from the editor's own picker, saves, publishes and renders the page; the type list is read from the registry, so a new section is covered when it is added.
+
+
+## D-159 -- Library lists start on their screen and say where they show
+
+**2026-12-19.** Owner added photographs on the Gallery screen and the website did not change. Nothing was broken: the published /gallery page had three Image gallery sections, all with typed-in demo photographs, and no section anywhere read the Gallery screen (D-156 made "Typed into this section" the default for the image, video and document galleries). Nothing in the admin said so.
+
+- **New sections start on the screen.** `image-gallery`, `video-gallery` and `document-gallery` defaults are now `source: "dashboard"` with empty lists, like `logo-wall` (D-156 amendment). Saved sections are untouched: a section with no `source` still parses as `manual` and keeps its typed items, so no live page changes on deploy.
+- **The screen says where it shows.** Gallery, Videos, Clients and Licences & certificates call `pagesShowing(kind)` (`src/server/repositories/managed-admin.ts`): visible sections of the matching type on published pages whose `source` reads the screen (Clients: anything but `manual`, because the logo wall defaults to the screen). `ShownOn` lists those pages with links to their editors, or warns *Not on the website yet* with the steps. It reads the saved section rows of published pages, not the published snapshot, so a change saved but not yet published can show here a little early. Good enough for a hint, and it never blocks anything.
+- **Live data was not changed.** Switching the live /gallery page over is an editor's job in the page editor (ADMIN-GUIDE), not a migration: public pages read the published revision snapshot, and rewriting it by SQL would bypass revisions and audit.
+
+**Verified:** unit (690), `managed-content`, `all-sections`, `sections`, `admin-a11y` e2e in chromium, firefox and mobile WebKit.
+

@@ -117,7 +117,8 @@ These four sidebar screens (under Library) hold the pictures, videos, client log
 - **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if the logo should link.
 - **Company documents:** pick the heading it is filed under, add the page scans and an optional PDF. **Scans are public as soon as you save, so cover names, passport numbers and salaries first.**
 - **Home page "Employers we deploy to":** this logo wall reads Clients on its own. Add logos under Clients and they replace the placeholder names; until the first one is added the placeholders still show.
-- **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
+- **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. A new Image gallery, Videos or Documents section starts on its screen already; an older one that holds typed-in items keeps them until you switch it. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
+- **"Not on the website yet":** each of the four screens says at the top which published pages show its list. If it says *Not on the website yet*, nothing will appear until a page has the matching section set to that screen. Example, the Gallery page: Pages → Gallery → Content → Add section → Image gallery → Where the items come from: *The Gallery screen* → Publish (delete the old typed-in photo sections if they are no longer wanted).
 - A file used by any of these cannot be deleted from Media until it is removed here first.
 
 ### Documents (office spreadsheets)

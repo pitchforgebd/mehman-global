@@ -86,7 +86,9 @@ describe("SectionEditor", () => {
         id: `test-${type}`,
         type,
         variant: definition.variants[0],
-        data: definition.defaults,
+        // The typed-in list only shows while the items are typed in; a new
+        // section starts on the dashboard screen.
+        data: { ...definition.defaults, source: "manual" },
       });
       return renderToStaticMarkup(
         <SectionEditor
