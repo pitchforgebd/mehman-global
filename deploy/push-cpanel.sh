@@ -64,6 +64,10 @@ if [ \$rc -gt 1 ] || [ ! -f _release/server.js ]; then
   rm -rf _release _old; exit 1
 fi
 rm -f _deploy.zip
+# A zip made by PowerShell's Compress-Archive extracts on Linux with folders
+# nobody can enter. Unzipping over the old app hid that (the old folders kept
+# their modes); a fresh extract does not, so set the modes before going live.
+chmod -R u+rwX,go+rX _release
 for entry in \$(ls -A _release); do
   if [ -e "\$entry" ]; then mv "\$entry" "_old/\$entry"; fi
   mv "_release/\$entry" "\$entry"
