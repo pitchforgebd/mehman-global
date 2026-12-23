@@ -38,6 +38,17 @@ Each file is referenced by `https://www.pexels.com/photo/<id>/`.
 | video-tradetest.jpg | 3379761 | Welder at work | Poster for the real clip |
 | video-briefing.jpg | 3862384 | Worker reading documents | Poster for the real clip |
 | video-arrival.jpg | 1719490 | Airport arrivals sign | Poster for the real clip |
+| hero-workers-crowd.jpg | 38043248 | Crowd of workers in yellow hard hats | A batch briefing in Dhaka |
+| about-team.jpg | 3183183 | Team at a table, from above | The office team |
+| interview-handshake.jpg | 5668859 | Employer shaking a candidate's hand | A real interview or signing |
+| site-crew.jpg | 38706752 | Crew on a construction site | A crew the agency deployed |
+| docs-clipboard.jpg | 8293670 | Worker in hi-vis holding a clipboard | Document checks at the office |
+| local-textile-worker.jpg | 31321016 | Smiling textile worker at a machine | A local placement |
+| local-textile-team.jpg | 39351213 | Women working in a textile factory | A local placement |
+| exec-meeting.jpg | 9034274 | Three professionals reviewing papers | An executive search meeting |
+| exec-interview.jpg | 18848927 | Candidate and recruiter shaking hands | An executive interview |
+| exec-handshake.jpg | 5439145 | Handshake by a window | An employer meeting |
+| contact-desk.jpg | 7709268 | Agent with a headset at a laptop | The front desk or call team |
 | parallax-process.jpg | 3818947 | Structural steel | — |
 | parallax-contact.jpg | 6726195 | Terminal concourse | — |
 
@@ -85,3 +96,5 @@ Appreciation pages. Replace each with the real scan, keeping the alt text
 accurate, and note that demand letters must have personal data redacted before
 upload — the editor field says so, and nothing in the system can check it for
 the editor.
+
+Added 2026-12-23 (D-164), downloaded at 1920 px, cropped to 3:2 and saved at JPEG quality 76. Stock is kept off the Gallery page, the Gallery album and the Success records / Letter of appreciation pages, where a visitor reads a photograph as the agency's own work.
