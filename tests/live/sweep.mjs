@@ -145,14 +145,21 @@ async function sweepPage(context, url, width) {
 async function checkForms(browser) {
   for (const path of ["/job-order-form", "/candidate-cv-form", "/contact-us"]) {
     const page = await browser.newPage();
-    let token = null;
-    page.on("response", (r) => {
-      if (r.request().method() === "POST" && r.request().headers()["next-action"])
-        token = r.status();
-    });
+    // Wait for the token call itself rather than a fixed time: on a busy host
+    // it can take several seconds after load.
+    const token = page
+      .waitForResponse(
+        (r) => r.request().method() === "POST" && Boolean(r.request().headers()["next-action"]),
+        {
+          timeout: 20_000,
+        },
+      )
+      .then((r) => r.status())
+      .catch(() => null);
     await page.goto(BASE + path, { waitUntil: "load" });
-    await page.waitForTimeout(4000);
-    if (token !== 200) note(path, `form token action answered ${token ?? "nothing"}, expected 200`);
+    const status = await token;
+    if (status !== 200)
+      note(path, `form token action answered ${status ?? "nothing within 20 s"}, expected 200`);
     await page.close();
   }
 }
