@@ -1521,3 +1521,14 @@ A second consequence of the same root cause, found while mirroring the real data
 
 **Known and pre-existing, not caused here** (each re-run on the previous code to check): Firefox "Page crashed" during the axe scan in `forms.spec.ts` (consultation form, job order steps); Firefox treats `/manifest.webmanifest` as a download in `routes.spec.ts`; the D-153 specs that expect rows the seed never creates.
 
+
+## D-163 -- Public pages declare `instant = false` themselves
+
+**2026-12-23.** The dev overlay reported "Next.js encountered uncached data during prerendering or a navigation" (`connection()` in `getContentVersion`, outside `<Suspense>`) on every public route: `/[[...slug]]`, `/blog`, `/blog/category/[slug]`, `/blog/[slug]`. D-093 already set `instant = false` on the site layout for exactly this reason (every page reads `contentVersion` from MySQL first), but in Next 16.4 the check validates the page segment too, and the layout's `false` does not cover it.
+
+- Each of the four routes now has `page-body.tsx` (the page, unchanged) and two entry files, the same split as the layout: `page.server.tsx` re-exports it with `export const instant = false`; `page.static.tsx` re-exports it without, because the static export has Cache Components off and Next rejects `instant` there.
+- Not a `<Suspense>` fallback around the content: that would put a loading block on every navigation, the jump the owner had just reported. The read is a memoised primary-key lookup; blocking on it is the intended behaviour, and this only says so.
+- Development-only: the production build and runtime behaviour are unchanged (84 public-route e2e tests pass).
+
+**Found, not fixed (pre-existing):** `pnpm build:static` fails with "Server Actions are not supported with static export" on the previous commit as well, so the Netlify preview build has been broken for some time. Separate scope.
+
