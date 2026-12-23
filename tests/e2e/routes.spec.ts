@@ -148,7 +148,7 @@ test.describe("public routes", () => {
 
     const whatsapp = page.getByRole("link", { name: "Chat on WhatsApp" });
     // Digits only: wa.me rejects spaces and a leading plus.
-    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+$/);
+    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/[1-9]\d{7,}$/);
     await expect(whatsapp).toHaveAttribute("rel", /noopener/);
 
     const top = page.getByRole("link", { name: "Back to the top" });

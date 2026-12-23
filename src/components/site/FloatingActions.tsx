@@ -1,4 +1,5 @@
 import { Icon } from "@/icons/Icon";
+import { whatsappNumber } from "@/lib/whatsapp";
 
 /**
  * The column of round buttons in the bottom-right corner — D-081.
@@ -24,8 +25,8 @@ import { Icon } from "@/icons/Icon";
  * 4.9:1 and is asserted in tests/unit/contrast.test.ts.
  */
 export function FloatingActions({ whatsapp }: { whatsapp?: string | undefined }) {
-  // `wa.me` wants digits only — no spaces, no plus.
-  const number = whatsapp?.replace(/\D/g, "");
+  // `wa.me` wants the international number as digits (src/lib/whatsapp.ts).
+  const number = whatsappNumber(whatsapp);
 
   return (
     <div

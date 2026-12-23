@@ -1542,3 +1542,14 @@ A second consequence of the same root cause, found while mirroring the real data
 - Removed purely editorial placeholder notes: the two logo walls' "Placeholder marks…" and the Gallery intro's "Replaced with the client's own photographs before launch".
 - **Deliberately not done:** stock photographs in the Gallery album or on Gallery, Success records and Letter of appreciation, where a visitor reads them as the agency's own work; any invented figures, testimonials or document scans. The "to confirm" stats, the placeholder testimonials and the placeholder licence/letter scans wait for the owner's real material.
 
+
+## D-165 -- Placeholder sections hidden on the live site; one phone number; WhatsApp link fixed
+
+**2026-12-23.** The owner chose to hide, not delete, everything that stood in for real material, and named 01714819444 as the correct number.
+
+- **Hidden (data kept, `isVisible = false`; unhide in the page editor once real material exists):** the six stats sections with unconfirmed figures (Home, About, Local, Executive, Bulk, Letter of appreciation); Home's testimonials (placeholder quotes) and video section (three invented titles on one placeholder video; the Videos screen is empty); the placeholder licence/letter scans on Legal documents, Success records and Letter of appreciation, plus Success records' text about those samples. Backup `~/db-backups/pre-hide-placeholders-*.sql.gz`; previous revisions remain.
+- **About → Sister concerns** was showing the client's logo: it had been saved with no `source`, so D-156's later default (`dashboard`) moved it onto the Clients screen. Pinned to `manual` (its own logos) and hidden, since those logos were placeholders too. Home's logo wall is the only one meant to read Clients.
+- **Phone:** Settings → Contact `phone` and `whatsapp` changed from 01829317005 to 01714819444; the head office already had 01714819444.
+- **WhatsApp button** linked `wa.me/01829317005`, which opens nothing: wa.me needs the international number. `src/lib/whatsapp.ts` drops a `00` prefix and gives an 11-digit local number starting with 0 the 880 code (`8801714819444`).
+- Not touched: Privacy policy and Terms still say their text awaits legal review. That note is accurate, and removing it is the owner's lawyer's call.
+
