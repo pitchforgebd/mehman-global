@@ -1532,3 +1532,13 @@ A second consequence of the same root cause, found while mirroring the real data
 
 **Found, not fixed (pre-existing):** `pnpm build:static` fails with "Server Actions are not supported with static export" on the previous commit as well, so the Netlify preview build has been broken for some time. Separate scope.
 
+
+## D-164 -- Better photographs on nine live pages; placeholder notes removed
+
+**2026-12-23.** The owner asked to copy images and text from amcoenterprise.com. Refused: CLAUDE.md allows that site as a structural reference only, and its text and photographs are another company's. Done instead, at the owner's choice of places:
+
+- Eleven Pexels photographs (`public/img/`, listed in `IMAGE-CREDITS.md`), 1920 px, 3:2, JPEG q76. They replace the home slider's first slide (an unrelated 735 px "AI mobile security" upload), the office photo that appeared in four places, and the boardroom photo that appeared in four; Local recruitment, Executive search and Contact us got a hero photograph where they had none.
+- Live data changed by a one-off script that checks each value it replaces, then publishes each touched page as the editor does (revision, version bump, audit). Fourteen changes on nine pages; backup `~/db-backups/pre-photos-20261223T151318Z.sql.gz`; previous revisions remain in Revisions.
+- Removed purely editorial placeholder notes: the two logo walls' "Placeholder marks…" and the Gallery intro's "Replaced with the client's own photographs before launch".
+- **Deliberately not done:** stock photographs in the Gallery album or on Gallery, Success records and Letter of appreciation, where a visitor reads them as the agency's own work; any invented figures, testimonials or document scans. The "to confirm" stats, the placeholder testimonials and the placeholder licence/letter scans wait for the owner's real material.
+
