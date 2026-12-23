@@ -21,6 +21,8 @@ export function CountUp({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
+  // Count with thousands commas only if the figure itself is written with them.
+  const grouped = typeof children === "string" ? children.includes(",") : true;
   const [display, setDisplay] = useState<number | null>(null);
 
   useEffect(() => {
@@ -42,8 +44,13 @@ export function CountUp({
           const progress = Math.min((now - start) / durationMs, 1);
           // easeOutCubic — settles rather than stopping dead
           const eased = 1 - Math.pow(1 - progress, 3);
-          setDisplay(Math.round(value * eased));
-          if (progress < 1) frame = requestAnimationFrame(tick);
+          // It ends on the editor's own text ("Shown as"), not on a number
+          // formatted here: "2026" became "2,026" and "18+" lost its plus
+          // once the count finished (D-162).
+          if (progress < 1) {
+            setDisplay(Math.round(value * eased));
+            frame = requestAnimationFrame(tick);
+          } else setDisplay(null);
         };
 
         frame = requestAnimationFrame(tick);
@@ -58,7 +65,7 @@ export function CountUp({
 
   return (
     <span ref={ref} className="tabular">
-      {display === null ? children : display.toLocaleString("en-US")}
+      {display === null ? children : grouped ? display.toLocaleString("en-US") : String(display)}
     </span>
   );
 }

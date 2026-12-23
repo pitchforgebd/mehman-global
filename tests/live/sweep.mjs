@@ -43,12 +43,13 @@ async function checkEndpoints() {
     "/robots.txt",
     "/sitemap.xml",
     "/feed.xml",
-    "/llms.txt",
     "/api/og?title=QA",
   ]) {
     await expect(path, [200]);
   }
   await expect("/this-page-does-not-exist-qa", [404]);
+  // Off until switched on under Settings, so 404 is a valid answer.
+  await expect("/llms.txt", [200, 404]);
   // Protected: must refuse without a session or secret, and never crash.
   const refuse = [401, 403, 404, 405, 307, 308];
   await expect("/api/documents", refuse, { method: "POST", body: "{}" });
@@ -85,33 +86,26 @@ async function sweepPage(context, url, width) {
     await page.waitForTimeout(800);
 
     if (width === 360) {
+      // A real hit test: is the middle of each visible link or button on the
+      // first screen actually reachable, or does a fixed element sit on it?
+      // The bottom CTA bar is left out: content scrolls under it by design.
       const covered = await page.evaluate(() => {
-        const fixed = [...document.querySelectorAll("body *")].filter((el) => {
-          const s = getComputedStyle(el);
-          return (
-            s.position === "fixed" &&
-            s.visibility !== "hidden" &&
-            Number(s.opacity) > 0.1 &&
-            el.getBoundingClientRect().height > 0
-          );
-        });
-        const targets = [...document.querySelectorAll("main a, main button")].filter((el) => {
-          const b = el.getBoundingClientRect();
-          return b.width > 0 && b.bottom > 0 && b.top < innerHeight;
-        });
         const out = [];
-        for (const f of fixed) {
-          if (f.closest("header, dialog")) continue;
-          const a = f.getBoundingClientRect();
-          for (const t of targets) {
-            if (f.contains(t) || t.contains(f)) continue;
-            const b = t.getBoundingClientRect();
-            const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-            const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-            if (x > 8 && y > 8)
+        for (const el of document.querySelectorAll("main a, main button")) {
+          const b = el.getBoundingClientRect();
+          if (b.width === 0 || b.top < 0 || b.bottom > innerHeight) continue;
+          const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          if (!top || el.contains(top) || top.contains(el)) continue;
+          let node = top;
+          while (node && node !== document.body) {
+            const style = getComputedStyle(node);
+            if (style.position === "fixed" && !node.closest("header, dialog, [data-sticky-cta]")) {
               out.push(
-                `${(t.textContent || t.getAttribute("aria-label") || t.tagName).trim().slice(0, 30)}`,
+                (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 30),
               );
+              break;
+            }
+            node = node.parentElement;
           }
         }
         return [...new Set(out)];
@@ -163,6 +157,14 @@ async function checkForms(browser) {
   }
 }
 
+/** Main text minus the per-visit captcha question. */
+const normalize = (text) =>
+  text
+    .split("\n")
+    .filter((line) => !/quick check/i.test(line))
+    .join("\n")
+    .trim();
+
 async function checkNavigation(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(BASE + "/", { waitUntil: "load" });
@@ -184,10 +186,11 @@ async function checkNavigation(browser) {
     await link.evaluate((a) => a.click());
     await page.waitForURL((u) => u.pathname === href, { timeout: 15_000 }).catch(() => {});
     await page.waitForTimeout(1500);
-    const viaClick = (await page.locator("main").innerText()).replace(/what is \d+ \+ \d+/g, "");
+    const viaClick = normalize(await page.locator("main").innerText());
     const direct = await browser.newPage();
     await direct.goto(BASE + href, { waitUntil: "load" });
-    const viaLoad = (await direct.locator("main").innerText()).replace(/what is \d+ \+ \d+/g, "");
+    await direct.waitForTimeout(2500);
+    const viaLoad = normalize(await direct.locator("main").innerText());
     await direct.close();
     if (viaClick.trim() !== viaLoad.trim())
       note(href, "clicking to it shows different content from loading it");

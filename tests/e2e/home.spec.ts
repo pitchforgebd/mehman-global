@@ -303,6 +303,22 @@ test.describe("home", () => {
     expect(html).toContain("340");
   });
 
+  test("a counted figure ends on the text the editor typed", async ({ page }) => {
+    // It used to end on its own formatting: "2026" became "2,026" and a
+    // trailing "+" disappeared once the count finished (D-162).
+    const response = await page.goto("/");
+    const html = (await response?.text()) ?? "";
+    const figures = page.locator("dd span.tabular");
+    const count = await figures.count();
+    expect(count).toBeGreaterThan(0);
+    await figures.first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2000);
+    for (let i = 0; i < count; i++) {
+      const shown = (await figures.nth(i).innerText()).trim();
+      expect(html, `"${shown}" is not what the server rendered`).toContain(`>${shown}<`);
+    }
+  });
+
   test("unconfirmed figures are visibly marked", async ({ page }) => {
     await page.goto("/");
     // Three of the four stats are placeholders. Scoped to the markers in the
