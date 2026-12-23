@@ -17,7 +17,12 @@ export const galleryImageSchema = z.object({
 
 export const imageGallerySchema = z.object({
   source: sourceSchema,
-  /** `dashboard` only: one album's slug. Empty shows every album, each under its title. */
+  /** `dashboard` only: the ticked albums' slugs. Empty shows every album, each under its title. */
+  albums: z.array(z.string().max(120)).max(20).default([]),
+  /**
+   * Before D-161: one album typed by hand (its slug, though editors typed the
+   * title). Still read when `albums` is empty; the picker replaces it.
+   */
   album: z.string().max(120).optional(),
   /** Used when `source` is `manual`; ignored otherwise. */
   images: z.array(galleryImageSchema).max(40).default([]),

@@ -57,7 +57,7 @@ export async function Footer({
   const email = head?.email ?? settings.contact.email;
 
   return (
-    <footer data-theme="inverse" className="bg-brand-band text-paper">
+    <footer data-theme="inverse" className="bg-brand-band pb-20 text-paper lg:pb-0">
       <Container>
         {/* Hidden by globals.css when the page already ends in its own call to
             action: two dark bands asking the same thing, one after the other,

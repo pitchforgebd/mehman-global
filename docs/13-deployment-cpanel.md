@@ -61,9 +61,13 @@ rsync -az --delete --exclude '.env' dist/ <cpuser>@host:~/apps/site/
 ssh <cpuser>@host 'touch ~/apps/site/tmp/restart.txt'      # Passenger restart
 ```
 
-**Without SSH**: upload zip via File Manager into `apps/site`, extract (overwrite), then press **Restart** in Setup Node.js App.
+**Without rsync, with SSH** (this host): `bash deploy/push-cpanel.sh` copies the zip up, extracts it into `apps/site/_release/`, swaps each top-level entry of the bundle into place (the previous ones go to `_old/`), restarts Passenger, waits for `/api/health` to report the new commit, then deletes `_old/`. If the health check fails it swaps `_old/` back and restarts. **Never extract a new zip on top of the running app** (D-160): files an older build had and the new one does not stay behind, and stale prerendered `.rsc` payloads plus old chunks made every lead form call a Server Action the new server no longer had.
+
+**Without SSH**: upload the zip via File Manager, extract it into an **empty** folder, then rename the old `.next`, `node_modules`, `server.js` etc. away and move the new ones in (same swap as above), then press **Restart** in Setup Node.js App.
 
 Keep the previous zip for one-click rollback.
+
+**After every deploy**: `BASE_URL=https://<domain> pnpm qa:live` (read-only sweep: every sitemap page at 360/768/1280, form token, endpoints).
 
 ## 5. Database migrations
 

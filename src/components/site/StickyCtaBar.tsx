@@ -5,8 +5,10 @@ import { popupProps } from "@/lib/popup-props";
 /**
  * docs/03 section 2 — mobile-only sticky bar with the two submission CTAs.
  *
- * A server component with no JS: visibility is CSS, and the page gets bottom
- * padding so the bar never covers the last line of content.
+ * A server component with no JS: visibility is CSS, and the footer gets bottom
+ * padding so the bar never covers the last line of the page. On a hero page it
+ * appears once the hero, which carries the same two buttons, has scrolled by
+ * (globals.css, D-162).
  */
 export function StickyCtaBar({ ctas }: { ctas: SiteNav["ctas"] }) {
   return (

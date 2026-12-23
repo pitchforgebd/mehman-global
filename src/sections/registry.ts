@@ -75,6 +75,12 @@ export type SectionDefinition = {
   fields: Fields;
   defaults: unknown;
   variants: readonly [string, ...string[]];
+  /**
+   * `false` for the types that never print the envelope heading because they
+   * carry their own title fields; the editor then hides its Heading box rather
+   * than offer inputs that change nothing on the page (D-162).
+   */
+  heading?: false;
 };
 
 /** The variants declared for each type, read back off the schema. */
@@ -87,6 +93,7 @@ function variantsOf(type: SectionType): readonly [string, ...string[]] {
 
 export const sectionRegistry = {
   "hero-slider": {
+    heading: false,
     label: "Hero slider",
     icon: "deployment",
     fields: heroSliderFields,
@@ -94,6 +101,7 @@ export const sectionRegistry = {
     variants: variantsOf("hero-slider"),
   },
   "page-hero": {
+    heading: false,
     label: "Page hero",
     icon: "stamp",
     fields: pageHeroFields,
@@ -101,6 +109,7 @@ export const sectionRegistry = {
     variants: variantsOf("page-hero"),
   },
   stats: {
+    heading: false,
     label: "Figures",
     icon: "metrics",
     fields: statsFields,
@@ -150,6 +159,7 @@ export const sectionRegistry = {
     variants: variantsOf("route-network"),
   },
   "cta-band": {
+    heading: false,
     label: "Call to action",
     icon: "arrowRight",
     fields: ctaBandFields,
@@ -227,6 +237,7 @@ export const sectionRegistry = {
     variants: variantsOf("image-gallery"),
   },
   "anchor-nav": {
+    heading: false,
     label: "Jump links",
     icon: "link",
     fields: anchorNavFields,
@@ -241,6 +252,7 @@ export const sectionRegistry = {
     variants: variantsOf("document-gallery"),
   },
   "pull-quote": {
+    heading: false,
     label: "Pull quote",
     icon: "demandLetter",
     fields: pullQuoteFields,
@@ -269,6 +281,7 @@ export const sectionRegistry = {
     variants: variantsOf("form-embed"),
   },
   "spacer-divider": {
+    heading: false,
     label: "Spacer or divider",
     icon: "minus",
     fields: spacerDividerFields,

@@ -46,8 +46,21 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
 
   if (logos.length === 0) return null;
 
+  // A marquee needs enough logos to fill the row twice over; with a handful it
+  // is one logo sliding past again and again (the live home page with its
+  // first client). Below that it lays the same tiles out as a still row.
+  const scrolls = logos.length >= MARQUEE_MIN;
+
   const body =
-    variant === "marquee" ? (
+    variant === "marquee" && !scrolls ? (
+      <ul className="mt-10 flex flex-wrap items-center gap-6">
+        {logos.map((logo) => (
+          <li key={logo.name}>
+            <LogoItem logo={logo} index={ctx.linkIndex} className="h-24 w-48" />
+          </li>
+        ))}
+      </ul>
+    ) : variant === "marquee" ? (
       <Marquee className="mt-10" speedSeconds={60}>
         {logos.map((logo) => (
           <LogoItem
@@ -84,6 +97,9 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
     </Section>
   );
 }
+
+/** The fewest logos that read as a moving band rather than one logo repeating. */
+const MARQUEE_MIN = 6;
 
 function LogoItem({
   logo,

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Controller,
+  useController,
   useFieldArray,
   useForm,
   useWatch,
@@ -13,10 +14,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 
 import {
+  listAlbumsForPicker,
   searchCategoriesForLink,
   searchPagesForLink,
   searchPostsForLink,
   searchServicesForLink,
+  type AlbumOption,
   type ServiceOption,
 } from "@/actions/link-search";
 import { LinkValuePicker } from "@/components/admin/LinkValuePicker";
@@ -143,7 +146,7 @@ export function SectionEditor({
   return (
     <FormEngineContext.Provider value={{ control, getValues, canUpload, canUploadSvg }}>
       <div className="flex flex-col gap-6">
-        <EnvelopeFields variants={definition.variants} />
+        <EnvelopeFields variants={definition.variants} showHeading={definition.heading !== false} />
         <div className="flex flex-col gap-6">
           {definition.fields.map((field) => (
             <FieldRenderer
@@ -179,7 +182,13 @@ function spacingLabel(spacing: string): string {
   }
 }
 
-function EnvelopeFields({ variants }: { variants: readonly string[] }) {
+function EnvelopeFields({
+  variants,
+  showHeading,
+}: {
+  variants: readonly string[];
+  showHeading: boolean;
+}) {
   const { control } = useFormEngine();
   const baseId = useId();
 
@@ -273,19 +282,55 @@ function EnvelopeFields({ variants }: { variants: readonly string[] }) {
         />
       </div>
 
-      <fieldset className="flex flex-col gap-4 rounded-md border border-rule p-4">
-        <legend className="px-1 text-sm font-medium text-ink">Heading</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+      {showHeading ? (
+        <fieldset className="flex flex-col gap-4 rounded-md border border-rule p-4">
+          <legend className="px-1 text-sm font-medium text-ink">Heading</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Controller
+              control={control}
+              name="heading.eyebrow"
+              render={({ field: rhf }) => (
+                <Field id={`${baseId}-eyebrow`} label="Eyebrow">
+                  {(props) => (
+                    <Input
+                      {...props}
+                      value={asString(rhf.value)}
+                      maxLength={60}
+                      onChange={(e) => rhf.onChange(e.target.value)}
+                    />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              control={control}
+              name="heading.align"
+              render={({ field: rhf }) => (
+                <Field id={`${baseId}-align`} label="Alignment">
+                  {(props) => (
+                    <Select
+                      {...props}
+                      value={asString(rhf.value) || "start"}
+                      onChange={(e) => rhf.onChange(e.target.value)}
+                    >
+                      <option value="start">Start</option>
+                      <option value="center">Center</option>
+                    </Select>
+                  )}
+                </Field>
+              )}
+            />
+          </div>
           <Controller
             control={control}
-            name="heading.eyebrow"
+            name="heading.title"
             render={({ field: rhf }) => (
-              <Field id={`${baseId}-eyebrow`} label="Eyebrow">
+              <Field id={`${baseId}-heading-title`} label="Title">
                 {(props) => (
                   <Input
                     {...props}
                     value={asString(rhf.value)}
-                    maxLength={60}
+                    maxLength={160}
                     onChange={(e) => rhf.onChange(e.target.value)}
                   />
                 )}
@@ -294,57 +339,23 @@ function EnvelopeFields({ variants }: { variants: readonly string[] }) {
           />
           <Controller
             control={control}
-            name="heading.align"
+            name="heading.subtitle"
             render={({ field: rhf }) => (
-              <Field id={`${baseId}-align`} label="Alignment">
+              <Field id={`${baseId}-subtitle`} label="Subtitle">
                 {(props) => (
-                  <Select
+                  <Textarea
                     {...props}
-                    value={asString(rhf.value) || "start"}
+                    rows={2}
+                    value={asString(rhf.value)}
+                    maxLength={320}
                     onChange={(e) => rhf.onChange(e.target.value)}
-                  >
-                    <option value="start">Start</option>
-                    <option value="center">Center</option>
-                  </Select>
+                  />
                 )}
               </Field>
             )}
           />
-        </div>
-        <Controller
-          control={control}
-          name="heading.title"
-          render={({ field: rhf }) => (
-            <Field id={`${baseId}-heading-title`} label="Title">
-              {(props) => (
-                <Input
-                  {...props}
-                  value={asString(rhf.value)}
-                  maxLength={160}
-                  onChange={(e) => rhf.onChange(e.target.value)}
-                />
-              )}
-            </Field>
-          )}
-        />
-        <Controller
-          control={control}
-          name="heading.subtitle"
-          render={({ field: rhf }) => (
-            <Field id={`${baseId}-subtitle`} label="Subtitle">
-              {(props) => (
-                <Textarea
-                  {...props}
-                  rows={2}
-                  value={asString(rhf.value)}
-                  maxLength={320}
-                  onChange={(e) => rhf.onChange(e.target.value)}
-                />
-              )}
-            </Field>
-          )}
-        />
-      </fieldset>
+        </fieldset>
+      ) : null}
 
       <Controller
         control={control}
@@ -428,6 +439,7 @@ function blankLeaf(descriptor: FieldDescriptor): unknown {
     case "richtext":
       return EMPTY_RICH_DOC;
     case "list":
+    case "albums":
       return [];
     case "group":
       return blankValueFor(descriptor.of);
@@ -499,7 +511,128 @@ function FieldRenderer({
     return <ListField descriptor={descriptor} path={path} variant={variant} />;
   }
 
+  if (descriptor.type === "albums") {
+    return <AlbumsField descriptor={descriptor} path={path} parentPath={parentPath} />;
+  }
+
   return <LeafField descriptor={descriptor} path={path} />;
+}
+
+/**
+ * The image gallery's album picker (D-161): one checkbox per album on the
+ * Gallery screen, storing slugs. It also owns the older free-text `album`
+ * beside it, which editors filled with a title as often as a slug: that value
+ * pre-ticks whichever album it names, and the first change moves the choice
+ * into `albums` and clears `album`, so one field decides from then on.
+ */
+function AlbumsField({
+  descriptor,
+  path,
+  parentPath,
+}: {
+  descriptor: FieldDescriptor;
+  path: string;
+  parentPath: string;
+}) {
+  const { control } = useFormEngine();
+  const { field } = useController({ control, name: path });
+  const { field: legacy } = useController({ control, name: `${parentPath}.album` });
+  const [options, setOptions] = useState<AlbumOption[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const groupId = useId();
+
+  useEffect(() => {
+    let active = true;
+    void listAlbumsForPicker({}).then(
+      (result) => {
+        if (!active) return;
+        if (result.ok) setOptions(result.data);
+        else setFailed(true);
+      },
+      () => active && setFailed(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const stored = Array.isArray(field.value)
+    ? field.value.filter((slug): slug is string => typeof slug === "string")
+    : [];
+  const legacyValue: unknown = legacy.value;
+  const legacyName = typeof legacyValue === "string" ? legacyValue.trim().toLowerCase() : "";
+  const ticked = (album: AlbumOption) =>
+    stored.length > 0
+      ? stored.includes(album.slug)
+      : legacyName !== "" &&
+        (album.slug.toLowerCase() === legacyName ||
+          album.title.trim().toLowerCase() === legacyName);
+
+  function toggle(album: AlbumOption, on: boolean) {
+    const current = (options ?? []).filter(ticked).map((option) => option.slug);
+    const next = on
+      ? [...new Set([...current, album.slug])]
+      : current.filter((s) => s !== album.slug);
+    field.onChange(next);
+    if (legacyValue !== undefined) legacy.onChange(undefined);
+  }
+
+  const chosen = options?.filter(ticked).length ?? 0;
+
+  return (
+    <fieldset
+      className="flex flex-col gap-3 rounded-md border border-rule p-4"
+      aria-describedby={`${groupId}-help`}
+    >
+      <legend className="px-1 text-sm font-medium text-ink">{descriptor.label}</legend>
+      <p id={`${groupId}-help`} className="text-sm text-ink-3">
+        {descriptor.help}
+      </p>
+      {failed ? (
+        <p className="text-sm text-danger">
+          The albums could not be loaded. Reload the page to try again.
+        </p>
+      ) : options === null ? (
+        <p className="text-sm text-ink-3">Loading albums…</p>
+      ) : options.length === 0 ? (
+        <p className="text-sm text-ink-2">
+          No albums yet. Make one under Library → Gallery; this section shows it as soon as it has a
+          visible photograph.
+        </p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-2">
+            {options.map((album) => {
+              const note = !album.isVisible
+                ? "hidden, not shown on the site"
+                : album.imageCount === 0
+                  ? "no photographs yet"
+                  : `${album.imageCount} photograph${album.imageCount === 1 ? "" : "s"}`;
+              return (
+                <li key={album.slug}>
+                  <Checkbox
+                    id={`${groupId}-${album.slug}`}
+                    label={
+                      <>
+                        {album.title} <span className="text-ink-3">({note})</span>
+                      </>
+                    }
+                    checked={ticked(album)}
+                    onChange={(e) => toggle(album, e.target.checked)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm text-ink-2" aria-live="polite">
+            {chosen === 0
+              ? "Showing every album."
+              : `Showing ${chosen} of ${options.length} albums.`}
+          </p>
+        </>
+      )}
+    </fieldset>
+  );
 }
 
 /**
@@ -1224,7 +1357,8 @@ function LeafInput({
 
     case "group":
     case "list":
-      // Never reached: both are handled in `FieldRenderer`/`ListField`
+    case "albums":
+      // Never reached: all three are handled in `FieldRenderer`/`ListField`
       // before anything gets this far down.
       return null;
   }

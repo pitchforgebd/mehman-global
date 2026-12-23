@@ -139,6 +139,12 @@ test.describe("public routes", () => {
 
   test("the floating actions sit clear of the sticky bar", async ({ page }) => {
     await page.goto("/");
+    // On a hero page they wait until the hero has scrolled by (D-162), where
+    // the browser supports scroll-driven animations.
+    if (await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))) {
+      await expect(page.getByRole("link", { name: "Back to the top" })).toBeHidden();
+    }
+    await page.evaluate(() => window.scrollTo(0, 2000));
 
     const whatsapp = page.getByRole("link", { name: "Chat on WhatsApp" });
     // Digits only: wa.me rejects spaces and a leading plus.
@@ -155,6 +161,7 @@ test.describe("public routes", () => {
     // On a phone they must not land on top of the sticky CTA bar.
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 2000));
     const bar = await page.locator("[data-sticky-cta]").boundingBox();
     const chatMobile = await whatsapp.boundingBox();
     if (bar && chatMobile) {

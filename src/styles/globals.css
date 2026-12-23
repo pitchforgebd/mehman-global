@@ -298,6 +298,54 @@ body:has(main [data-hero]) header[data-site-header]:not([data-scrolled]) [data-h
   box-shadow: var(--shadow-card);
 }
 
+/* The floating buttons and the mobile CTA bar on a page's first screen (D-162).
+   At the top of a hero page the hero already carries both calls to action, and
+   the fixed bar and the round buttons landed on top of them and on the
+   slider's controls at 360 px. Where scroll-driven animations exist they stay
+   out of the way until the visitor has scrolled: the bar and WhatsApp once most
+   of a hero has gone by, back-to-top (pointless at the top) on every page.
+   CSS only, so both stay server components with no script; opacity and
+   transform only; `visibility` keeps a hidden button out of the tab order.
+   Elsewhere (Firefox today) they show from the start, as before. */
+@keyframes reveal-after-scroll {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-back-to-top] {
+    animation: reveal-after-scroll linear both;
+    animation-timeline: scroll(root);
+    animation-range: 60vh 80vh;
+  }
+
+  /* Below lg only: on a wide screen WhatsApp sits clear of the hero. */
+  @media (width < 64rem) {
+    body:has(main [data-hero]) [data-sticky-cta],
+    body:has(main [data-hero]) [data-floating-whatsapp] {
+      animation: reveal-after-scroll linear both;
+      animation-timeline: scroll(root);
+      animation-range: 45vh 60vh;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-back-to-top],
+    body:has(main [data-hero]) [data-sticky-cta],
+    body:has(main [data-hero]) [data-floating-whatsapp] {
+      animation-timing-function: steps(1, end);
+    }
+  }
+}
+
 /* The footer opens with a call to action. When the page's last section is one
    already, the footer's stands down. CSS because the footer lives in the layout
    and cannot know which page it is under; where :has() is missing both show. */

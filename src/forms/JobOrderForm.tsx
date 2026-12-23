@@ -583,6 +583,7 @@ export function JobOrderForm() {
             <CaptchaField
               id={`${prefix}-captcha`}
               question={captcha.question}
+              failed={captcha.failed}
               error={errors.captchaAnswer}
               register={register("captchaAnswer")}
             />

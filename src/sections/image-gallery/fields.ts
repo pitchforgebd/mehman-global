@@ -4,12 +4,10 @@ import { sourceField, WHEN_DASHBOARD, WHEN_MANUAL } from "@/sections/source";
 export const imageGalleryFields: Fields = [
   sourceField("Gallery"),
   {
-    name: "album",
-    label: "Album",
-    type: "text",
-    maxLength: 120,
-    placeholder: "client-visits",
-    help: "The album's short name (its address, shown on the Gallery screen). Leave empty to show every album, each under its own title.",
+    name: "albums",
+    label: "Which albums",
+    type: "albums",
+    help: "Tick the albums this section shows. Leave all unticked to show every album, each under its own title.",
     showWhen: WHEN_DASHBOARD,
   },
   {

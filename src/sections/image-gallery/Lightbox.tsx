@@ -54,16 +54,38 @@ export function Lightbox({
     const grid = gridRef.current;
     if (!grid) return;
 
-    const onClick = (event: MouseEvent) => {
-      const target = (event.target as HTMLElement).closest("img");
-      if (!target) return;
-      const all = Array.from(grid.querySelectorAll("img"));
-      const position = all.indexOf(target);
+    const all = Array.from(grid.querySelectorAll("img"));
+    // Reachable by keyboard too: each picture becomes a focusable control once
+    // the script has loaded (without it they are plain full-width images, so
+    // nothing promises an action that cannot happen). The alt text stays the
+    // accessible name.
+    for (const img of all) {
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-haspopup", "dialog");
+    }
+
+    const openFrom = (target: EventTarget | null) => {
+      const img = (target as HTMLElement | null)?.closest("img");
+      const position = img ? all.indexOf(img) : -1;
       if (position >= 0) open(position);
+      return position >= 0;
+    };
+    const onClick = (event: MouseEvent) => {
+      openFrom(event.target);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.key === "Enter" || event.key === " ") && openFrom(event.target)) {
+        event.preventDefault();
+      }
     };
 
     grid.addEventListener("click", onClick);
-    return () => grid.removeEventListener("click", onClick);
+    grid.addEventListener("keydown", onKeyDown);
+    return () => {
+      grid.removeEventListener("click", onClick);
+      grid.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   const current = index === null ? null : images[index];
@@ -72,7 +94,10 @@ export function Lightbox({
     <>
       <div
         ref={gridRef}
-        className={cx("grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_img]:cursor-zoom-in", className)}
+        className={cx(
+          "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_img]:cursor-zoom-in [&_img]:focus-visible:outline-2 [&_img]:focus-visible:outline-offset-2 [&_img]:focus-visible:outline-brand",
+          className,
+        )}
       >
         {children}
       </div>

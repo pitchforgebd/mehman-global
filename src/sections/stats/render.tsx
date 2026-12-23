@@ -68,6 +68,13 @@ export function StatsSection({ section }: SectionProps<"stats">) {
                 to confirm
               </span>
             ) : null}
+            {/* The editor has always offered a note per figure; it was never
+                printed (D-162). Inside the `dt`, so the dl structure holds. */}
+            {item.note ? (
+              <span className="basis-full text-sm tracking-normal text-ink-2 normal-case">
+                {item.note}
+              </span>
+            ) : null}
           </dt>
 
           <dd className="flex flex-col gap-3">

@@ -112,6 +112,7 @@ it — the system will say where it's used if you try.
 
 These four sidebar screens (under Library) hold the pictures, videos, client logos and licence/certificate scans that appear on the public site. Add or change something there and the website updates by itself, as long as the page's section is set to read from it.
 
+- **Choosing albums for a page:** in the page editor, an Image gallery set to *The Gallery screen* shows **Which albums** with a tick box per album. Tick the ones this section should show; leave them all unticked to show every album, each under its own title.
 - **Gallery:** make an album, open it, drop several photographs at once. Give each real alt text (it is read aloud to blind visitors). Drag to reorder; Hide keeps a photograph without showing it.
 - **Videos:** paste any YouTube link. A poster image is optional; without one YouTube's own thumbnail is shown. The video loads only when a visitor clicks it.
 - **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if the logo should link.

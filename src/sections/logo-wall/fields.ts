@@ -29,5 +29,11 @@ export const logoWallFields: Fields = [
       { name: "link", label: "Link", type: "link" },
     ],
   },
-  { name: "note", label: "Note", type: "text", maxLength: 160 },
+  {
+    name: "note",
+    label: "Note",
+    type: "text",
+    maxLength: 160,
+    help: "Small print under the logos. Clear it once real client logos are in, if it still talks about placeholders.",
+  },
 ];

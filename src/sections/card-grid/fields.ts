@@ -30,7 +30,14 @@ export const cardGridFields: Fields = [
         type: "image",
         showWhen: { variant: ["image", "link-tile", "compact"] },
       },
-      { name: "tag", label: "Tag", type: "text", maxLength: 24 },
+      {
+        name: "tag",
+        label: "Tag",
+        type: "text",
+        maxLength: 24,
+        // The icon and numbered layouts have no place for it (D-162).
+        showWhen: { variant: ["image", "link-tile", "compact"] },
+      },
       { name: "title", label: "Title", type: "text", maxLength: 60, required: true },
       { name: "text", label: "Text", type: "textarea", maxLength: 220 },
       { name: "link", label: "Link", type: "link" },

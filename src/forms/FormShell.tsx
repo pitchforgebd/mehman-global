@@ -257,21 +257,43 @@ export function fileError(error: unknown): string | undefined {
 export function useFormToken(): {
   readonly token: string | null;
   readonly question: string | null;
+  /** The token could not be fetched even after one reload; the form cannot be sent. */
+  readonly failed: boolean;
 } {
   const [state, setState] = useState<{ token: string; question: string } | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
+    // A tab left open across a deploy still runs the previous build's script,
+    // whose Server Action id the new server does not know, so the call is
+    // refused (D-160). Reload once to pick up the current build; a second
+    // failure in the same tab is reported instead of looping.
+    const recover = () => {
+      if (!active) return;
+      if (window.sessionStorage.getItem(TOKEN_RELOAD_KEY) === null) {
+        window.sessionStorage.setItem(TOKEN_RELOAD_KEY, "1");
+        window.location.reload();
+        return;
+      }
+      setFailed(true);
+    };
     void issueFormTokenAction().then((result) => {
-      if (active && result.ok) setState(result.data);
-    });
+      if (!active) return;
+      if (result.ok) {
+        window.sessionStorage.removeItem(TOKEN_RELOAD_KEY);
+        setState(result.data);
+      } else recover();
+    }, recover);
     return () => {
       active = false;
     };
   }, []);
 
-  return { token: state?.token ?? null, question: state?.question ?? null };
+  return { token: state?.token ?? null, question: state?.question ?? null, failed };
 }
+
+const TOKEN_RELOAD_KEY = "form-token-reload";
 
 /** The placeholder every form's `formToken` default value starts as — see `useFormToken`. */
 export const PENDING_FORM_TOKEN = "pending";
@@ -280,20 +302,25 @@ export const PENDING_FORM_TOKEN = "pending";
 export function CaptchaField({
   id,
   question,
+  failed = false,
   error,
   register,
 }: {
   id: string;
   question: string | null;
+  failed?: boolean;
   error?: FieldError | undefined;
   register: UseFormRegisterReturn;
 }) {
+  const message = failed
+    ? "This page was updated while it was open. Reload it to send the form."
+    : error?.message;
   return (
     <Field
       id={id}
       label={question ? `Quick check: what is ${question}?` : "Loading a quick check…"}
       help="This keeps automated spam out — it is not shared or stored."
-      {...(error?.message ? { error: error.message } : {})}
+      {...(message ? { error: message } : {})}
       required
     >
       {(props) => (

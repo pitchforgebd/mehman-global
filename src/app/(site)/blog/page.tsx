@@ -124,7 +124,13 @@ async function PostList({ page }: { page: number }) {
 function PostListSkeleton() {
   return (
     <Container className="pb-24">
-      <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+      {/* At least a screen tall, so the footer never shows here first and is
+          pushed down when the posts arrive (a 0.11 layout shift on a phone
+          with the old 16rem block, D-162). */}
+      <div className="flex min-h-svh flex-col gap-10">
+        <div className="aspect-video animate-pulse rounded-lg border border-rule bg-paper-2 md:aspect-[21/9]" />
+        <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+      </div>
     </Container>
   );
 }

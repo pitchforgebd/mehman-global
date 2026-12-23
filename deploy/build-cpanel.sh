@@ -59,7 +59,10 @@ else
   printf '\033[33mWARNING: quality gate skipped (--skip-checks)\033[0m\n'
 fi
 
-say "Building (output: standalone)"
+say "Building (output: standalone) from a clean .next"
+# A build reuses .next/static and writes only what changed, so files from an
+# earlier local build can ride along into dist/ (D-160). Start clean.
+rm -rf .next
 pnpm build
 
 # ── 2. Assemble the bundle ──────────────────────────────────────────────────

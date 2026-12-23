@@ -10,7 +10,9 @@ import { Icon } from "@/icons/Icon";
  * in `globals.css`, which already turns itself off under reduced motion.
  *
  * The column clears the mobile sticky CTA bar rather than sitting under it,
- * which is the only reason its offset differs by width.
+ * which is the only reason its offset differs by width. Back-to-top, and on a
+ * hero page WhatsApp too, wait until the visitor has scrolled (globals.css,
+ * D-162), so they never sit on the hero's own buttons.
  *
  * Its label is "Chat on WhatsApp", not "Message us on WhatsApp": the latter
  * matched the contact form's Message field in every accessible-name query,
@@ -32,6 +34,7 @@ export function FloatingActions({ whatsapp }: { whatsapp?: string | undefined })
     >
       {number ? (
         <a
+          data-floating-whatsapp
           href={`https://wa.me/${number}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -42,6 +45,7 @@ export function FloatingActions({ whatsapp }: { whatsapp?: string | undefined })
       ) : null}
 
       <a
+        data-back-to-top
         href="#main"
         className="flex size-11 items-center justify-center rounded-full border border-rule bg-paper/95 text-ink-2 shadow-(--shadow-card) backdrop-blur-[2px] transition-colors duration-(--dur-fast) hover:border-brand hover:text-brand-deep"
       >

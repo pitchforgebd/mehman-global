@@ -296,6 +296,7 @@ function PhotoTile({ card }: { card: Card }) {
 
       <div data-theme="inverse" className="flex min-h-36 flex-col gap-2 p-5 sm:p-6">
         <Icon name={iconFor(card)} size="lg" decorative className="text-paper/80" />
+        {card.tag ? <span className="text-label text-paper/80">{card.tag}</span> : null}
         <span className="mt-auto font-medium text-paper">{card.title}</span>
         {card.text ? <span className="text-sm text-paper/85">{card.text}</span> : null}
       </div>
@@ -328,7 +329,7 @@ function TileInner({ card, variant }: { card: Card; variant: string }) {
           />
         ) : null}
 
-        {card.tag && !showImage ? (
+        {card.tag ? (
           <span className="w-fit rounded-xs bg-paper-2 px-2 py-1 text-label text-ink-2">
             {card.tag}
           </span>

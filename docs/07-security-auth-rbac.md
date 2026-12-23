@@ -118,7 +118,7 @@ All responses:
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload   (enable preload only after HTTPS is confirmed everywhere)
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 Cross-Origin-Opener-Policy: same-origin
 X-Frame-Options: SAMEORIGIN     (public routes — the admin live preview iframes the site)
 X-Frame-Options: DENY           (admin routes)

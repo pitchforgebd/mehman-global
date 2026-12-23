@@ -46,11 +46,21 @@ export function RouteNetworkSection({ section, headingId }: SectionProps<"route-
     </span>
   );
 
+  // The origin city and each corridor's note were editable but never printed
+  // (D-162); both layouts carry them now.
+  const origin = (
+    <p className={cx("mt-4 text-sm", body)}>
+      Departing from <span className={cx("font-medium", strong)}>{data.origin.city}</span>{" "}
+      <span className={cx("text-code", code)}>{data.origin.code}</span>
+    </p>
+  );
+
   if (variant === "list") {
     return (
       <Section {...envelopeProps(section)} labelledBy={headingId}>
         <Reveal>
           <Heading id={headingId} {...headingProps(section.heading)} />
+          {origin}
         </Reveal>
 
         <ul
@@ -67,6 +77,15 @@ export function RouteNetworkSection({ section, headingId }: SectionProps<"route-
                 <span className={cx("font-medium", strong)}>{corridor.country}</span>
                 <span className={cx("text-sm", quiet)}>{corridor.cities.join(", ")}</span>
                 <span className={cx("ml-auto text-sm", body)}>{corridor.trades}</span>
+                {corridor.since || corridor.note ? (
+                  <span className={cx("basis-full text-sm", quiet)}>
+                    {corridor.since ? (
+                      <span className="tabular text-code">Since {corridor.since}</span>
+                    ) : null}
+                    {corridor.since && corridor.note ? " · " : null}
+                    {corridor.note}
+                  </span>
+                ) : null}
               </div>
             </Reveal>
           ))}
@@ -79,6 +98,7 @@ export function RouteNetworkSection({ section, headingId }: SectionProps<"route-
     <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Reveal>
         <Heading id={headingId} {...headingProps(section.heading)} />
+        {origin}
       </Reveal>
 
       <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -100,6 +120,7 @@ export function RouteNetworkSection({ section, headingId }: SectionProps<"route-
             >
               <p className={cx("text-sm", quiet)}>{corridor.cities.join(", ")}</p>
               <p className={cx("border-t pt-2 text-sm", rule, body)}>{corridor.trades}</p>
+              {corridor.note ? <p className={cx("text-sm", quiet)}>{corridor.note}</p> : null}
               {corridor.since ? (
                 <span className={cx("tabular text-code", quiet)}>Since {corridor.since}</span>
               ) : null}

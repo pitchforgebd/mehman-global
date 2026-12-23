@@ -1485,3 +1485,37 @@ A second consequence of the same root cause, found while mirroring the real data
 
 **Verified:** unit (690), `managed-content`, `all-sections`, `sections`, `admin-a11y` e2e in chromium, firefox and mobile WebKit.
 
+
+## D-160 -- Deploys swap the app folder instead of unzipping over it; a form whose token fails reloads once
+
+**2026-12-23.** A QA sweep of the live site found every lead form broken: on `/job-order-form`, `/candidate-cv-form`, the contact panel and the popup forms the token request (`issueFormTokenAction`, fired on mount) answered **409 "Server Action not found"**, so no form could be sent (0 inquiries, job orders or CVs had ever been stored). The browser was running chunks from the 2026-12-07 build (`0u9865un6hche.js` → `00vuq_95tkf6a.js`, action id `00090f74…`) while the server knew `00af315c…`. Cause: `push-cpanel.sh`'s scp path ran `unzip -o` **on top of** the live folder, so whatever an older build had and a newer one did not stayed: about twenty prerendered `.rsc`/`.segments` files from 2026-12-07, their chunks, and a 9.6 MB runtime `route-cache`.
+
+- **Swap, not overwrite.** The zip is extracted into `_release/`; each top-level entry it ships is moved into place and the previous one into `_old/`; Passenger restarts; the script waits for `/api/health` to report the new commit, then deletes `_old/`, or swaps it back and restarts if the health check never passes. Entries the bundle does not ship (`.env`, `tmp/`, `stderr.log`) are untouched; the database and `~/storage` are never involved. rsync keeps `--delete` and now also excludes `stderr.log` and `_old/`.
+- **Clean build.** `build-cpanel.sh` removes `.next` before `pnpm build`, so `dist/` never carries chunks from an earlier local build.
+- **Stale tabs.** A visitor with a tab open across a deploy still runs the old script. `useFormToken` now reloads the page once (flag in `sessionStorage`) when the token call fails or is refused; a second failure shows "This page was updated while it was open. Reload it to send the form." on the captcha field instead of a form that silently cannot submit.
+- Also dropped `interest-cohort=()` from `Permissions-Policy`: browsers no longer recognise it and logged a console warning on every page.
+
+**Verified:** see D-162.
+
+## D-161 -- Image gallery: pick albums with checkboxes
+
+**2026-12-23.** The owner added an Image gallery to the home page, set it to the Gallery screen, typed the album's name ("New") into **Album**, and nothing showed. The field wanted the album's slug (`new`) and the renderer compared slugs exactly, so a title never matched and the section rendered nothing.
+
+- `albums: string[]` (slugs, max 20) replaces the free-text `album`; none ticked = every album, each under its own title. The legacy `album` stays in the schema for saved data and is still read when `albums` is empty.
+- Matching (`src/sections/image-gallery/albums.ts`) accepts a slug, id or title, case and surrounding spaces ignored, so the live home section (`album: "New"`) shows its album with no data change. A name that matches nothing shows nothing rather than everything.
+- Editor: field type `albums` renders a checkbox per album with its photo count or "hidden"/"no photographs yet", and "Showing every album" / "Showing N of M albums". It pre-ticks the album a legacy `album` names and, on the first change, moves the choice into `albums` and clears `album`. The options come from `listAlbumsForPicker` (`src/actions/link-search.ts`), `signed-in` like the other picker searches because it returns titles and slugs only and the picker sits on screens with different permissions.
+
+## D-162 -- QA pass: every field reaches the page, mobile first screen, layout jumps
+
+**2026-12-23.** The owner asked for a QA-engineer check of every section, API and page. Findings and fixes:
+
+- **Round-trip test** (`tests/unit/section-roundtrip.test.tsx`): for every type × variant × source it fills every field the editor shows (a unique token per text, a fresh upload per picture, a labelled link, two rows per list), parses as a save does, renders the real component and requires every token in the HTML. It found fields an editor could fill and never see, all fixed: stats **Note** per figure; route network origin **City**, corridor **Note**, and **Active since** in the list layout; card grid **Tag** in the link-tile and photo-tile cards (and no longer offered in the icon/numbered layouts, which have no place for it); document gallery pages 2+ (only page one could ever be seen; the cover and a strip of the other pages now share a lightbox). The **Heading** box (eyebrow/title/subtitle) was offered on all 27 types but seven never print it (hero slider, page hero, stats, CTA band, pull quote, spacer, jump links): `SectionDefinition.heading: false` hides it there.
+- **Lightbox keyboard.** Gallery photos opened on click only; once the script loads each becomes a focusable `role="button"` that Enter/Space opens.
+- **Mobile first screen.** On the home page at 360 px the WhatsApp and back-to-top buttons sat on the hero's "Submit your CV", back-to-top showed at scroll 0, and the bottom CTA bar repeated the hero's buttons over the slider's controls. With scroll-driven animations (CSS only, both stay server components): back-to-top appears after 60vh on every page; on a hero page the bar and WhatsApp appear once the hero has mostly scrolled by. Browsers without them (Firefox) keep the old behaviour. The bar's bottom padding moved from `main` to the footer so it no longer covers the footer's last line.
+- **Jumps.** The blog list's loading block was 16rem, so the footer showed and was pushed down (layout shift 0.11 on a phone). It is now at least a screen tall. Video cards: the centred play button sat on the two-line title on a phone; it is top-left. Logo wall with fewer than six logos (the live site has one client) lays them out as a still row instead of one logo marqueeing past repeatedly.
+- **"Old content"** could not be reproduced in a fresh browser: in-site navigation and direct loads match, server reads are per-request. The stale 2026-12-07 files (D-160) are the likely source and go with the first swap deploy. `staleTimes` was not changed: the response's `x-nextjs-stale-time` wins over it in Next 16.
+- **Live sweep** (`tests/live/sweep.mjs`, `pnpm qa:live`, read-only): every sitemap URL at 360/768/1280 (console/page errors, 4xx/5xx, broken images after scrolling, sideways overflow, h1 count, layout shift > 0.05, a fixed element covering a link on the first phone screen), the form token on the form pages, menu-click vs direct-load content, public endpoints 200 and protected ones refusing. Run before and after every deploy (docs/13).
+- **Content for the owner, not code:** stats "to confirm" pills and footnote, placeholder testimonials, the logo wall's "Placeholder marks…" note, two different phone numbers (home contact section vs footer/settings), a 735 px hero slide photograph.
+
+**Known and pre-existing, not caused here** (each re-run on the previous code to check): Firefox "Page crashed" during the axe scan in `forms.spec.ts` (consultation form, job order steps); Firefox treats `/manifest.webmanifest` as a download in `routes.spec.ts`; the D-153 specs that expect rows the seed never creates.
+

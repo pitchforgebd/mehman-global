@@ -73,8 +73,10 @@ export function LazyVideo({
           className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/25 to-ink/5"
         />
 
-        <span className="absolute inset-0 flex items-center justify-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-brand text-brand-ink shadow-(--shadow-card-hover) transition-[background-color,transform] duration-(--dur-fast) group-hover/video:scale-105 group-hover/video:bg-brand-deep">
+        {/* Top-left, not centred: on a phone-width card a centred button sat
+            on the two-line title pinned to the foot (D-162). */}
+        <span className="absolute top-4 left-4">
+          <span className="flex size-14 items-center justify-center rounded-full bg-brand text-brand-ink shadow-(--shadow-card-hover) transition-[background-color,transform] duration-(--dur-fast) group-hover/video:scale-105 group-hover/video:bg-brand-deep">
             <Icon name="play" size="lg" decorative />
           </span>
         </span>

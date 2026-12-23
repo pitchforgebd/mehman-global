@@ -62,6 +62,9 @@ test("several images dropped into a gallery become rows and load on the public p
 
   await page.getByRole("button", { name: "Add section" }).click();
   await page.getByRole("button", { name: "Image gallery" }).click();
+  // A new gallery starts on the Gallery screen (D-159); this checks the
+  // typed-in list, which is what the multi-drop control fills.
+  await page.getByLabel("Where the items come from").last().selectOption("manual");
 
   await expect(page.getByText("Drop several images here")).toBeVisible();
   await expect(page.getByPlaceholder(/Search media/)).toHaveCount(0);

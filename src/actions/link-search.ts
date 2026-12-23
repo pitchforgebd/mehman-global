@@ -11,6 +11,7 @@ import {
   type PostOption,
 } from "@/server/repositories/link-search";
 import { listServicePages, searchPages, type PageOption } from "@/server/repositories/pages";
+import { listAlbums } from "@/server/repositories/managed-admin";
 import { listMedia, type MediaRow } from "@/server/repositories/media";
 
 /**
@@ -92,4 +93,34 @@ const searchServicesAction = createAction<typeof querySchema, ServiceOption[]>({
 /** Service pages, for the `reference: "service"` field type (`related-services`). */
 export async function searchServicesForLink(input: unknown): Promise<Result<ServiceOption[]>> {
   return await searchServicesAction(input);
+}
+
+/** One album as the image gallery section's album picker lists it. */
+export type AlbumOption = {
+  readonly slug: string;
+  readonly title: string;
+  readonly imageCount: number;
+  readonly isVisible: boolean;
+};
+
+const noInput = z.strictObject({});
+
+/**
+ * The albums behind the image gallery section's picker (D-161). Titles and
+ * slugs only, so `signed-in` for the same reason as the searches above.
+ */
+const listAlbumsAction = createAction<typeof noInput, AlbumOption[]>({
+  access: "signed-in",
+  schema: noInput,
+  handler: async () =>
+    (await listAlbums()).map((album) => ({
+      slug: album.slug,
+      title: album.title,
+      imageCount: album.imageCount,
+      isVisible: album.isVisible,
+    })),
+});
+
+export async function listAlbumsForPicker(input: unknown): Promise<Result<AlbumOption[]>> {
+  return await listAlbumsAction(input);
 }

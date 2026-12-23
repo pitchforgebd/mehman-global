@@ -151,6 +151,13 @@ test("what is added on the four screens shows on a page, and what is hidden or d
     await page.getByRole("button", { name: "Add section" }).click();
     await page.getByRole("button", { name: type, exact: true }).click();
     await page.getByLabel("Where the items come from").last().selectOption("dashboard");
+    if (type === "Image gallery") {
+      // The album picker (D-161): only this run's album, so the page shows
+      // exactly its two photographs whatever else is on the Gallery screen.
+      await expect(page.getByText("Showing every album.")).toBeVisible();
+      await page.getByRole("checkbox", { name: new RegExp(`^${prefix} Album`) }).check();
+      await expect(page.getByText(/^Showing 1 of \d+ albums\.$/)).toBeVisible();
+    }
   }
 
   await page.keyboard.press("Control+s");
@@ -168,9 +175,7 @@ test("what is added on the four screens shows on a page, and what is hidden or d
 
   // Gallery: both images load (a bare stored path would 404 here).
   const photos = page.locator("main figure img");
-  // The three browser projects run in parallel and each adds its own album, so
-  // the page can show more than this run's two pictures; never fewer.
-  await expect.poll(() => photos.count()).toBeGreaterThanOrEqual(2);
+  await expect(photos).toHaveCount(2);
   for (const image of await photos.all()) {
     await image.scrollIntoViewIfNeeded();
     await expect

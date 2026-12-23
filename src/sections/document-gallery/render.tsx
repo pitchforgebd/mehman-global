@@ -1,4 +1,5 @@
 import { Heading } from "@/components/ui/Heading";
+import { Lightbox } from "@/sections/image-gallery/Lightbox";
 import { Icon } from "@/icons/Icon";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
@@ -57,16 +58,37 @@ export function DocumentGallerySection({
                   className="flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card)"
                 >
                   {item.pages[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
-                    <img
-                      {...mediaImgProps(item.pages[0].src)}
-                      alt={item.pages[0].alt}
-                      loading="lazy"
-                      className={cx(
-                        "w-full border-b border-rule object-cover",
-                        stacked ? "aspect-16/9" : "aspect-3/4",
-                      )}
-                    />
+                    // Every page can be opened, not just the first: a
+                    // multi-page licence showed page one and "3 pages" with no
+                    // way to see the rest (D-162). The cover and a strip of the
+                    // other pages share one lightbox.
+                    <Lightbox images={item.pages} className="flex flex-col gap-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
+                      <img
+                        {...mediaImgProps(item.pages[0].src)}
+                        alt={item.pages[0].alt}
+                        loading="lazy"
+                        className={cx(
+                          "w-full border-b border-rule object-cover",
+                          stacked ? "aspect-16/9" : "aspect-3/4",
+                        )}
+                      />
+                      {item.pages.length > 1 ? (
+                        <div className="flex gap-2 border-b border-rule bg-paper-2 p-3">
+                          {item.pages.slice(1, 6).map((page, pageIndex) => (
+                            // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
+                            <img
+                              key={page.src + pageIndex}
+                              {...mediaImgProps(page.src)}
+                              sizes="56px"
+                              alt={page.alt}
+                              loading="lazy"
+                              className="aspect-3/4 w-14 rounded-xs border border-rule object-cover"
+                            />
+                          ))}
+                        </div>
+                      ) : null}
+                    </Lightbox>
                   ) : null}
 
                   <div className="flex flex-1 flex-col gap-2 p-5">
@@ -94,7 +116,9 @@ export function DocumentGallerySection({
                     </dl>
 
                     {item.pages.length > 1 ? (
-                      <p className="text-xs text-ink-3">{item.pages.length} pages</p>
+                      <p className="text-xs text-ink-3">
+                        {item.pages.length} pages, open any to read it full size
+                      </p>
                     ) : null}
 
                     {item.note ? <p className="text-xs text-ink-3">{item.note}</p> : null}

@@ -1,3 +1,4 @@
+import { albumFilter } from "@/sections/image-gallery/albums";
 import { Heading } from "@/components/ui/Heading";
 import { Lightbox } from "@/sections/image-gallery/Lightbox";
 import { Reveal } from "@/components/motion/Reveal";
@@ -26,12 +27,13 @@ export function ImageGallerySection({ section, ctx, headingId }: SectionProps<"i
   const { data, variant } = section;
 
   // `dashboard` reads the Gallery screen: every visible album, each under its
-  // own title, or just the one named in `album`. `manual` is the images typed
-  // into the section, exactly as before.
+  // own title, or only the ticked ones. `manual` is the images typed into the
+  // section, exactly as before.
+  const wanted = albumFilter(data.albums, data.album);
   const sets: ImageSet[] =
     data.source === "dashboard"
       ? ctx.managed.albums
-          .filter((album) => !data.album || album.slug === data.album)
+          .filter((album) => wanted(album))
           .map((album) => ({
             key: album.id,
             title: album.title,

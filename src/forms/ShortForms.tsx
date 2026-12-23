@@ -63,8 +63,8 @@ import {
  * own argument (see the module comment in `public-forms.ts`).
  */
 function useCaptchaField(prefix: string) {
-  const { token, question } = useFormToken();
-  return { token, question, id: `${prefix}-captcha` };
+  const { token, question, failed } = useFormToken();
+  return { token, question, failed, id: `${prefix}-captcha` };
 }
 
 export function ContactForm() {
@@ -166,6 +166,7 @@ export function ContactForm() {
       <CaptchaField
         id={captcha.id}
         question={captcha.question}
+        failed={captcha.failed}
         error={errors.captchaAnswer}
         register={register("captchaAnswer")}
       />
@@ -300,6 +301,7 @@ export function ConsultationForm() {
       <CaptchaField
         id={captcha.id}
         question={captcha.question}
+        failed={captcha.failed}
         error={errors.captchaAnswer}
         register={register("captchaAnswer")}
       />
@@ -463,6 +465,7 @@ export function QuickJobDemandForm() {
       <CaptchaField
         id={captcha.id}
         question={captcha.question}
+        failed={captcha.failed}
         error={errors.captchaAnswer}
         register={register("captchaAnswer")}
       />
@@ -608,6 +611,7 @@ export function QuickCvForm() {
       <CaptchaField
         id={captcha.id}
         question={captcha.question}
+        failed={captcha.failed}
         error={errors.captchaAnswer}
         register={register("captchaAnswer")}
       />
@@ -772,6 +776,7 @@ export function CandidateCvForm() {
       <CaptchaField
         id={captcha.id}
         question={captcha.question}
+        failed={captcha.failed}
         error={errors.captchaAnswer}
         register={register("captchaAnswer")}
       />
