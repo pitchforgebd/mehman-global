@@ -27,6 +27,7 @@ export function Logo({
   className,
   href = "/",
   showWordmark = true,
+  wordmarkClassName,
   size = "md",
   logoSrc,
   /** A percentage of the size below — `branding.logoScale`, 100 by default. */
@@ -37,6 +38,7 @@ export function Logo({
   className?: string | undefined;
   href?: string | null;
   showWordmark?: boolean;
+  wordmarkClassName?: string | undefined;
   /** `lg` for the footer, where the block leads and has the room. */
   size?: "md" | "lg";
   /** A configured logo image, resolved by the caller. */
@@ -103,17 +105,17 @@ export function Logo({
       {mark}
 
       {showWordmark ? (
-        <span className="flex flex-col leading-none">
+        <span className={cx("flex min-w-0 flex-col", wordmarkClassName)}>
           <span
             className={cx(
-              "font-display font-semibold text-ink [[data-theme='inverse']_&]:text-paper",
-              size === "lg" ? "text-xl" : "text-base",
+              "font-display text-[1.1rem] leading-[1.15] font-bold text-ink [font-stretch:104%] sm:whitespace-nowrap",
+              "[[data-theme='inverse']_&]:text-paper",
             )}
           >
             {siteName}
           </span>
-          <span className="mt-1 text-label text-ink-3 [[data-theme='inverse']_&]:text-paper/70">
-            Licence {licenceNumber}
+          <span className="mt-0.5 text-[0.84rem] leading-snug text-ink-2 [[data-theme='inverse']_&]:text-paper/75">
+            Govt. licence {licenceNumber}
           </span>
         </span>
       ) : null}
@@ -135,7 +137,7 @@ export function Logo({
       // link, so no label is added. Mark-only still renders "MGS" in the SVG —
       // visible even though the svg is aria-hidden — so the name must start
       // with it, or a speech-input user saying "MGS" would not match.
-      {...(showWordmark ? {} : { "aria-label": `MGS, ${siteName} — home` })}
+      {...(showWordmark && !wordmarkClassName ? {} : { "aria-label": `MGS, ${siteName} — home` })}
     >
       {content}
     </NextLink>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contrastRatio, meetsContrast, meetsUiContrast, parseHex } from "@/lib/contrast";
-import { BAND, INK, PALETTE, PAPER, PAPER_2, WHITE } from "@/styleguide/palette";
+import { BAND, FOOTER, INK, PALETTE, PAPER, PAPER_2, SUN, WHITE } from "@/styleguide/palette";
 
 /**
  * The palette is proven here, not asserted in a comment.
@@ -47,100 +47,67 @@ describe("palette meets WCAG AA", () => {
   );
 });
 
-describe("a brand colour is one value per surface", () => {
-  // Three contexts, three shades. Each was chosen by measurement, and these
-  // assertions are what stop a future edit from collapsing them back into one.
-  it("the raw logo green cannot carry text on any surface we use", () => {
-    expect(meetsContrast(WHITE, "#00a455")).toBe(false); // as a fill on light
-    expect(meetsContrast("#00a455", BAND)).toBe(false); // 3.45:1 — same hue family
+const BRAND = "#0a7f43";
+const BRAND_DEEP = "#086a37";
+
+describe("each surface has its own accent", () => {
+  it("yellow never carries text on white, which is why light surfaces use green", () => {
+    expect(meetsContrast(SUN, WHITE)).toBe(false);
+    expect(meetsUiContrast(SUN, WHITE)).toBe(false);
   });
 
-  it("brand-deep carries text on both light surfaces", () => {
-    expect(meetsContrast("#066435", PAPER)).toBe(true);
-    expect(meetsContrast("#066435", PAPER_2)).toBe(true);
+  it("yellow carries text on petrol, where green would not", () => {
+    expect(meetsContrast(SUN, BAND)).toBe(true);
+    expect(meetsContrast(BRAND, BAND)).toBe(false);
   });
 
-  it("brand-on-band carries text on the band, where brand-deep would not", () => {
-    expect(meetsContrast("#4cc38a", BAND)).toBe(true);
-    expect(meetsContrast("#066435", BAND)).toBe(false);
-  });
-
-  it("brand as a fill carries white text", () => {
-    expect(meetsContrast(WHITE, "#0a7d43")).toBe(true);
-    expect(meetsContrast(WHITE, "#1a7093")).toBe(true);
-  });
-});
-
-describe("the deep green band", () => {
-  it("carries white and paper text comfortably", () => {
+  it("the yellow fill carries ink, and the petrol button on it carries white", () => {
+    expect(meetsContrast(INK, SUN)).toBe(true);
+    expect(meetsContrast(INK, "#ffd04a")).toBe(true); // hover
     expect(meetsContrast(WHITE, BAND)).toBe(true);
-    expect(meetsContrast(PAPER, BAND)).toBe(true);
+    expect(meetsUiContrast(BAND, SUN)).toBe(true);
   });
 
-  it("pins the muted-text floor at paper/70", () => {
-    // paper at 50-60% alpha lands at 3.89-4.42:1 on the band — all just short.
-    // These are the resolved blends, since a test cannot read alpha compositing.
-    expect(meetsContrast("#809f91", BAND)).toBe(false); // paper/50
-    expect(meetsContrast("#8ca99c", BAND)).toBe(false); // paper/55
-    expect(meetsContrast("#9fb8ab", BAND)).toBe(true); // paper/70
-  });
-
-  it("rejects the logo blue as small text there", () => {
-    expect(meetsContrast("#29a8da", BAND)).toBe(false);
+  it("the green fill carries white text, at rest and on hover", () => {
+    expect(meetsContrast(WHITE, BRAND)).toBe(true);
+    expect(meetsContrast(WHITE, BRAND_DEEP)).toBe(true);
   });
 });
 
-describe("body and meta text on both paper tones", () => {
+describe("text on every light surface", () => {
   const surfaces: Array<[string, string]> = [
     ["paper", PAPER],
     ["paper-2", PAPER_2],
   ];
 
-  it.each(surfaces)("ink is readable on %s", (_name, surface) => {
-    expect(meetsContrast(INK, surface)).toBe(true);
-  });
-
-  it.each(surfaces)("ink-2 is readable on %s", (_name, surface) => {
-    expect(meetsContrast("#495056", surface)).toBe(true);
-  });
-
-  // ink-3 is the tight one, and it has been the tight one through three
-  // palettes: docs/09 originally specified #6b7480, which is 4.46:1 on paper
-  // and fails (D-020). On the neutral paper of D-066 it sits at 5.17:1 against
-  // paper-2, the darker of the two surfaces, which is the figure to watch if
-  // the muted surface is ever darkened again.
-  it.each(surfaces)("ink-3 is readable on %s", (_name, surface) => {
-    expect(meetsContrast("#5f676c", surface)).toBe(true);
+  it.each(surfaces)("ink, ink-2, ink-3 and brand-deep are readable on %s", (_name, surface) => {
+    for (const colour of [INK, "#486066", "#506a70", BRAND_DEEP]) {
+      expect(meetsContrast(colour, surface), colour).toBe(true);
+    }
   });
 });
 
-describe("brand text on each light surface it lands on", () => {
-  // On the beige palette plain brand was 4.46:1 on the muted surface and
-  // failed. It clears on the neutral surfaces at 5.08:1 on paper and 4.68:1 on
-  // paper-2 — but brand-deep remains the convention for text, because that
-  // margin is what stops the next palette nudge from breaking AA again.
-  it("plain brand now clears AA on both light surfaces", () => {
-    expect(meetsContrast("#0a7d43", PAPER)).toBe(true);
-    expect(meetsContrast("#0a7d43", PAPER_2)).toBe(true);
-  });
-
-  it("brand-deep keeps a comfortable margin, which is why text uses it", () => {
-    expect(contrastRatio("#066435", PAPER_2)).toBeGreaterThan(6);
-    expect(contrastRatio("#066435", PAPER)).toBeGreaterThan(6);
-  });
-
-  it("accent-deep is safe on both light surfaces", () => {
-    expect(meetsContrast("#15607e", PAPER)).toBe(true);
-    expect(meetsContrast("#15607e", PAPER_2)).toBe(true);
+describe("muted text on the dark surfaces", () => {
+  // White at 70%, the faintest step the components use, resolved by hand
+  // because a test cannot read alpha compositing.
+  it("white at 70% clears AA on the band and in the footer", () => {
+    expect(meetsContrast("#b4c5c7", BAND)).toBe(true);
+    expect(meetsContrast("#b3bfc2", FOOTER)).toBe(true);
   });
 });
 
-describe("focus ring reaches the 3:1 UI threshold", () => {
-  it("brand on paper", () => {
-    expect(meetsUiContrast("#0a7d43", PAPER)).toBe(true);
+describe("focus rings and control borders reach the 3:1 UI threshold", () => {
+  it("green on both light surfaces", () => {
+    expect(meetsUiContrast(BRAND, PAPER)).toBe(true);
+    expect(meetsUiContrast(BRAND, PAPER_2)).toBe(true);
   });
 
-  it("brand-bright on ink, which is why the ring swaps on inverse sections", () => {
-    expect(meetsUiContrast("#00a455", INK)).toBe(true);
+  it("yellow on petrol and in the footer", () => {
+    expect(meetsUiContrast(SUN, BAND)).toBe(true);
+    expect(meetsUiContrast(SUN, FOOTER)).toBe(true);
+  });
+
+  it("form control borders on a white form", () => {
+    expect(meetsUiContrast("#7f9a98", WHITE)).toBe(true);
   });
 });

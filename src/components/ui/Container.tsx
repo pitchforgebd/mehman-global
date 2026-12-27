@@ -1,6 +1,6 @@
 import { cx } from "@/lib/cx";
 
-/** docs/09 section 3 — max 1280, gutters 24 (16 on mobile). */
+/** docs/09 section 3 — max 1240, gutters 5vw and never under 20px. */
 export function Container({
   children,
   className,
@@ -11,7 +11,12 @@ export function Container({
   as?: "div" | "section" | "header" | "footer" | "nav" | "main";
 }) {
   return (
-    <Tag className={cx("mx-auto w-full max-w-(--container-site) px-4 md:px-6", className)}>
+    <Tag
+      className={cx(
+        "mx-auto w-[calc(100%-2*max(5vw,1.25rem))] max-w-(--container-site)",
+        className,
+      )}
+    >
       {children}
     </Tag>
   );

@@ -923,4 +923,8 @@ Fixed properly, not patched around: `tests/e2e` now runs against its own databas
 
 - **QA pass (2026-12-23), D-160 to D-162:** live lead forms were broken by stale files left by unzip-over deploys (now a folder swap with health check and rollback); home gallery fixed and albums picked with checkboxes; every section field now proven to reach the page by a round-trip test (six fields that never printed fixed, Heading box hidden where unused, all document pages viewable, gallery lightbox keyboard-operable); mobile first-screen overlap, blog jump, video card and single-logo marquee fixed; `pnpm qa:live` sweep added.
 
+### Redesign (branch `redesign/2026-site`, D-166)
+
+- **Phase 1 (2026-12-28), design system and shared layout:** tokens, Archivo, header, mobile menu, footer, call-to-action bands, WhatsApp button, buttons, cards, form fields, page hero, process steps, FAQ, breadcrumbs. Section layouts and the home page order are Phase 2; `Photo required` frames inside sections are still there until then.
+
 <!-- Copy the block above for each phase as it starts -->

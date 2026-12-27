@@ -132,11 +132,7 @@ test.describe("home", () => {
     ).toBe(true);
   });
 
-  test("the floating header never covers the hero copy", async ({ page }) => {
-    // The header comes out of flow and sits on the photograph (D-079), which
-    // means nothing is reserving space for it. The hero adds its height to its
-    // own top padding instead, and that is an arithmetic relationship between
-    // two files — exactly the kind that drifts silently.
+  test("the sticky header never covers the hero copy", async ({ page }) => {
     for (const width of [360, 768, 1280, 1536]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
@@ -160,9 +156,7 @@ test.describe("home", () => {
     }
   });
 
-  test("the header is solid on a page without a hero", async ({ page }) => {
-    // Transparency is decided by the document, not by the pathname: a page
-    // with no hero must not get a see-through bar over its own content.
+  test("the header is solid", async ({ page }) => {
     await page.goto("/about-us");
     const bar = page.locator("[data-header-bar]");
     const colour = await bar.evaluate((el) => getComputedStyle(el).backgroundColor);

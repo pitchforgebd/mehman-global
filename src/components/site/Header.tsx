@@ -9,27 +9,17 @@ import { Container } from "@/components/ui/Container";
 import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/site/Logo";
 import { MobileNav } from "@/components/site/MobileNav";
-import { ServicesPanel } from "@/components/site/ServicesPanel";
 import type { NavItem, SiteNav } from "@/components/site/nav-data";
 import type { PublicSettings } from "@/content/contract";
 import { popupProps } from "@/lib/popup-props";
 import { cx } from "@/lib/cx";
 
 /**
- * docs/09 section 5 — logo left, menu centre-left, CTAs right.
+ * docs/09 section 5, D-166 — a petrol strip with the licence and direct
+ * contact, then a white bar: logo and name left, menu, the two actions right.
  *
- * **On a page with a hero it floats over the photograph** (D-079): the green
- * utility strip stays at the very top, opaque, and the nav itself becomes a
- * rounded paper bar sitting on the picture, going solid and full width once
- * the page is scrolled past the hero. This is the pass D-045's correction said
- * a transparent header would need.
- *
- * Which pages those are is decided in CSS, not here, by asking the document
- * whether `main` contains a hero (`globals.css`, `body:has(main [data-hero])`).
- * The header is in the layout and cannot be told what page it is under, and a
- * component that guesses from the pathname breaks the first time a hero is put
- * on a second page. Where `:has()` is unsupported the header simply stays
- * solid and the hero starts below it, which is what it did before.
+ * The bar sticks and the strip scrolls away. The full menu needs 1280px; below
+ * that the drawer takes over, so the name never fights the menu for room.
  *
  * Dropdown parents that have no page are <button>, never href="#" — that is
  * both docs/08 section A1 and one of the reference-site defects docs/00
@@ -47,18 +37,8 @@ export function Header({
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    // Solid once past the hero rather than at the first pixel: the header sits
-    // on a dark photograph until then, so switching too early looks twitchy.
-    const onScroll = () => setScrolled(window.scrollY > 120);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // Any route change closes everything. Adjusted during render rather than in
   // an effect: this is state derived from a prop changing, so an effect would
@@ -98,70 +78,45 @@ export function Header({
   }
 
   return (
-    <header
-      data-site-header
-      {...(scrolled ? { "data-scrolled": "" } : {})}
-      className="sticky top-0 z-40"
-    >
-      {/* Utility strip: licence and direct contact, above the nav. It is where
-          an employer looks first and it keeps the nav itself uncluttered. */}
-      <div className="hidden bg-brand-band lg:block" data-theme="inverse">
-        <Container className="flex h-9 items-center justify-between gap-6">
-          <span className="text-xs text-paper/70">
-            Govt. licence <span className="text-code text-paper">{settings.licenceNumber}</span>
+    <>
+      <div className="bg-brand-band text-paper/80" data-theme="inverse">
+        <Container className="flex min-h-[2.625rem] items-center justify-between gap-5 text-[0.9rem]">
+          <span className="hidden md:block">
+            Govt. licence <b className="font-[650] text-paper">{settings.licenceNumber}</b>
             {settings.associations.length ? (
               <> &middot; {settings.associations.join(", ")} member</>
             ) : null}
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex w-full justify-between gap-3 md:w-auto md:gap-6">
             <a
               href={`tel:${settings.contact.phone.replace(/[^+\d]/g, "")}`}
-              className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
+              className="flex min-h-[2.625rem] shrink-0 items-center gap-2 whitespace-nowrap transition-colors duration-(--dur-fast) hover:text-paper"
             >
               <Icon name="phone" size="sm" decorative />
               {settings.contact.phone}
             </a>
             <a
               href={`mailto:${settings.contact.email}`}
-              className="flex items-center gap-1.5 text-xs text-paper/70 transition-colors duration-(--dur-fast) hover:text-paper"
+              className="flex min-h-[2.625rem] min-w-0 items-center gap-2 transition-colors duration-(--dur-fast) hover:text-paper"
             >
               <Icon name="email" size="sm" decorative />
-              {settings.contact.email}
+              <span className="truncate">{settings.contact.email}</span>
             </a>
           </div>
         </Container>
       </div>
 
-      <div
+      <header
+        data-site-header
         data-header-bar
-        className={cx(
-          // Opaque, not `paper/95`. At 95% the hero's display-size headline
-          // showed through the bar as it scrolled under it — a grey smear of
-          // letters that reads as a rendering fault, which is the "glitch" the
-          // owner reported on the slider. Five percent of translucency was
-          // buying nothing.
-          "bg-paper transition-[background-color,border-color] duration-(--dur-base) ease-(--ease-out-soft)",
-          scrolled && "border-b border-rule",
-        )}
+        className="sticky top-0 z-40 bg-paper shadow-[0_1px_0_var(--color-rule)]"
       >
-        {/* The container's own element rather than <Container>, because the
-            floating bar in globals.css is addressed by `data-header-inner` and
-            a component drops an attribute it does not declare — TypeScript
-            does not catch a hyphenated one, so this failed silently once. */}
-        <div
-          data-header-inner
-          // `margin` is in the transition list because the floating bar sits
-          // 12px down and the solid one does not: without it the bar jumps the
-          // moment the scroll threshold is crossed.
-          // Always `bg-paper`, floating or not. Only the outer bar changes
-          // colour, so the two are never both part-way through a fade at once
-          // — which showed the photograph through the middle of the header for
-          // a frame. `margin` is in the transition list because the floating
-          // bar sits 12px down and the solid one does not.
-          className="mx-auto flex h-18 w-full max-w-(--container-site) items-center justify-between gap-6 bg-paper px-4 transition-[margin,border-radius,box-shadow] duration-(--dur-slow) ease-(--ease-out-soft) md:px-6"
-        >
+        <Container className="flex min-h-[4.5rem] items-center gap-6 py-1.5 md:min-h-[5.25rem]">
           <Logo
-            showWordmark={false}
+            className="mr-auto min-w-0"
+            // Five menu items leave room for the name at 1280px. A longer menu
+            // set in the dashboard takes that room first.
+            wordmarkClassName={nav.header.length > 5 ? "xl:hidden 2xl:flex" : undefined}
             logoSrc={logoSrc}
             scale={settings.branding.logoScale}
             siteName={settings.siteName}
@@ -171,7 +126,7 @@ export function Header({
           <nav
             ref={navRef}
             aria-label="Primary"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-1 xl:flex"
             onMouseLeave={scheduleClose}
             onMouseEnter={cancelClose}
           >
@@ -190,19 +145,19 @@ export function Header({
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-2.5 md:flex">
             <ButtonLink
               href={nav.ctas.secondary.href}
               variant="secondary"
-              size="sm"
+              className="h-[2.875rem] px-4 text-[0.96rem]"
               {...popupProps(nav.ctas.secondary)}
             >
               {nav.ctas.secondary.label}
             </ButtonLink>
             <ButtonLink
               href={nav.ctas.primary.href}
-              size="sm"
               icon="arrowRight"
+              className="h-[2.875rem] px-4 text-[0.96rem]"
               {...popupProps(nav.ctas.primary)}
             >
               {nav.ctas.primary.label}
@@ -213,15 +168,15 @@ export function Header({
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-expanded={mobileOpen}
-            className="-mr-2 rounded-sm p-2 text-ink lg:hidden"
+            className="grid size-12 shrink-0 place-items-center rounded-sm bg-paper-2 text-brand-band xl:hidden"
           >
             <Icon name="menu" size="lg" label="Open menu" />
           </button>
-        </div>
-      </div>
+        </Container>
 
-      <MobileNav nav={nav} open={mobileOpen} onClose={() => setMobileOpen(false)} />
-    </header>
+        <MobileNav nav={nav} open={mobileOpen} onClose={() => setMobileOpen(false)} />
+      </header>
+    </>
   );
 }
 
@@ -243,11 +198,11 @@ function NavEntry({
   const hasChildren = Boolean(item.children?.length);
 
   const triggerClasses = cx(
-    "flex h-10 items-center gap-1 rounded-sm px-3 text-sm font-medium",
+    "flex min-h-[2.875rem] items-center gap-1.5 px-2.5 text-base leading-none font-[550] whitespace-nowrap",
     "transition-colors duration-(--dur-fast)",
     active
-      ? "text-brand [[data-theme='inverse']_&]:text-brand-on-band"
-      : "text-ink-2 hover:text-ink [[data-theme='inverse']_&]:text-paper/80 [[data-theme='inverse']_&]:hover:text-paper",
+      ? "text-brand-deep shadow-[inset_0_-3px_0_var(--color-sun)]"
+      : "rounded-sm text-ink hover:text-brand-deep",
   );
 
   if (!hasChildren) {
@@ -261,8 +216,6 @@ function NavEntry({
       </NextLink>
     );
   }
-
-  const isServicesPanel = item.href === null;
 
   return (
     <div className="relative" onMouseEnter={onOpen}>
@@ -281,7 +234,7 @@ function NavEntry({
             type="button"
             onClick={() => (isOpen ? onClose() : onOpen())}
             aria-expanded={isOpen}
-            className="-ml-2 rounded-sm p-1.5 text-ink-3 hover:text-ink"
+            className="-ml-2 grid min-h-[2.875rem] w-7 place-items-center rounded-sm text-ink-2 hover:text-brand-deep"
           >
             <Icon
               name="caretDown"
@@ -309,23 +262,23 @@ function NavEntry({
       )}
 
       {isOpen ? (
-        isServicesPanel ? (
-          <ServicesPanel items={item.children ?? []} onNavigate={onClose} />
-        ) : (
-          <ul className="absolute top-full left-0 z-50 mt-1 min-w-56 rounded-sm border border-rule bg-paper py-2 shadow-(--shadow-paper)">
-            {item.children?.map((child) => (
-              <li key={child.label}>
-                <NextLink
-                  href={child.href ?? "/"}
-                  onClick={onClose}
-                  className="block px-4 py-2 text-sm text-ink-2 transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-ink"
-                >
-                  {child.label}
-                </NextLink>
-              </li>
-            ))}
-          </ul>
-        )
+        <ul
+          data-menu-panel
+          className="absolute top-full left-0 z-50 w-[19.5rem] border-t-[3px] border-sun bg-paper p-2.5 shadow-(--shadow-lift-hover)"
+        >
+          {item.children?.map((child) => (
+            <li key={child.label}>
+              <NextLink
+                href={child.href ?? "/"}
+                onClick={onClose}
+                aria-current={child.href === pathname ? "page" : undefined}
+                className="block rounded-xs px-3.5 py-[0.6875rem] text-base leading-[1.3] text-ink transition-colors duration-(--dur-fast) hover:bg-paper-2 hover:text-brand-deep aria-[current=page]:bg-paper-2 aria-[current=page]:text-brand-deep"
+              >
+                {child.label}
+              </NextLink>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

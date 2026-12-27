@@ -20,7 +20,6 @@ const page = (pageId: string, label: string): MenuItem["link"] => ({
 
 const raw = {
   header: [
-    { label: "Home", link: page("home", "Home") },
     {
       label: "About Us",
       link: page("about-us", "About Us"),

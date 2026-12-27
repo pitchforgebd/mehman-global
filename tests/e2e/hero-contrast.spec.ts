@@ -52,7 +52,9 @@ const SELECTOR = [
   `${HERO} [aria-roledescription="slide"]:not([aria-hidden="true"]) h1`,
   `${HERO} [aria-roledescription="slide"]:not([aria-hidden="true"]) h2`,
   `${HERO} [aria-roledescription="slide"]:not([aria-hidden="true"]) p`,
-  `${HERO} [aria-roledescription="slide"]:not([aria-hidden="true"]) span`,
+  // Not the span the photograph sits in: hiding that measured the text
+  // against the plain band instead of the picture.
+  `${HERO} [aria-roledescription="slide"]:not([aria-hidden="true"]) span:not(:has(img))`,
   `${HERO} > div:last-child span`,
 ].join(", ");
 
@@ -99,15 +101,15 @@ async function measureSlide(page: Page): Promise<Measured[]> {
 
   // 2. Hide the text, leaving only what sits behind it.
   const hide = await page.addStyleTag({
-    content: `${SELECTOR} { visibility: hidden !important; }
+    content: `/* The room kept for the sticky header shifts Playwright's
+                 scroll-into-view, which cut the foot off the capture. */
+              html { scroll-padding: 0 !important; }
+              ${SELECTOR} { visibility: hidden !important; }
               ${HERO} a, ${HERO} button { visibility: hidden !important; }
               /* A hero taller than the viewport is captured by scrolling and
                  stitching, which paints anything fixed across the middle of
-                 the image. They sit above the hero, not behind its text — and
-                 the back-to-top button is near-white, so one landing inside a
-                 text box reported paper-on-paper at 1.1:1. */
+                 the image. They sit above the hero, not behind its text. */
               header,
-              [data-sticky-cta],
               [data-floating-actions] { visibility: hidden !important; }
               /* A hairline on the element itself is not what sits behind its
                  glyphs, but it is inside the box being sampled and it is the
@@ -248,9 +250,18 @@ for (const [label, width, height] of [
           .getByRole("region", { name: "Highlights" })
           .getByRole("button", { name: "Next slide" })
           .click();
-        // No crossfade to wait out under reduced motion; this is a settle, not
-        // an animation duration.
-        await page.waitForTimeout(250);
+        // The outgoing slide's text is not hidden for the capture, so wait
+        // until it has gone rather than for a fixed time.
+        await expect
+          .poll(() =>
+            page.locator(`${HERO} [aria-roledescription="slide"]`).evaluateAll((slides) =>
+              slides.every((el) => {
+                const shown = el.getAttribute("aria-hidden") !== "true";
+                return getComputedStyle(el).opacity === (shown ? "1" : "0");
+              }),
+            ),
+          )
+          .toBe(true);
       }
 
       for (const result of await measureSlide(page)) {

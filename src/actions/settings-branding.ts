@@ -24,7 +24,7 @@ import { saveBrandingSettings } from "@/server/settings/branding";
  * text, which is the pairing "against ink" would actually mean.
  */
 const HEX = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/;
-const PAPER = "#fcfcfb";
+const PAPER = "#ffffff";
 
 const optionalMediaId = z.union([z.string().trim().min(1), z.literal("")]).optional();
 const optionalColor = z

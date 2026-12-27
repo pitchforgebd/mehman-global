@@ -137,35 +137,15 @@ test.describe("public routes", () => {
     );
   });
 
-  test("the floating actions sit clear of the sticky bar", async ({ page }) => {
-    await page.goto("/");
-    // On a hero page they wait until the hero has scrolled by (D-162), where
-    // the browser supports scroll-driven animations.
-    if (await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))) {
-      await expect(page.getByRole("link", { name: "Back to the top" })).toBeHidden();
-    }
-    await page.evaluate(() => window.scrollTo(0, 2000));
-
-    const whatsapp = page.getByRole("link", { name: "Chat on WhatsApp" });
-    // Digits only: wa.me rejects spaces and a leading plus.
-    await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/[1-9]\d{7,}$/);
-    await expect(whatsapp).toHaveAttribute("rel", /noopener/);
-
-    const top = page.getByRole("link", { name: "Back to the top" });
-    const chat = await whatsapp.boundingBox();
-    const scroll = await top.boundingBox();
-    expect(chat && scroll, "no floating actions").toBeTruthy();
-    // Back to the top is the convenience, so it sits above the action.
-    expect(scroll!.y + scroll!.height).toBeLessThanOrEqual(chat!.y);
-
-    // On a phone they must not land on top of the sticky CTA bar.
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto("/");
-    await page.evaluate(() => window.scrollTo(0, 2000));
-    const bar = await page.locator("[data-sticky-cta]").boundingBox();
-    const chatMobile = await whatsapp.boundingBox();
-    if (bar && chatMobile) {
-      expect(chatMobile.y + chatMobile.height).toBeLessThanOrEqual(bar.y);
+  test("the WhatsApp button is on screen and dials the international number", async ({ page }) => {
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto("/");
+      const whatsapp = page.getByRole("link", { name: "Chat on WhatsApp" });
+      await expect(whatsapp).toBeInViewport({ ratio: 1 });
+      // Digits only: wa.me rejects spaces and a leading plus.
+      await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/[1-9]\d{7,}$/);
+      await expect(whatsapp).toHaveAttribute("rel", /noopener/);
     }
   });
 

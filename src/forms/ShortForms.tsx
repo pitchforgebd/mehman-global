@@ -107,7 +107,7 @@ export function ContactForm() {
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
+      className="relative flex flex-col gap-5 rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)"
     >
       <Honeypot register={register("website")} />
 
@@ -229,7 +229,7 @@ export function ConsultationForm() {
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
+      className="relative flex flex-col gap-5 rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)"
     >
       <Honeypot register={register("website")} />
 
@@ -679,7 +679,7 @@ export function CandidateCvForm() {
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="relative flex flex-col gap-5 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8"
+      className="relative flex flex-col gap-5 rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)"
     >
       <Honeypot register={register("website")} />
 

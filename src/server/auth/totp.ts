@@ -60,7 +60,7 @@ export async function totpQrDataUrl(uri: string): Promise<string> {
     width: 220,
     // Brand green on paper. The light colour has to be opaque: a transparent
     // QR inverts on a dark background and stops scanning.
-    color: { dark: "#07442a", light: "#fcfcfbff" },
+    color: { dark: "#053c45", light: "#ffffffff" },
   });
 }
 

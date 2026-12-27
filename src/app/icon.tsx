@@ -56,10 +56,10 @@ export default async function Icon() {
         justifyContent: "center",
         background: "#ffffff",
         borderRadius: "50%",
-        border: "3px solid #0a7d43",
+        border: "3px solid #0a7f43",
       }}
     >
-      <span style={{ fontSize: 14, fontWeight: 700, color: "#0a7d43" }}>MGS</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: "#0a7f43" }}>MGS</span>
     </div>,
     size,
   );

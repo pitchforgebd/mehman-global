@@ -21,11 +21,15 @@ test.describe("popups", () => {
     await expect(page).toHaveURL(/\/about-us$/);
   });
 
-  test("the sticky bar opens the CV dialog on mobile", async ({ page }) => {
+  test("the mobile menu opens the CV dialog", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/gallery");
 
-    await page.locator("[data-sticky-cta]").getByRole("link", { name: "Submit CV" }).click();
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("link", { name: "Submit CV" })
+      .click();
 
     await expect(page.getByRole("dialog", { name: "Submit your CV" })).toBeVisible();
     await expect(page).toHaveURL(/\/gallery$/);

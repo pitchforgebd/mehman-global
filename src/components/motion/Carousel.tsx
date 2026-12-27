@@ -133,7 +133,8 @@ export function Carousel({
             className={cx(
               // `lg:pb-20` lifts the rail clear of the stat cards that
               // straddle the hero's foot from `lg` up (D-080).
-              tone === "inverse" && "mx-auto max-w-(--container-site) px-4 pb-10 md:px-6 lg:pb-28",
+              tone === "inverse" &&
+                "mx-auto w-[calc(100%-2*max(5vw,1.25rem))] max-w-(--container-site) pb-10 lg:pb-28",
             )}
           />
         </div>

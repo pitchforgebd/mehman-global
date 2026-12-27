@@ -5,7 +5,7 @@ import { DataLabel } from "@/components/ui/DataLabel";
 import { Icon } from "@/icons/Icon";
 import { Reveal } from "@/components/motion/Reveal";
 import { PhotoCaption } from "@/components/site/PhotoCaption";
-import { PillEyebrow } from "@/components/ui/Heading";
+import { Eyebrow } from "@/components/ui/Heading";
 import { cx } from "@/lib/cx";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { Category, PostSummary } from "@/content/contract";
@@ -243,7 +243,7 @@ export function BlogHeader({
   return (
     <Container className="flex flex-col gap-6 pt-10 pb-12">
       <div className="flex flex-col gap-3">
-        <PillEyebrow>{eyebrow}</PillEyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <h1 className="max-w-[20ch] text-display-lg text-balance">{title}</h1>
         {intro ? <p className="measure text-body-lg text-ink-2">{intro}</p> : null}
       </div>

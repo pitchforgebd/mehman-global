@@ -6,17 +6,17 @@ import { cx } from "@/lib/cx";
 import { variants } from "@/lib/variants";
 
 /**
- * docs/09 section 5 — primary is a brand fill, secondary an ink outline, link
- * underlines on hover. Height 44-48, radius-sm, arrow nudges 2px on hover.
+ * docs/09 section 5 — primary is the green fill, secondary an outline, link
+ * underlines on hover.
  *
- * On inverse sections the brand green is too dark to read, so the variants
- * carry `[data-theme=inverse]` overrides that swap to paper/ink. That keeps one
- * component rather than a second set of "onDark" buttons.
+ * The surface decides the pair (D-166): yellow and white-outline on petrol and
+ * on the green band, petrol and ink-outline on the yellow band. The variants
+ * carry the overrides, so there is one component and no "onDark" set.
  */
 const button = variants({
   base: [
     "relative inline-flex items-center justify-center gap-2 rounded-sm",
-    "font-medium whitespace-nowrap",
+    "font-semibold whitespace-nowrap",
     "transition-colors duration-(--dur-fast) ease-(--ease-out-soft)",
     "disabled:pointer-events-none disabled:opacity-50",
     "group/btn",
@@ -24,15 +24,17 @@ const button = variants({
   variants: {
     variant: {
       primary: [
-        "bg-brand text-brand-ink hover:bg-success",
-        "[[data-theme='inverse']_&]:bg-brand-bright [[data-theme='inverse']_&]:text-ink",
-        "[[data-theme='inverse']_&]:hover:bg-paper",
+        "bg-brand text-brand-ink hover:bg-brand-deep",
+        "[[data-theme='inverse']_&]:bg-sun [[data-theme='inverse']_&]:text-ink",
+        "[[data-theme='inverse']_&]:hover:bg-sun-hover",
+        "[[data-surface='sun']_&]:bg-brand-band [[data-surface='sun']_&]:hover:bg-band-2",
       ].join(" "),
       secondary: [
-        "border-ink/25 text-ink border bg-transparent",
-        "hover:border-brand hover:text-brand",
-        "[[data-theme='inverse']_&]:border-paper/35 [[data-theme='inverse']_&]:text-paper",
-        "[[data-theme='inverse']_&]:hover:border-paper [[data-theme='inverse']_&]:hover:text-paper",
+        "border-brand-band text-brand-band border-2 bg-transparent",
+        "hover:bg-brand-band hover:text-paper",
+        "[[data-theme='inverse']_&]:border-paper/60 [[data-theme='inverse']_&]:text-paper",
+        "[[data-theme='inverse']_&]:hover:border-paper [[data-theme='inverse']_&]:hover:bg-paper",
+        "[[data-theme='inverse']_&]:hover:text-brand-band",
       ].join(" "),
       ghost: [
         "text-ink-2 hover:text-ink hover:bg-paper-2",
@@ -40,14 +42,14 @@ const button = variants({
         "[[data-theme='inverse']_&]:hover:bg-paper/10",
       ].join(" "),
       link: [
-        "text-brand h-auto p-0 underline underline-offset-4 hover:no-underline",
-        "[[data-theme='inverse']_&]:text-brand-bright",
+        "text-brand-deep h-auto p-0 underline underline-offset-4 hover:no-underline",
+        "[[data-theme='inverse']_&]:text-brand-on-band",
       ].join(" "),
     },
     size: {
       sm: "h-9 px-3 text-sm",
       md: "h-11 px-5 text-base",
-      lg: "h-12 px-6 text-base",
+      lg: "min-h-[3.125rem] px-6 py-2.5 text-base",
     },
     block: { true: "w-full", false: "" },
   },

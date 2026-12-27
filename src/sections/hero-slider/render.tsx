@@ -26,10 +26,6 @@ import { mediaImgProps } from "@/lib/media-url";
  * the grounds that the sticky bar carries them, which took the page's primary
  * action off its first screen.
  *
- * `data-hero` is what tells the header to float over this photograph rather
- * than sit above it (D-079). The decision is made in CSS by the document, not
- * by the header guessing from the pathname.
- *
  * Only the first slide carries the `h1`, and it never starts transparent — it
  * is the LCP element (docs/09 section 8). The photograph drifts on scroll
  * through `ParallaxFrame`, which is transform-only and does nothing under
@@ -65,11 +61,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
 
       {/* The foot padding clears the slider's index and controls, which the
           carousel pins to the bottom edge of this same box. */}
-      {/* The top padding carries the floating header's height (globals.css), so
-          the copy is centred in the space below the bar rather than behind
-          it. The foot padding clears the slider's index and controls, which
-          the carousel pins to the bottom edge of this same box. */}
-      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-[calc(4rem+var(--header-float-h))] lg:pb-44">
+      <Container className="flex flex-col items-start gap-6 pt-28 pb-24 sm:pt-32 lg:pt-16 lg:pb-44">
         <div className="max-w-[34rem] lg:max-w-xl">
           <RouteCode from={slide.routeFrom} to={slide.routeTo} className="text-paper" />
 

@@ -226,7 +226,7 @@ export function FileField({
           type="file"
           accept={accept}
           onChange={(event) => onChange(Array.from(event.target.files ?? []))}
-          className="w-full rounded-sm border border-ink/20 bg-paper p-2 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-xs file:border-0 file:bg-paper-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink aria-invalid:border-danger"
+          className="w-full rounded-sm border-[1.5px] border-dashed border-field bg-paper p-2 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-xs file:border-0 file:bg-paper-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink aria-invalid:border-danger"
         />
       )}
     </Field>

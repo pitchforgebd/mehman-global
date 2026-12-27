@@ -1,5 +1,7 @@
 # 09 — Design System (Unslop)
 
+> **Current design: D-166 (2026-12-28).** Where the colours, type, header or radii below differ from D-166, D-166 wins; the tokens that ship are in `src/styles/globals.css`.
+
 > **Always use the installed `unslop` skill for any UI/design work.** This document defines the project-specific direction; where the skill and this doc conflict, follow the skill's anti-slop rules and record the decision in `DECISIONS.md`.
 
 ## 1. Design direction: "Manifest"

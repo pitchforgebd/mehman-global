@@ -26,11 +26,11 @@ const section = variants({
      * sections a page is actually about; `compact` is for strips and rails.
      */
     spacing: {
-      spacious: "py-24 md:py-36",
-      default: "py-16 md:py-24",
-      compact: "py-10 md:py-14",
-      "none-top": "pb-16 md:pb-24",
-      "none-bottom": "pt-16 md:pt-24",
+      spacious: "py-[clamp(4rem,9vw,8rem)]",
+      default: "py-[clamp(3.5rem,7.5vw,6.5rem)]",
+      compact: "py-[clamp(2.5rem,5vw,4rem)]",
+      "none-top": "pb-[clamp(3.5rem,7.5vw,6.5rem)]",
+      "none-bottom": "pt-[clamp(3.5rem,7.5vw,6.5rem)]",
       none: "",
     },
   },
@@ -50,6 +50,7 @@ export function Section({
   className,
   bleed = false,
   backgroundImage,
+  surface,
 }: {
   children: React.ReactNode;
   theme?: SectionTheme;
@@ -62,18 +63,23 @@ export function Section({
   bleed?: boolean;
   /** Background photograph. Drifts on scroll where the browser supports it. */
   backgroundImage?: string;
+  /** The two call-to-action fills. Sets the button pair and the focus ring. */
+  surface?: "sun" | "green";
 }) {
   return (
     <section
       id={anchor}
       data-theme={theme}
+      {...(surface ? { "data-surface": surface } : {})}
       aria-labelledby={labelledBy}
       className={cx(
         section({ theme, spacing }),
+        surface === "sun" && "bg-sun text-ink",
+        surface === "green" && "bg-brand text-paper",
         backgroundImage && "isolate overflow-hidden",
         className,
       )}
-      style={anchor ? { scrollMarginTop: "6rem" } : undefined}
+      style={anchor ? { scrollMarginTop: "1rem" } : undefined}
     >
       {backgroundImage ? (
         <>

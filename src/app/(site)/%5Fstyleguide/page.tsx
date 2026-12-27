@@ -95,7 +95,7 @@ export default function StyleguidePage() {
       <Section theme="muted">
         <Heading
           title="Type"
-          subtitle="Archivo across a width axis for the departure-board character, IBM Plex Mono for the data that identifies this company. Two families, and weights stop at 600."
+          subtitle="Archivo for everything, headings at 108% width and weight 700."
         />
         <div className="mt-10 flex flex-col gap-8">
           <TypeRow label="display-xl · hero">

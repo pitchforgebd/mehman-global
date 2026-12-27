@@ -7,35 +7,32 @@ import { envelopeProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
- * Closing CTA — one sentence, at most two buttons, never a gradient
- * (docs/09 section 5).
+ * Closing CTA — one sentence, at most two buttons (docs/09 section 5, D-166).
  *
- * `statement` sets the line large and alone, for a mission-style close;
- * `split` puts a photograph beside it.
+ * A yellow strip on every page that places one. The footer's own call to
+ * action is the green one, and it stands down when a page ends with this
+ * (globals.css), so a visitor never meets both in a row.
+ *
+ * `statement` sets the line large; `split` puts a photograph beside it.
  */
 export function CtaBandSection({ section, ctx, headingId }: SectionProps<"cta-band">) {
   const { data, variant } = section;
-  const inverse = section.theme === "inverse";
+  const photo = variant === "split" && data.media?.src ? data.media : null;
 
   const text = (
-    <div className="flex flex-col gap-3">
+    <div className="flex max-w-[44rem] flex-col gap-2.5">
       <h2
         id={headingId}
-        className={cx(
-          "text-balance",
-          variant === "statement" ? "max-w-[24ch] text-display-lg" : "max-w-[20ch] text-h2",
-        )}
+        className={cx("text-balance", variant === "statement" ? "text-display-lg" : "text-h2")}
       >
         {data.title}
       </h2>
-      {data.text ? (
-        <p className={cx("max-w-[52ch]", inverse ? "text-paper/70" : "text-ink-2")}>{data.text}</p>
-      ) : null}
+      {data.text ? <p className="text-[1.08rem]">{data.text}</p> : null}
     </div>
   );
 
   const buttons = (
-    <div className="flex flex-shrink-0 flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       {data.ctas.map((cta, index) => (
         <ActionLink
           key={cta.label}
@@ -49,24 +46,30 @@ export function CtaBandSection({ section, ctx, headingId }: SectionProps<"cta-ba
   );
 
   return (
-    <Section {...envelopeProps(section)} labelledBy={headingId}>
+    <Section
+      {...envelopeProps(section)}
+      theme="default"
+      surface="sun"
+      spacing="compact"
+      labelledBy={headingId}
+    >
       <span data-closing-cta hidden />
       <Reveal>
-        {variant === "split" && data.media ? (
+        {photo ? (
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
             <div className="flex flex-col gap-8">
               {text}
               {buttons}
             </div>
             <MediaFrame
-              brief={data.media.brief}
-              ratio={data.media.ratio}
-              {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
-              className="rounded-lg"
+              brief={photo.brief}
+              ratio={photo.ratio}
+              {...(photo.src ? { src: photo.src, alt: photo.alt ?? "" } : {})}
+              className="rounded-sm"
             />
           </div>
         ) : (
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
             {text}
             {buttons}
           </div>

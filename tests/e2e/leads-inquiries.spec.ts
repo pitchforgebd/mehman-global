@@ -38,6 +38,8 @@ async function signIn(page: Page, signInEmail: string) {
   await page.getByLabel("Email").fill(signInEmail);
   await page.getByLabel(/^Password/).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Leaving before the session cookie arrives lands back on the login page.
+  await expect(page).toHaveURL(/\/admin$/);
 }
 
 test("the list finds a seeded inquiry and opens its detail page", async ({ page }) => {

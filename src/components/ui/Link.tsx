@@ -23,10 +23,9 @@ export function TextLink({
     <NextLink
       href={href}
       className={cx(
-        // brand-deep, not brand: plain brand is 4.46:1 on the muted surface.
         "text-brand-deep underline decoration-brand-deep/35 underline-offset-4",
         "transition-colors duration-(--dur-fast) hover:decoration-brand-deep",
-        "[[data-theme='inverse']_&]:text-brand-bright [[data-theme='inverse']_&]:decoration-brand-bright/40",
+        "[[data-theme='inverse']_&]:text-brand-on-band [[data-theme='inverse']_&]:decoration-brand-on-band/50",
         className,
       )}
       {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}

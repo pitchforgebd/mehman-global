@@ -22,43 +22,51 @@ export function FaqSection({ section, headingId }: SectionProps<"faq">) {
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
-      <Reveal>
-        <Heading id={headingId} {...headingProps(section.heading)} />
-      </Reveal>
+      <div className="grid gap-[clamp(1.75rem,5vw,4.5rem)] lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <Reveal>
+          <Heading id={headingId} {...headingProps(section.heading)} />
+        </Reveal>
 
-      <div
-        className={cx(
-          "mt-10 max-w-3xl divide-y border-t border-b",
-          inverse ? "divide-paper/15 border-paper/15" : "divide-rule border-rule",
-        )}
-      >
-        {section.data.items.map((item, index) => (
-          <Reveal key={item.question} delay={revealDelay(index)} distance={8}>
-            <details className="group/faq">
-              <summary
-                className={cx(
-                  "flex cursor-pointer list-none items-start justify-between gap-4 py-5 font-medium",
-                  "focus-visible:outline-brand",
-                  inverse ? "text-paper" : "text-ink",
-                )}
-              >
-                {item.question}
-                <Icon
-                  name="caretDown"
-                  size="md"
-                  decorative
+        <div
+          className={cx(
+            "divide-y border-t-2 border-b",
+            inverse
+              ? "divide-paper/15 border-t-sun border-b-paper/15"
+              : "divide-rule border-t-brand-band border-b-rule",
+          )}
+        >
+          {section.data.items.map((item, index) => (
+            <Reveal key={item.question} delay={revealDelay(index)} distance={8}>
+              <details className="group/faq">
+                <summary
                   className={cx(
-                    "mt-0.5 shrink-0 transition-transform duration-(--dur-fast) group-open/faq:rotate-180",
-                    inverse ? "text-paper/70" : "text-ink-3",
+                    "flex cursor-pointer list-none items-center justify-between gap-5 py-[1.375rem] text-[1.15rem] leading-[1.3] font-[650] [&::-webkit-details-marker]:hidden",
+                    inverse ? "text-paper" : "text-ink",
                   )}
-                />
-              </summary>
-              <p className={cx("measure pb-5 text-sm", inverse ? "text-paper/80" : "text-ink-2")}>
-                {item.answer}
-              </p>
-            </details>
-          </Reveal>
-        ))}
+                >
+                  {item.question}
+                  <Icon
+                    name="plus"
+                    size="lg"
+                    decorative
+                    className={cx(
+                      "shrink-0 transition-transform duration-(--dur-fast) group-open/faq:rotate-45",
+                      inverse ? "text-brand-on-band" : "text-brand",
+                    )}
+                  />
+                </summary>
+                <p
+                  className={cx(
+                    "max-w-[46rem] pr-12 pb-[1.625rem]",
+                    inverse ? "text-paper/80" : "text-ink-2",
+                  )}
+                >
+                  {item.answer}
+                </p>
+              </details>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </Section>
   );

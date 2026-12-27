@@ -2,8 +2,8 @@ import { cx } from "@/lib/cx";
 import { variants } from "@/lib/variants";
 
 /**
- * docs/09 section 5 — bordered, square-ish, hover moves the border to brand.
- * No floating cards with large soft shadows: the system uses rules, not depth.
+ * docs/09 section 5 — a white card on a petrol-tinted shadow; a card that is a
+ * link lifts 4px on hover (D-166, replacing the border-only card).
  */
 const card = variants({
   base: "border-rule relative flex flex-col border transition-[color,background-color,border-color,box-shadow,transform] duration-(--dur-fast) ease-(--ease-out-soft) [[data-theme='inverse']_&]:border-paper/20",
@@ -14,11 +14,7 @@ const card = variants({
       transparent: "bg-transparent",
     },
     interactive: {
-      // A shadow step and a border that moves to brand. No lift: a card that
-      // jumps under the cursor is what unslop bans, and with the reference
-      // design's cards on nearly every section it was happening five times a
-      // page (D-078).
-      true: "shadow-(--shadow-card) hover:border-brand hover:shadow-(--shadow-card-hover) [[data-theme='inverse']_&]:hover:border-brand-bright",
+      true: "border-transparent shadow-(--shadow-lift) hover:-translate-y-1 hover:shadow-(--shadow-lift-hover)",
       false: "",
     },
     padding: {

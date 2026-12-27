@@ -4,7 +4,6 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { PopupHost } from "@/components/site/PopupHost";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { SkipLink } from "@/components/site/SkipLink";
-import { StickyCtaBar } from "@/components/site/StickyCtaBar";
 import { Analytics } from "@/components/site/Analytics";
 import { MaintenancePage } from "@/components/site/MaintenancePage";
 import { content, readOptions } from "@/content";
@@ -14,8 +13,7 @@ import { env } from "@/env";
 /**
  * Public site chrome — docs/01 section 6.
  *
- * Header, footer, sticky bar and popup host. The popups themselves arrive in
- * Phase 3 with the forms; Phase 1 ships the shells they open into.
+ * Header, footer and popup host.
  *
  * Navigation is content (docs/03 section 2), so it is read from the content
  * source here and resolved once on the server. The header and drawer are
@@ -32,9 +30,6 @@ import { env } from "@/env";
  * section reveals, one provider is both smaller and the only way `reducedMotion`
  * is applied consistently. Children stay server components — the provider takes
  * them as `children`, so nothing below it is pulled client-side.
- *
- * The bottom padding keeps the mobile sticky bar from covering the last line
- * of content, which is a CLS and usability defect that is easy to miss.
  *
  * **The maintenance gate** (Phase 9a) is the one dynamic, session-aware
  * decision in an otherwise content-driven tree. It is safe to make here for
@@ -83,19 +78,21 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <MotionProvider>
-      <SkipLink />
-      <Header nav={nav} settings={settings} logoSrc={logoSrc} />
-      <main id="main">{children}</main>
-      <Footer
-        nav={nav}
-        settings={settings}
-        logoSrc={logoSrc}
-        companyProfileHref={companyProfileHref}
-      />
-      <StickyCtaBar ctas={nav.ctas} />
-      <FloatingActions whatsapp={settings.contact.whatsapp ?? settings.contact.phone} />
-      <PopupHost popups={settings.popups} />
-      <Analytics integrations={settings.integrations} />
+      {/* Scopes the public type scale (globals.css); the dashboard has its own. */}
+      <div data-site>
+        <SkipLink />
+        <Header nav={nav} settings={settings} logoSrc={logoSrc} />
+        <main id="main">{children}</main>
+        <Footer
+          nav={nav}
+          settings={settings}
+          logoSrc={logoSrc}
+          companyProfileHref={companyProfileHref}
+        />
+        <FloatingActions whatsapp={settings.contact.whatsapp ?? settings.contact.phone} />
+        <PopupHost popups={settings.popups} />
+        <Analytics integrations={settings.integrations} />
+      </div>
     </MotionProvider>
   );
 }

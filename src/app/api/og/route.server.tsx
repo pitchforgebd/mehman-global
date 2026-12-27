@@ -54,7 +54,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const opts = await readOptions();
   const settings = await content.getSettings(opts);
-  const primary = settings.branding.primaryColor || "#07442a";
+  const primary = settings.branding.primaryColor || "#053c45";
   const accent = settings.branding.accentColor || "#1a7093";
 
   // A data URI, not a URL: `ImageResponse`'s own Satori internals fetch an

@@ -52,10 +52,10 @@ export default async function AppleIcon() {
         justifyContent: "center",
         background: "#ffffff",
         borderRadius: "50%",
-        border: "16px solid #0a7d43",
+        border: "16px solid #0a7f43",
       }}
     >
-      <span style={{ fontSize: 64, fontWeight: 700, color: "#0a7d43" }}>MGS</span>
+      <span style={{ fontSize: 64, fontWeight: 700, color: "#0a7f43" }}>MGS</span>
     </div>,
     size,
   );

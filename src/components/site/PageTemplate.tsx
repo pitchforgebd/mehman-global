@@ -14,14 +14,17 @@ import type { SectionContext } from "@/sections/context";
  * identical route files that would drift apart.
  *
  *  - `home`     nothing. The hero is the first thing on the page.
- *  - `standard` breadcrumbs.
- *  - `service`  breadcrumbs, plus an "other services" rail appended when the
+ *  - `standard` breadcrumbs, unless the page opens with a page hero, which
+ *               prints the trail inside itself (D-166).
+ *  - `service`  the same, plus an "other services" rail appended when the
  *               page has not already placed one itself.
  *  - `form`     bare: the form is the content and chrome gets in its way.
  */
 export function PageTemplate({ page, ctx }: { page: PublicPage; ctx: SectionContext }) {
-  const showBreadcrumbs = page.template !== "home" && page.template !== "form";
   const sections = withServiceRail(page);
+  const opening = sections.find((section) => section.isVisible);
+  const showBreadcrumbs =
+    page.template !== "home" && page.template !== "form" && opening?.type !== "page-hero";
 
   return (
     <>

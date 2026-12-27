@@ -1,99 +1,122 @@
 import { ActionLink } from "@/components/site/ActionLink";
-import { DataBadge } from "@/components/ui/Badge";
-import { MediaFrame } from "@/components/site/MediaFrame";
-import { PillEyebrow } from "@/components/ui/Heading";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Eyebrow } from "@/components/ui/Heading";
+import { MediaImage } from "@/components/site/MediaImage";
+import { ParallaxLayer } from "@/components/motion/ParallaxLayer";
 import { RouteCode } from "@/components/ui/DataLabel";
-import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
-import { envelopeProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
 
+/** Left edge of the site container, for text inside a full-bleed grid. */
+const CONTAINER_LEFT = "pl-[max(5vw,1.25rem,calc((100vw-var(--container-site))/2))]";
+
 /**
- * The opening block of an interior page — docs/03 section 3.
+ * The opening block of an interior page — docs/03 section 3, D-166.
+ *
+ * Always petrol, whatever theme was stored, because it is the one block that
+ * makes the site's pages read as one site. The breadcrumb sits inside it and
+ * the photograph fills the right half to the edge of the window. Without a
+ * photograph the route map stands behind the text instead, unless the editor
+ * set a background photograph; an empty photo slot prints nothing.
  *
  * It carries the page's `h1`, so nothing here starts transparent and the
  * heading is in the server HTML (docs/08 section A1).
- *
- * `compact` is for the form pages, where the form is the content and the hero
- * should get out of its way.
- *
- * The eyebrow is the same pill every section heading uses (D-078), except
- * where the page has a route code — `DAC → RUH` is the signature detail and
- * putting it in a chip would make it decoration.
  */
 export function PageHeroSection({ section, ctx, headingId }: SectionProps<"page-hero">) {
   const { data, variant } = section;
   const compact = variant === "compact";
-  // The picture layout is chosen by the layout setting *or* by there being a
-  // photograph: an editor who adds one to the text-only layout expects to see
-  // it, not a field that saved and did nothing. `with-image` with no photograph
-  // yet still shows the "Photo required" frame, as before.
-  const withImage = !compact && data.media && (variant === "with-image" || Boolean(data.media.src));
+  const photo = data.media?.src ? { src: data.media.src, alt: data.media.alt ?? "" } : null;
 
   return (
-    <Section
-      {...envelopeProps(section)}
-      spacing={compact ? "compact" : section.spacing}
-      labelledBy={headingId}
+    <section
+      id={section.anchor}
+      data-theme="inverse"
+      aria-labelledby={headingId}
+      className={cx(
+        "relative isolate overflow-hidden bg-brand-band text-paper",
+        photo && "grid lg:min-h-[28.75rem] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]",
+      )}
     >
+      {section.backgroundImage ? (
+        <>
+          <ParallaxLayer image={section.backgroundImage} />
+          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-brand-band/88" />
+        </>
+      ) : photo ? null : (
+        <span
+          aria-hidden="true"
+          className="absolute -top-[10%] -right-[6%] -z-1 aspect-[1140/560] w-[150%] bg-[url(/img/hero-map.svg)] [mask-image:linear-gradient(90deg,transparent_8%,black_60%)] bg-contain bg-no-repeat lg:w-[78%]"
+        />
+      )}
+
       <div
         className={cx(
-          "grid items-center gap-10",
-          withImage && "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-16",
+          CONTAINER_LEFT,
+          "flex flex-col items-start pt-[2.125rem] pr-[clamp(1.25rem,4vw,4rem)] pb-[clamp(2.75rem,5vw,4.25rem)]",
         )}
       >
-        <div className="flex flex-col gap-5">
-          {data.route ? (
-            <RouteCode from={data.route.from} to={data.route.to} />
-          ) : data.eyebrow ? (
-            <PillEyebrow>{data.eyebrow}</PillEyebrow>
-          ) : null}
-
-          <h1
-            id={headingId}
-            className={cx(
-              "max-w-[18ch] text-balance",
-              compact ? "text-display-lg" : "text-display-xl",
-            )}
-          >
-            {data.title}
-          </h1>
-
-          {data.intro ? <p className="measure text-body-lg text-ink-2">{data.intro}</p> : null}
-
-          {data.ctas.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              {data.ctas.map((cta, index) => (
-                <ActionLink
-                  key={cta.label}
-                  link={cta}
-                  index={ctx.linkIndex}
-                  size="lg"
-                  {...(index === 0 ? { icon: "arrowRight" as const } : {})}
-                />
-              ))}
-            </div>
-          ) : null}
-
-          {data.badges.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-5">
-              {data.badges.map((badge) => (
-                <DataBadge key={badge.label} label={badge.label} value={badge.value} />
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        {withImage && data.media ? (
-          <MediaFrame
-            brief={data.media.brief}
-            ratio={data.media.ratio}
-            priority
-            {...(data.media.src ? { src: data.media.src, alt: data.media.alt ?? "" } : {})}
-            className="rounded-lg"
+        {data.showBreadcrumb && ctx.breadcrumbs.length > 0 ? (
+          <Breadcrumbs
+            items={ctx.breadcrumbs}
+            className={
+              compact ? "mb-[clamp(1.5rem,3vw,2.5rem)]" : "mb-[clamp(1.75rem,4vw,3.375rem)]"
+            }
           />
         ) : null}
+
+        {data.eyebrow ? (
+          <Eyebrow className="mb-3">{data.eyebrow}</Eyebrow>
+        ) : data.route ? (
+          <RouteCode from={data.route.from} to={data.route.to} className="mb-3" />
+        ) : null}
+
+        <h1 id={headingId} className="max-w-[22ch] text-display-lg text-balance">
+          {data.title}
+        </h1>
+
+        {data.intro ? (
+          <p className="mt-5 max-w-[37rem] text-[1.18rem] text-paper/85">{data.intro}</p>
+        ) : null}
+
+        {data.ctas.length > 0 ? (
+          <div className="mt-[1.875rem] flex flex-wrap items-center gap-3">
+            {data.ctas.map((cta, index) => (
+              <ActionLink
+                key={cta.label}
+                link={cta}
+                index={ctx.linkIndex}
+                size="lg"
+                {...(index === 0 ? { icon: "arrowRight" as const } : {})}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {data.badges.length > 0 ? (
+          <dl className="mt-[2.125rem] flex flex-wrap overflow-hidden rounded-lg bg-sun text-ink">
+            {data.badges.map((badge, index) => (
+              <div
+                key={badge.label}
+                className={cx(
+                  "px-[1.375rem] py-3 leading-[1.3]",
+                  index > 0 && "border-l-2 border-dashed border-ink/35",
+                )}
+              >
+                <dt className="text-[0.92rem]">{badge.label}</dt>
+                <dd className="text-[1.12rem] font-bold">{badge.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
-    </Section>
+
+      {photo ? (
+        <div className="relative h-[16.875rem] lg:h-auto">
+          <div className="absolute inset-0">
+            <MediaImage media={photo.src} alt={photo.alt} priority />
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

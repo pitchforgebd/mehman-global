@@ -1553,3 +1553,18 @@ A second consequence of the same root cause, found while mirroring the real data
 - **WhatsApp button** linked `wa.me/01829317005`, which opens nothing: wa.me needs the international number. `src/lib/whatsapp.ts` drops a `00` prefix and gives an 11-digit local number starting with 0 the 880 code (`8801714819444`).
 - Not touched: Privacy policy and Terms still say their text awaits legal review. That note is accurate, and removing it is the owner's lawyer's call.
 
+## D-166 -- The approved redesign: petrol, green and yellow, set in Archivo
+
+Context: the owner supplied a finished 46-page HTML design and asked for the live site to match it, phase by phase, with new sections managed from the dashboard. (The number was first used by a home page pass that was parked on `park/home-visa-redesign` and never released.)
+
+Decision, Phase 1 (design system and shared layout):
+
+- **Tokens** replaced in place, so every section picks them up: white paper, tint `#edf4f2`, petrol band `#053c45`, green `#0a7f43`, yellow `#f7bd1c`, footer `#032b32`. Yellow is the accent on petrol and a fill elsewhere; it never carries text on white (1.7:1). The pairings are in `tests/unit/contrast.test.ts`.
+- **Three button surfaces**: green on light, yellow on petrol and on the green band, petrol on the yellow band (`Section surface="sun" | "green"`).
+- **Archivo**, one self-hosted variable file (103 KB), replaces IBM Plex Sans and Mono (D-065) and reverses D-033. No font request to Google at build time or run time.
+- **Two scales, one set of utilities.** `text-h2` and `text-h3` read their size from variables that `[data-site]` sets; the dashboard keeps its compact sizes. The dashboard does take the new colours, font and radii.
+- **Header**: no longer floats over the hero (reverses D-079). Full menu from 1280 px, drawer below. Services is a plain dropdown; the picture panel is gone.
+- **Removed**: the sticky mobile call-to-action bar and the back-to-top button (D-081, D-162). The design has neither; both actions are in the header on tablets and in the drawer on phones.
+- **Page hero** is always petrol, carries the breadcrumb, fills its right half with the photograph, and shows the route map when there is none. A page hero with no photograph no longer prints "Photo required".
+- **Form control borders** are `#7f9a98`, darker than the design's `#a8bfbd`, which is 1.9:1 on white; controls need 3:1.
+- **Hero shade** is stronger below 1024 px. The contrast test had been hiding the photograph along with the text, so it measured the plain band; with the photograph in place the route code and heading came out at 2.7 to 3.8:1. The test now keeps the picture and waits for the outgoing slide.

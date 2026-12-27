@@ -1,6 +1,5 @@
 import NextLink from "next/link";
 
-import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
 
 export type Crumb = { label: string; href?: string };
@@ -21,7 +20,7 @@ export function Breadcrumbs({
 
   return (
     <nav aria-label="Breadcrumb" className={className}>
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-3">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] text-ink-3 [[data-theme='inverse']_&]:text-paper/75">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
@@ -29,20 +28,22 @@ export function Breadcrumbs({
               {item.href && !isLast ? (
                 <NextLink
                   href={item.href}
-                  className="transition-colors duration-(--dur-fast) hover:text-brand"
+                  className="transition-colors duration-(--dur-fast) hover:text-brand-deep hover:underline [[data-theme='inverse']_&]:hover:text-paper"
                 >
                   {item.label}
                 </NextLink>
               ) : (
                 <span
-                  className={cx(isLast && "text-ink-2")}
+                  className={cx(isLast && "text-ink-2 [[data-theme='inverse']_&]:text-paper/75")}
                   aria-current={isLast ? "page" : undefined}
                 >
                   {item.label}
                 </span>
               )}
               {!isLast ? (
-                <Icon name="caretRight" size="sm" decorative className="text-rule" />
+                <span aria-hidden="true" className="opacity-60">
+                  /
+                </span>
               ) : null}
             </li>
           );

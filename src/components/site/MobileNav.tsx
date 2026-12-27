@@ -35,6 +35,7 @@ export function MobileNav({
           <ButtonLink
             href={nav.ctas.primary.href}
             block
+            size="lg"
             icon="arrowRight"
             onClick={onClose}
             {...popupProps(nav.ctas.primary)}
@@ -44,6 +45,7 @@ export function MobileNav({
           <ButtonLink
             href={nav.ctas.secondary.href}
             variant="secondary"
+            size="lg"
             block
             onClick={onClose}
             {...popupProps(nav.ctas.secondary)}
@@ -59,7 +61,7 @@ export function MobileNav({
             <li key={item.label}>
               {item.children?.length ? (
                 <details className="group/m">
-                  <summary className="flex cursor-pointer list-none items-center justify-between py-3.5 text-base font-medium text-ink [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center justify-between py-3.5 text-[1.1rem] font-[550] text-ink [&::-webkit-details-marker]:hidden">
                     {item.label}
                     <Icon
                       name="caretDown"
@@ -74,7 +76,7 @@ export function MobileNav({
                         <NextLink
                           href={item.href}
                           onClick={onClose}
-                          className="block py-2 text-sm text-ink-2 hover:text-brand"
+                          className="block py-2.5 text-base text-ink-2 hover:text-brand-deep"
                         >
                           {item.label} overview
                         </NextLink>
@@ -85,7 +87,7 @@ export function MobileNav({
                         <NextLink
                           href={child.href ?? "/"}
                           onClick={onClose}
-                          className="block py-2 text-sm text-ink-2 hover:text-brand"
+                          className="block py-2.5 text-base text-ink-2 hover:text-brand-deep"
                         >
                           {child.label}
                         </NextLink>
@@ -97,7 +99,7 @@ export function MobileNav({
                 <NextLink
                   href={item.href ?? "/"}
                   onClick={onClose}
-                  className="block py-3.5 text-base font-medium text-ink hover:text-brand"
+                  className="block min-h-[3.25rem] py-3.5 text-[1.1rem] font-[550] text-ink hover:text-brand-deep"
                 >
                   {item.label}
                 </NextLink>

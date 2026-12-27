@@ -35,6 +35,8 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel(/^Password/).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Leaving before the session cookie arrives lands back on the login page.
+  await expect(page).toHaveURL(/\/admin$/);
 }
 
 /** Each of the detail page's several forms is scoped by its own hidden `intent` field. */

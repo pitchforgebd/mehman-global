@@ -99,7 +99,7 @@ async function sweepPage(context, url, width) {
           let node = top;
           while (node && node !== document.body) {
             const style = getComputedStyle(node);
-            if (style.position === "fixed" && !node.closest("header, dialog, [data-sticky-cta]")) {
+            if (style.position === "fixed" && !node.closest("header, dialog")) {
               out.push(
                 (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().slice(0, 30),
               );

@@ -40,8 +40,8 @@ export function Drawer({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-rule px-4 py-4">
-        <span className="text-label text-ink-3">{title}</span>
+      <div className="flex items-center justify-between gap-4 border-b-[3px] border-sun px-5 py-4">
+        <span className="text-[1.1rem] font-bold text-ink">{title}</span>
         <button
           type="button"
           onClick={() => ref.current?.close()}
@@ -51,9 +51,9 @@ export function Drawer({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
+      <div className="flex-1 overflow-y-auto px-5 py-2">{children}</div>
 
-      {footer ? <div className="border-t border-rule px-4 py-4">{footer}</div> : null}
+      {footer ? <div className="border-t border-rule px-5 py-4">{footer}</div> : null}
     </dialog>
   );
 }

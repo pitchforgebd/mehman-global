@@ -15,18 +15,21 @@ export type Swatch = {
   againstLabel?: string;
 };
 
-export const PAPER = "#fcfcfb";
-export const PAPER_2 = "#f1f3f1";
-export const INK = "#14181a";
-/** The deep green section band: hero, corridors, CTA bands, footer. */
-export const BAND = "#07442a";
+export const PAPER = "#ffffff";
+export const PAPER_2 = "#edf4f2";
+export const INK = "#0d2429";
+/** The petrol section band: hero, corridors, page heroes. */
+export const BAND = "#053c45";
 export const WHITE = "#ffffff";
+/** The yellow fill: buttons on petrol, the closing call to action, the facts strip. */
+export const SUN = "#f7bd1c";
+export const FOOTER = "#032b32";
 
 export const PALETTE: Swatch[] = [
   {
     token: "paper",
     value: PAPER,
-    note: "Page background. Near-neutral, so the band is the only green surface",
+    note: "Page background",
   },
   { token: "paper-2", value: PAPER_2, note: "The muted step" },
   {
@@ -38,67 +41,81 @@ export const PALETTE: Swatch[] = [
   },
   {
     token: "ink-2",
-    value: "#495056",
+    value: "#486066",
     note: "Secondary text",
-    against: PAPER,
-    againstLabel: "paper",
+    against: PAPER_2,
+    againstLabel: "paper-2",
   },
   {
     token: "ink-3",
-    value: "#5f676c",
+    value: "#506a70",
     note: "Meta and captions. Checked against the darker paper tone, the tighter of the two.",
     against: PAPER_2,
     againstLabel: "paper-2",
   },
-  { token: "rule", value: "#e3e6e4", note: "Hairlines only, never text" },
+  { token: "rule", value: "#d5e0df", note: "Hairlines only, never text" },
   {
     token: "brand-band",
     value: BAND,
-    note: "Full-colour section surface. The hero, corridors table and footer sit on it.",
+    note: "Dark section surface: heroes and the corridors",
     against: WHITE,
     againstLabel: "white text",
   },
   {
     token: "brand",
-    value: "#0a7d43",
+    value: "#0a7f43",
     note: "Fills, borders and the focus ring. Not used as small text.",
     against: WHITE,
     againstLabel: "white text",
   },
   {
     token: "brand-bright",
-    value: "#00a455",
-    note: "The logo green. Fills and graphics only — just 3.45:1 against the band.",
+    value: SUN,
+    note: "The brand accent on the band: fills and lines",
   },
   {
     token: "brand-deep",
-    value: "#066435",
+    value: "#086a37",
     note: "Brand as text on any light surface",
     against: PAPER_2,
     againstLabel: "paper-2",
   },
   {
     token: "brand-on-band",
-    value: "#4cc38a",
-    note: "Brand as text on the band, where the logo green cannot reach contrast",
+    value: SUN,
+    note: "Brand as text on the band",
     against: BAND,
     againstLabel: "the band",
   },
   {
+    token: "sun",
+    value: SUN,
+    note: "Yellow fill. Carries ink text; never text on white.",
+    against: INK,
+    againstLabel: "ink text",
+  },
+  {
+    token: "footer",
+    value: FOOTER,
+    note: "The footer, one step darker than the band",
+    against: WHITE,
+    againstLabel: "white text",
+  },
+  {
     token: "accent",
-    value: "#1a7093",
-    note: "The darkened logo blue",
+    value: "#0b4f5a",
+    note: "The lighter petrol",
     against: WHITE,
     againstLabel: "white text",
   },
   {
     token: "accent-bright",
-    value: "#29a8da",
-    note: "The logo blue. Route arcs and graphics.",
+    value: "#8fc3c4",
+    note: "Route arcs and graphics on the band",
   },
   {
     token: "accent-deep",
-    value: "#15607e",
+    value: BAND,
     note: "Accent as text on a light surface",
     against: PAPER_2,
     againstLabel: "paper-2",

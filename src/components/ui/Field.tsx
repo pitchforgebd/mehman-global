@@ -2,7 +2,7 @@ import { cx } from "@/lib/cx";
 import { Icon } from "@/icons/Icon";
 
 /**
- * docs/09 section 5 — labels above fields, 48px controls, error text below the
+ * docs/09 section 5 — labels above fields, 50px controls, error text below the
  * field, required marked with *, helper text muted.
  *
  * Field owns the label/help/error wiring so no form can ship an input without
@@ -37,7 +37,10 @@ export function Field({
 
   return (
     <div className={cx("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label
+        htmlFor={id}
+        className="text-[length:var(--size-label,0.875rem)] font-semibold text-ink"
+      >
         {label}
         {required ? (
           <>
@@ -73,16 +76,16 @@ export function Field({
 }
 
 const controlClasses = [
-  "w-full rounded-sm border bg-paper px-3 text-base text-ink",
-  "border-ink/20 placeholder:text-ink-3",
+  "w-full rounded-sm border-[1.5px] bg-paper px-3.5 text-base text-ink",
+  "border-field placeholder:text-ink-3",
   "transition-colors duration-(--dur-fast)",
-  "hover:border-ink/35 focus:border-brand",
+  "hover:border-ink-3 focus:border-brand focus:outline-3 focus:outline-offset-0 focus:outline-brand/25",
   "aria-invalid:border-danger",
   "disabled:cursor-not-allowed disabled:opacity-60",
 ].join(" ");
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cx(controlClasses, "h-12", className)} {...props} />;
+  return <input className={cx(controlClasses, "h-[3.125rem]", className)} {...props} />;
 }
 
 export function Textarea({
@@ -100,7 +103,10 @@ export function Select({
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <div className="relative">
-      <select className={cx(controlClasses, "h-12 appearance-none pr-10", className)} {...props}>
+      <select
+        className={cx(controlClasses, "h-[3.125rem] appearance-none pr-10", className)}
+        {...props}
+      >
         {children}
       </select>
       <Icon
@@ -125,12 +131,15 @@ export function Checkbox({
         id={id}
         type="checkbox"
         className={cx(
-          "mt-0.5 size-5 shrink-0 rounded-xs border border-ink/25 text-brand accent-brand",
+          "mt-0.5 size-5 shrink-0 rounded-xs border border-field text-brand accent-brand",
           "cursor-pointer focus-visible:outline-brand",
         )}
         {...props}
       />
-      <label htmlFor={id} className="cursor-pointer text-sm leading-relaxed text-ink-2">
+      <label
+        htmlFor={id}
+        className="cursor-pointer text-[length:var(--size-label,0.875rem)] leading-relaxed text-ink-2"
+      >
         {label}
       </label>
     </div>
@@ -149,10 +158,10 @@ export function FileInput({
         type="file"
         accept={accept}
         className={cx(
-          "rounded-sm border border-dashed border-ink/20 px-3 py-3 text-sm text-ink-2",
+          "rounded-sm border-[1.5px] border-dashed border-field px-3 py-3 text-sm text-ink-2",
           "file:mr-3 file:rounded-xs file:border-0 file:bg-paper-2 file:text-ink",
           "file:px-3 file:py-1.5 file:text-sm file:font-medium",
-          "cursor-pointer transition-colors duration-(--dur-fast) hover:border-ink/35",
+          "cursor-pointer transition-colors duration-(--dur-fast) hover:border-ink-3",
           className,
         )}
         {...props}
