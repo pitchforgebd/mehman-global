@@ -1,4 +1,4 @@
-import type { Crumb } from "@/content/contract";
+import type { Crumb, ManagedCountry } from "@/content/contract";
 
 /**
  * The fixed words of the pages the dashboard's listings create (D-168): the two
@@ -27,13 +27,13 @@ export const offeringCopy = {
     path: "/for-employers",
     crumb: "Hiring solutions",
     eyebrow: "For employers, clients and investors",
-    title: "Hiring solutions",
+    title: "Crews ready for your site",
     intro: "Crews tested against your own criteria before they travel.",
     metaDescription:
       "Tested crews from Bangladesh for employers abroad. See what we recruit for and submit a job demand.",
     empty:
       "No solutions are listed at the moment. Send your requirement and a coordinator replies.",
-    cardLabel: "View details",
+    cardLabel: "View skills",
     othersTitle: "Other solutions",
     othersLabel: "View all solutions",
     closingTitle: "Have a requirement?",
@@ -47,15 +47,51 @@ export type OfferingListKey = keyof typeof offeringCopy;
 export const clientCopy = {
   crumb: "Trusted by",
   crumbHref: "/#trusted",
+  cardLabel: "View profile",
   website: "Visit their website",
   /** For a client with no description of its own yet. */
   description: (name: string, agency: string) => `${name}, a client of ${agency}.`,
 } as const;
 
 export const countryCopy = {
-  viewAll: (count: number) => `View all ${count} countries`,
-  moreTitle: "More countries",
-  moreText: "Submit your CV and we match it when a demand comes in.",
+  path: "/countries",
+  crumb: "Where we deploy",
+  eyebrow: "Where we deploy",
+  title: "Countries we recruit for",
+  intro: "Choose a country to read about the cities and the work there.",
+  metaDescription: (agency: string) =>
+    `The countries ${agency} recruits workers from Bangladesh for, with the cities and the work in each.`,
+  viewAll: (count: number) => (count > 1 ? `View all ${count} countries` : "View the country"),
+  empty: "No countries are listed at the moment.",
+  cities: "Cities",
+  work: "Type of work",
+  /** For a country with no text of its own yet. */
+  description: (name: string, agency: string) =>
+    `${name}, one of the countries ${agency} recruits workers from Bangladesh for.`,
+  notReady: (name: string) => `The details for ${name} are being prepared.`,
+  othersTitle: "Other countries",
+  othersLabel: "View all countries",
+} as const;
+
+export function countryCard(country: ManagedCountry) {
+  return {
+    name: country.name,
+    isoCode: country.isoCode,
+    flag: country.flag,
+    href: `${countryCopy.path}/${country.slug}`,
+  };
+}
+
+export function countryCrumbs(name?: string): Crumb[] {
+  const { crumb, path } = countryCopy;
+  const home = { label: "Home", href: "/" };
+  return name ? [home, { label: crumb, href: path }, { label: name }] : [home, { label: crumb }];
+}
+
+export const serviceCopy = {
+  eyebrow: "What we do",
+  cardLabel: "View service",
+  othersTitle: "Other services",
 } as const;
 
 /** Home, the list, and the entry when there is one. The last is never a link. */

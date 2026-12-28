@@ -11,7 +11,7 @@ Navigation items are shown only if the user has the required permission (and eve
 /admin                          Dashboard (overview)
 ├── Content
 │   ├── /admin/pages            Pages list → /admin/pages/[id] (section editor, SEO, settings, revisions)
-│   ├── /admin/services         Service order, icons, summaries (shortcut over service pages)
+│   ├── /admin/services         Services: one list, one simple form (D-170)
 │   ├── /admin/posts            Blog posts → /admin/posts/[id]
 │   ├── /admin/posts/categories · /admin/posts/tags
 │   ├── /admin/menus            Menu manager (header, footer-services, footer-quick)
@@ -80,7 +80,7 @@ Cards (each permission-aware):
 
 Four screens that keep a list the public site reads (D-156). Each is a drag-to-reorder list with an edit dialog (hide/show, delete behind a named confirmation). Gallery has albums, each with its own screen where several photographs are dropped at once; Videos takes a pasted YouTube link (id stored, poster optional); Clients takes several logos at once; Company documents takes page scans (alt text each) plus an optional PDF. A page shows them through the `image-gallery`, `video-gallery`, `logo-wall` and `document-gallery` sections with **Where the items come from** set to the matching screen; the sections' typed-in mode still works.
 
-Five more screens under **Home & listings** (D-168): Hero slides, Welcome popup, Job categories, Employer solutions, Countries. Same list and dialog, plus a search box; reordering while searching keeps the hidden rows where they were. Permission `site_content:view` / `site_content:manage`.
+Since D-170 the menu is grouped by task (Home page, What we offer, Leads, Blog, Company, Advanced, SEO, Settings, People, System); the tree above shows the addresses, which did not change. Services, Job categories, Investors & employers, Countries and Clients share one form, `EntryFields`. Five more screens (D-168): Hero slides, Welcome popup, Job categories, Investors & employers, Countries. Same list and dialog, plus a search box; reordering while searching keeps the hidden rows where they were. Permission `site_content:view` / `site_content:manage`.
 
 ### Documents (office spreadsheets)
 

@@ -1,9 +1,11 @@
 import NextLink from "next/link";
 
+import { MoreLabel } from "@/components/site/PhotoCard";
 import { Heading } from "@/components/ui/Heading";
 import { Marquee } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { clientCopy } from "@/content/module-copy";
 import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { mediaImgProps } from "@/lib/media-url";
@@ -46,6 +48,7 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
     : data.logos;
 
   if (logos.length === 0) return null;
+  const more = fromScreen ? clientCopy.cardLabel : undefined;
 
   // A marquee needs enough logos to fill the row twice over; with a handful it
   // is one logo sliding past again and again. Below that they are the same
@@ -62,14 +65,20 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
       {scrolls ? (
         <Marquee className="mt-8 py-3" speedSeconds={60}>
           {shown.map((logo) => (
-            <LogoCard key={logo.name} logo={logo} index={ctx.linkIndex} className="w-56 shrink-0" />
+            <LogoCard
+              key={logo.name}
+              logo={logo}
+              index={ctx.linkIndex}
+              more={more}
+              className="w-56 shrink-0"
+            />
           ))}
         </Marquee>
       ) : (
         <ul className="mt-[2.125rem] grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {shown.map((logo) => (
             <li key={logo.name}>
-              <LogoCard logo={logo} index={ctx.linkIndex} />
+              <LogoCard logo={logo} index={ctx.linkIndex} more={more} />
             </li>
           ))}
         </ul>
@@ -90,14 +99,18 @@ const MARQUEE_MIN = 6;
 function LogoCard({
   logo,
   index,
+  more,
   className,
 }: {
   logo: LogoWallData["logos"][number];
   index: LinkIndex;
+  /** Said under the logo when the card opens the client's own page. */
+  more?: string | undefined;
   className?: string;
 }) {
   const card = cx(
-    "grid h-full min-h-[9.5rem] place-items-center rounded-sm border border-rule bg-paper px-3 py-4 shadow-(--shadow-lift) sm:px-5 sm:py-6",
+    "grid h-full min-h-[9.5rem] justify-items-center gap-[1.125rem] rounded-sm border border-rule bg-paper px-3 pt-[1.125rem] pb-3.5 shadow-(--shadow-lift) sm:px-5 sm:pt-[1.625rem] sm:pb-[1.125rem]",
+    more ? "content-between" : "content-center",
     className,
   );
   const mark = logo.src ? (
@@ -124,10 +137,11 @@ function LogoCard({
       {...(resolved.popup ? { "data-popup": resolved.popup } : {})}
       className={cx(
         card,
-        "transition-[transform,box-shadow] duration-(--dur-base) hover:-translate-y-1 hover:shadow-(--shadow-lift-hover)",
+        "group/card transition-[transform,box-shadow] duration-(--dur-base) hover:-translate-y-1 hover:shadow-(--shadow-lift-hover)",
       )}
     >
       {mark}
+      {more ? <MoreLabel>{more}</MoreLabel> : null}
     </NextLink>
   );
 }

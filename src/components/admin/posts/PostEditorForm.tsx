@@ -202,7 +202,7 @@ export function PostEditorForm({
       <div className="flex flex-col gap-2">
         <label className="text-sm font-medium text-ink">Body</label>
         {canEdit ? (
-          <RichTextField id="body-editor" value={body} onChange={setBody} />
+          <RichTextField id="body-editor" label="Post text" value={body} onChange={setBody} />
         ) : (
           <p className="text-sm text-ink-3">Read-only.</p>
         )}

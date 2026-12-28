@@ -5,19 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { addClientLogos, removeClient, saveClient, saveClientOrder } from "@/actions/clients";
 import { BulkImageUpload } from "@/components/admin/managed/BulkImageUpload";
-import {
-  FormButtons,
-  FormError,
-  HiddenPill,
-  Thumb,
-  firstError,
-} from "@/components/admin/managed/FormParts";
+import { EntryFields, useEntry } from "@/components/admin/managed/EntryFields";
+import { HiddenPill, Thumb } from "@/components/admin/managed/FormParts";
+import { ModuleForm, TextRow, useModuleForm } from "@/components/admin/managed/ModuleForm";
 import { ManagedRows } from "@/components/admin/managed/ManagedRows";
-import { PageFields, pageFieldsOf } from "@/components/admin/managed/PageFields";
-import { MediaPicker } from "@/components/admin/MediaPicker";
-import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { FieldErrors } from "@/lib/result";
 import type { ClientRow } from "@/server/repositories/managed-admin";
 
 /**
@@ -113,103 +105,68 @@ function ClientForm({
   canUploadSvg: boolean;
   done: () => void;
 }) {
-  const toast = useToast();
-  const [name, setName] = useState(row.name);
-  const [logoMediaId, setLogoMediaId] = useState<string | null>(row.logoMediaId);
+  const form = useModuleForm(done);
+  const entry = useEntry({ ...row, title: row.name, imageMediaId: row.logoMediaId });
   const [websiteUrl, setWebsiteUrl] = useState(row.websiteUrl ?? "");
-  const [page, setPage] = useState(() => pageFieldsOf(row));
-  const [isVisible, setIsVisible] = useState(row.isVisible);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors | undefined>(undefined);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    const result = await saveClient({
-      id: row.id,
-      name,
-      logoMediaId,
-      websiteUrl: websiteUrl.trim() ? websiteUrl : null,
-      ...page,
-      isVisible,
-    });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      setFieldErrors(result.fieldErrors);
-      return;
-    }
-    toast("Client saved.");
-    done();
-  }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-      <Field
-        id={`client-name-${row.id}`}
-        label="Name"
-        required
-        help="Also the logo's alt text on the website."
-        error={firstError(fieldErrors, "name")}
-      >
-        {(props) => (
-          <Input
-            {...props}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={60}
-          />
-        )}
-      </Field>
-
-      <MediaPicker
-        id={`client-logo-${row.id}`}
-        label="Logo"
-        value={logoMediaId}
-        onChange={setLogoMediaId}
-        canUpload={canUpload}
-        allowSvg={canUploadSvg}
-        folder="clients"
-      />
-
-      <Field
-        id={`client-site-${row.id}`}
-        label="Website"
-        help="Optional. Linked from the client's own page."
-        error={firstError(fieldErrors, "websiteUrl")}
-      >
-        {(props) => (
-          <Input
-            {...props}
-            value={websiteUrl}
-            onChange={(event) => setWebsiteUrl(event.target.value)}
-            placeholder="https://example.com"
-            inputMode="url"
-            autoComplete="off"
-          />
-        )}
-      </Field>
-
-      <PageFields
-        canUpload={canUpload}
+    <ModuleForm
+      form={form}
+      submitLabel="Save client"
+      onSubmit={() => {
+        const {
+          title,
+          imageMediaId,
+          imageAlt: _alt,
+          showOnHome: _home,
+          category: _category,
+          subtitle: _subtitle,
+          ...values
+        } = entry.values;
+        void form.save(
+          () =>
+            saveClient({
+              id: row.id,
+              name: title,
+              logoMediaId: imageMediaId,
+              websiteUrl: websiteUrl.trim() ? websiteUrl : null,
+              ...values,
+            }),
+          "Client saved.",
+        );
+      }}
+    >
+      <EntryFields
         id={`client-${row.id}`}
+        noun="client"
         base="/clients/"
-        values={page}
-        onChange={setPage}
-        errorOf={(name) => firstError(fieldErrors, name)}
+        isNew={false}
+        entry={entry}
+        errorOf={form.errorOf}
+        canUpload={canUpload}
+        titleLabel="Name"
+        titleField="name"
+        titleMax={60}
+        image={{
+          label: "Logo",
+          help: "The name is used as its description.",
+          folder: "clients",
+          allowSvg: canUploadSvg,
+          described: false,
+        }}
+        extra={
+          <TextRow
+            id={`client-${row.id}-site`}
+            label="Website"
+            max={255}
+            value={websiteUrl}
+            onChange={setWebsiteUrl}
+            placeholder="https://example.com"
+            help="Optional. Linked from the client's own page."
+            error={form.errorOf("websiteUrl")}
+          />
+        }
       />
-
-      <Checkbox
-        id={`client-visible-${row.id}`}
-        label="Show this client on the website"
-        checked={isVisible}
-        onChange={(event) => setIsVisible(event.target.checked)}
-      />
-
-      <FormError message={error} />
-      <FormButtons pending={pending} submitLabel="Save client" />
-    </form>
+    </ModuleForm>
   );
 }

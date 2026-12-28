@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { textAlignOf, textColorOf } from "@/lib/rich-style";
 import { sanitizeUrl } from "@/lib/url";
 import { readVideoRef } from "@/lib/video-link";
 
@@ -39,7 +40,12 @@ function cleanMarks(value: unknown): Json[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((mark: unknown): Json[] => {
     if (!isObject(mark)) return [];
-    if (mark["type"] === "bold" || mark["type"] === "italic") return [{ type: mark["type"] }];
+    if (mark["type"] === "bold" || mark["type"] === "italic" || mark["type"] === "underline")
+      return [{ type: mark["type"] }];
+    if (mark["type"] === "color") {
+      const name = isObject(mark["attrs"]) ? textColorOf(mark["attrs"]["name"]) : null;
+      return name ? [{ type: "color", attrs: { name } }] : [];
+    }
     if (mark["type"] === "link") {
       const href = isObject(mark["attrs"]) ? mark["attrs"]["href"] : null;
       const safe = typeof href === "string" ? sanitizeUrl(href) : null;
@@ -111,9 +117,15 @@ function cleanNode(node: unknown, depth: number): Json | null {
   const held = content.length > 0 ? { content } : {};
   if (content.length === 0 && NEVER_EMPTY.has(String(type))) return null;
 
+  const align = textAlignOf(attrs["align"]);
   if (type === "heading") {
-    return { type, attrs: { level: whole(attrs["level"], 2, 4, 2) }, ...held };
+    return {
+      type,
+      attrs: { level: whole(attrs["level"], 2, 4, 2), ...(align ? { align } : {}) },
+      ...held,
+    };
   }
+  if (type === "paragraph" && align) return { type, attrs: { align }, ...held };
   if (type === "orderedList") {
     return { type, attrs: { start: whole(attrs["start"], 1, 9999, 1) }, ...held };
   }

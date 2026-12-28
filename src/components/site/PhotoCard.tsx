@@ -97,7 +97,9 @@ export function PhotoCard({
         <div
           className={cx(
             "overflow-hidden",
-            accent ? "aspect-4/3 border-b-4 border-sun" : "aspect-3/2",
+            accent
+              ? "aspect-4/3 border-b-4 border-sun [[data-theme='muted']_&]:border-brand"
+              : "aspect-3/2",
           )}
         >
           <MediaImage

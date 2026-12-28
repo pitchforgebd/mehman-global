@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
-import { clientSlugs } from "@/lib/client-slugs";
+import { entrySlugs } from "@/lib/entry-slugs";
 import { mediaFileUrl } from "@/lib/media-url";
 import { parseSections } from "@/sections/section";
 import { settingsSchema, menusSchema } from "@/content/contract";
@@ -21,6 +21,7 @@ import type {
   PublicSettings,
   ReadOptions,
   Seo,
+  ServiceDetail,
   ServiceLink,
   SitemapEntry,
   WelcomePopupContent,
@@ -259,6 +260,7 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
       sections: { orderBy: { sortOrder: "asc" } },
       seo: true,
       publishedRevision: { select: { snapshot: true } },
+      service: { include: { image: { select: { fileName: true } } } },
     },
   });
 
@@ -273,8 +275,12 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
   // through the old, direct-write path regresses. Once `publishedRevisionId`
   // is set, this is the one thing that makes Publish real: a draft edit is
   // no longer live the moment any page's cache tag happens to bump.
-  const sections =
-    page.publishedRevisionId && page.publishedRevision
+  //
+  // A service kept as the simple form draws that instead, so its sections are
+  // neither read nor able to break the page (D-170).
+  const sections = page.service
+    ? []
+    : page.publishedRevisionId && page.publishedRevision
       ? parseSections(snapshotSections(page.publishedRevision.snapshot))
       : parseSections(
           page.sections.map((section) => ({
@@ -288,7 +294,17 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
           })),
         );
 
-  const ogImage = await ogImageUrlOf(db, page.seo?.ogImageId);
+  const service = page.service
+    ? {
+        ...servicePhoto(
+          page.publishedRevision,
+          page.sections.filter((section) => section.type === "page-hero"),
+        ),
+        ...serviceDetailOf(page.service),
+      }
+    : undefined;
+  const ogImage = (await ogImageUrlOf(db, page.seo?.ogImageId)) ?? service?.image;
+  const seo = seoOf(page.seo, page.title, ogImage);
 
   return {
     id: page.id,
@@ -297,9 +313,25 @@ async function loadPageByPath(path: string, version: number): Promise<PublicPage
     template: TEMPLATE[page.template],
     ...(page.parentId ? { parentId: page.parentId } : {}),
     sections,
-    seo: seoOf(page.seo, page.title, ogImage),
+    seo: seo.description ? seo : { ...seo, description: service?.shortDescription ?? "" },
     updatedAt: day(page.updatedAt),
     showInSitemap: page.includeInSitemap,
+    ...(service ? { service } : {}),
+  };
+}
+
+type ServiceDetailRow = Prisma.ServiceDetailGetPayload<{
+  include: { image: { select: { fileName: true } } };
+}>;
+
+function serviceDetailOf(row: ServiceDetailRow): ServiceDetail {
+  return {
+    ...(row.category ? { category: row.category } : {}),
+    ...(row.subtitle ? { subtitle: row.subtitle } : {}),
+    ...(row.shortDescription ? { shortDescription: row.shortDescription } : {}),
+    ...(row.longDescription ? { longDescription: row.longDescription } : {}),
+    ...(row.image ? { image: `/media/${row.image.fileName}` } : {}),
+    ...(row.imageAlt ? { imageAlt: row.imageAlt } : {}),
   };
 }
 
@@ -446,8 +478,8 @@ async function loadPostBySlug(
 /* ── services, categories, sitemap ──────────────────────────────────────── */
 
 /**
- * A service's card shows the photograph from the top of its own page, so there
- * is one place to change it. Read from what is published, like the page itself;
+ * A service with no picture of its own shows the photograph from the top of
+ * its page as it was built from sections. Read from what is published, like the page itself;
  * a page with no hero photograph gets a card without one.
  */
 function servicePhoto(
@@ -483,18 +515,26 @@ async function loadServices(version: number): Promise<ServiceLink[]> {
       serviceIcon: true,
       publishedRevision: { select: { snapshot: true } },
       sections: { where: { type: "page-hero" }, take: 1, orderBy: { sortOrder: "asc" } },
+      service: { include: { image: { select: { fileName: true } } } },
     },
   });
 
-  return rows.map((row) => ({
-    ...servicePhoto(row.publishedRevision, row.sections),
-    id: row.id,
-    // The service *is* the page; one id, so a link to either resolves the same.
-    pageId: row.id,
-    title: row.title,
-    summary: row.serviceSummary ?? "",
-    icon: row.serviceIcon ?? "suitcase",
-  }));
+  return rows.map((row) => {
+    const detail = row.service ? serviceDetailOf(row.service) : null;
+    return {
+      ...servicePhoto(row.publishedRevision, row.sections),
+      ...(detail?.image ? { image: detail.image } : {}),
+      ...(detail?.imageAlt ? { imageAlt: detail.imageAlt } : {}),
+      id: row.id,
+      // The service *is* the page; one id, so a link to either resolves the same.
+      pageId: row.id,
+      title: row.title,
+      summary: detail?.shortDescription ?? row.serviceSummary ?? "",
+      icon: row.serviceIcon ?? "suitcase",
+      ...(detail?.category ? { category: detail.category } : {}),
+      showOnHome: row.service?.showOnHome ?? true,
+    };
+  });
 }
 
 async function loadCategories(version: number, scheduleBucket: number): Promise<Category[]> {
@@ -529,7 +569,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
   cacheLife("max");
 
   const db = await client();
-  const [pages, posts, categories, offerings, clients] = await Promise.all([
+  const [pages, posts, categories, offerings, clients, countries] = await Promise.all([
     db.page.findMany({
       where: { status: "PUBLISHED", includeInSitemap: true },
       select: { slug: true, updatedAt: true },
@@ -552,8 +592,15 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       select: { id: true, name: true, slug: true, isVisible: true, updatedAt: true },
       orderBy: { createdAt: "asc" },
     }),
+    db.country.findMany({ orderBy: { createdAt: "asc" } }),
   ]);
-  const slugs = clientSlugs(clients);
+  const slugs = entrySlugs(clients, "client");
+  const countrySlugs = entrySlugs(countries, "country");
+  // A country with only a name has a page, but nothing on it worth indexing.
+  const described = countries.filter(
+    (row) =>
+      row.isVisible && (row.cities ?? row.work ?? row.shortDescription ?? row.longDescription),
+  );
   const listed = (kind: (typeof offerings)[number]["kind"], base: string): SitemapEntry[] => {
     const rows = offerings.filter((row) => row.kind === kind);
     const latest = rows
@@ -585,6 +632,18 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
         path: `/clients/${slugs.get(row.id) ?? row.id}`,
         updatedAt: day(row.updatedAt),
       })),
+    ...(described.length > 0
+      ? [
+          {
+            path: "/countries",
+            updatedAt: day(new Date(Math.max(...described.map((row) => row.updatedAt.getTime())))),
+          },
+        ]
+      : []),
+    ...described.map((row) => ({
+      path: `/countries/${countrySlugs.get(row.id) ?? row.id}`,
+      updatedAt: day(row.updatedAt),
+    })),
     { path: "/blog", updatedAt: newest, changeFrequency: "weekly" as const, priority: 0.6 },
     ...categories.map((category) => ({
       path: `/blog/category/${category.slug}`,

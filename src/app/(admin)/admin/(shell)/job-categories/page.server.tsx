@@ -8,7 +8,7 @@ import { listOfferings } from "@/server/repositories/managed-admin";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Job seeker categories" };
+export const metadata: Metadata = { title: "Job categories" };
 
 export default async function JobCategoriesPage() {
   const user = await requireScreen("site_content:view");
@@ -17,7 +17,7 @@ export default async function JobCategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Job seeker categories"
+        title="Job categories"
         description="Each category is a card and a page of its own. Drag to change the order."
       />
       <OfferingsManager

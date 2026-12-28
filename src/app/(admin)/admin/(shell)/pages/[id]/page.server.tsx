@@ -89,6 +89,16 @@ export default async function PageEditorPage({
         }
       />
 
+      {page.isSimpleService ? (
+        <p className="rounded-sm border-l-2 border-brand bg-paper-2 px-4 py-3 text-sm text-ink">
+          The website shows what is written under{" "}
+          <NextLink href="/admin/services" className="text-brand-deep underline underline-offset-4">
+            Services
+          </NextLink>{" "}
+          for this page. The content below is the older page, kept as a copy.
+        </p>
+      ) : null}
+
       <nav aria-label="Page sections" className="flex gap-1 border-b border-rule">
         {TABS.map((candidate) => (
           <NextLink

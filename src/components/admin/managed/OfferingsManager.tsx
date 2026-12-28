@@ -1,17 +1,13 @@
 "use client";
 
-import { useState } from "react";
-
 import {
   deleteOfferingAction,
   reorderOfferingsAction,
   saveOfferingAction,
 } from "@/actions/site-modules";
-import { ModuleForm, TextRow, useModuleForm } from "@/components/admin/managed/ModuleForm";
+import { EntryFields, useEntry } from "@/components/admin/managed/EntryFields";
+import { ModuleForm, useModuleForm } from "@/components/admin/managed/ModuleForm";
 import { ModuleList } from "@/components/admin/managed/ModuleList";
-import { PageFields, pageFieldsOf } from "@/components/admin/managed/PageFields";
-import { MediaPicker } from "@/components/admin/MediaPicker";
-import { Checkbox } from "@/components/ui/Field";
 import type { OfferingRow } from "@/server/repositories/managed-admin";
 
 const KINDS = {
@@ -73,84 +69,31 @@ function OfferingForm({
   done: () => void;
 }) {
   const form = useModuleForm(done);
+  const entry = useEntry(row);
   const { noun, base } = KINDS[kind];
-  const key = row?.id ?? "new";
-  const [title, setTitle] = useState(row?.title ?? "");
-  const [imageMediaId, setImage] = useState<string | null>(row?.imageMediaId ?? null);
-  const [imageAlt, setImageAlt] = useState(row?.imageAlt ?? "");
-  const [page, setPage] = useState(() => pageFieldsOf(row));
-  const [showOnHome, setShowOnHome] = useState(row?.showOnHome ?? false);
-  const [isVisible, setIsVisible] = useState(row?.isVisible ?? true);
 
   return (
     <ModuleForm
       form={form}
       submitLabel={row ? `Save ${noun}` : `Add ${noun}`}
-      onSubmit={() =>
+      onSubmit={() => {
+        const { category: _category, subtitle: _subtitle, ...values } = entry.values;
         void form.save(
-          () =>
-            saveOfferingAction({
-              kind,
-              id: row?.id ?? null,
-              title,
-              imageMediaId,
-              imageAlt,
-              ...page,
-              showOnHome,
-              isVisible,
-            }),
-          row ? "Saved." : `Added “${title.trim()}”.`,
-        )
-      }
+          () => saveOfferingAction({ kind, id: row?.id ?? null, ...values }),
+          row ? "Saved." : `Added “${values.title.trim()}”.`,
+        );
+      }}
     >
-      <TextRow
-        id={`offering-title-${key}`}
-        label="Title"
-        required
-        max={80}
-        value={title}
-        onChange={setTitle}
-        error={form.errorOf("title")}
-      />
-      <MediaPicker
-        id={`offering-image-${key}`}
-        label="Picture"
-        help="Landscape, at least 1200 pixels wide."
-        value={imageMediaId}
-        onChange={setImage}
-        canUpload={canUpload}
-        folder="listings"
-      />
-      <TextRow
-        id={`offering-alt-${key}`}
-        label="Picture description"
-        max={200}
-        value={imageAlt}
-        onChange={setImageAlt}
-        help="Describe what the picture shows. Read aloud by screen readers."
-        error={form.errorOf("imageAlt")}
-      />
-      <PageFields
-        canUpload={canUpload}
-        id={`offering-${key}`}
+      <EntryFields
+        id={`offering-${row?.id ?? "new"}`}
+        noun={noun}
         base={base}
         isNew={!row}
-        shortRequired
-        values={page}
-        onChange={setPage}
+        entry={entry}
         errorOf={form.errorOf}
-      />
-      <Checkbox
-        id={`offering-home-${key}`}
-        label="Show on the home page (the first four are shown)"
-        checked={showOnHome}
-        onChange={(event) => setShowOnHome(event.target.checked)}
-      />
-      <Checkbox
-        id={`offering-visible-${key}`}
-        label={`Show this ${noun} on the website`}
-        checked={isVisible}
-        onChange={(event) => setIsVisible(event.target.checked)}
+        canUpload={canUpload}
+        shortRequired
+        homeLabel="Show on the home page (the first four are shown)"
       />
     </ModuleForm>
   );

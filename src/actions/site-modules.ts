@@ -44,6 +44,14 @@ const optional = (max: number) =>
     .nullable()
     .transform((value) => (value ? value : null));
 
+/** Blank asks for one made from the name. */
+const slugField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(120)
+  .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/, "Small letters, numbers and single hyphens only");
+
 /* ── hero slides ─────────────────────────────────────────────────────────── */
 
 const heroSlideSchema = z.strictObject({
@@ -177,12 +185,7 @@ const offeringSchema = z.strictObject({
   kind,
   id: id.nullable(),
   title: required(80, "a title"),
-  slug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(120)
-    .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/, "Small letters, numbers and single hyphens only"),
+  slug: slugField,
   imageMediaId: id.nullable(),
   imageAlt: optional(200),
   shortDescription: required(300, "a short description"),
@@ -250,6 +253,13 @@ const countrySchema = z.strictObject({
   group: z.enum(["ACTIVE", "MORE"]),
   cities: optional(200),
   work: optional(200),
+  slug: slugField,
+  imageMediaId: id.nullable(),
+  imageAlt: optional(200),
+  shortDescription: optional(300),
+  longDescription: richDocSchema,
+  seoTitle: optional(120),
+  seoDescription: optional(200),
   isVisible: z.boolean(),
 });
 const countrySave = createAction<typeof countrySchema, Saved>({

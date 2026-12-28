@@ -5,6 +5,7 @@ import { isExternal, sanitizeUrl } from "@/lib/url";
 import { mediaImgProps } from "@/lib/media-url";
 import { ownMediaSrc } from "@/lib/rich-doc";
 import { headingsOf } from "@/lib/rich-text-toc";
+import { TEXT_ALIGN, TEXT_COLORS, textAlignOf, textColorOf } from "@/lib/rich-style";
 import { readVideoRef, videoEmbedUrl } from "@/lib/video-link";
 
 /**
@@ -16,7 +17,8 @@ import { readVideoRef, videoEmbedUrl } from "@/lib/video-link";
  * so a node added by a future editor plugin, or crafted by hand in the
  * database, cannot reach the page.
  *
- * Allowed: paragraph, heading (h2-h4), bold, italic, link, bulletList,
+ * Allowed: paragraph, heading (h2-h4), bold, italic, underline, a colour and
+ * an alignment from the site's own list (`rich-style`), link, bulletList,
  * orderedList, listItem, blockquote, hardBreak, horizontalRule, table, image
  * (our own uploads only) and video (YouTube and Vimeo only). Links pass
  * `sanitizeUrl` and external ones get `rel="noopener noreferrer"`.
@@ -49,6 +51,11 @@ export function RichText({ doc, className }: { doc: unknown; className?: string 
   );
 }
 
+function alignClass(node: Node): string | undefined {
+  const align = textAlignOf(node.attrs?.["align"]);
+  return align ? TEXT_ALIGN[align] : undefined;
+}
+
 function childrenOf(node: unknown): Node[] {
   if (!node || typeof node !== "object") return [];
   const content = (node as Node).content;
@@ -59,7 +66,12 @@ function Block({ node, headingIds }: { node: Node; headingIds?: Map<string, stri
   switch (node.type) {
     case "paragraph":
       return (
-        <p className="measure text-ink-2 [[data-theme='inverse']_&]:text-paper/80">
+        <p
+          className={cx(
+            "measure text-ink-2 [[data-theme='inverse']_&]:text-paper/80",
+            alignClass(node),
+          )}
+        >
           <Inline nodes={childrenOf(node)} />
         </p>
       );
@@ -83,6 +95,7 @@ function Block({ node, headingIds }: { node: Node; headingIds?: Map<string, stri
           className={cx(
             HEADING_SIZE[level],
             "mt-2 scroll-mt-28 text-ink [[data-theme='inverse']_&]:text-paper",
+            alignClass(node),
           )}
         >
           <Inline nodes={childrenOf(node)} />
@@ -200,7 +213,13 @@ function ListItems({ nodes }: { nodes: Node[] }) {
           <li key={index}>
             {childrenOf(node).map((child, childIndex) =>
               child.type === "paragraph" ? (
-                <Inline key={childIndex} nodes={childrenOf(child)} />
+                alignClass(child) ? (
+                  <span key={childIndex} className={cx("block", alignClass(child))}>
+                    <Inline nodes={childrenOf(child)} />
+                  </span>
+                ) : (
+                  <Inline key={childIndex} nodes={childrenOf(child)} />
+                )
               ) : (
                 <Block key={childIndex} node={child} />
               ),
@@ -224,6 +243,9 @@ function Inline({ nodes }: { nodes: Node[] }) {
         for (const mark of marks) {
           if (mark?.type === "bold") element = <strong>{element}</strong>;
           if (mark?.type === "italic") element = <em>{element}</em>;
+          if (mark?.type === "underline") element = <u>{element}</u>;
+          const color = mark?.type === "color" ? textColorOf(mark.attrs?.["name"]) : null;
+          if (color) element = <span className={TEXT_COLORS[color].className}>{element}</span>;
         }
 
         const linkMark = marks.find((mark) => mark?.type === "link");

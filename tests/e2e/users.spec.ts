@@ -123,10 +123,11 @@ test.describe("the list", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/admin/users");
 
-    await page.getByLabel("Search").fill("E2E Viewer");
+    // By address: earlier runs under other names leave their own "E2E Viewer".
+    await page.getByLabel("Search").fill(users.viewer);
     await page.getByRole("button", { name: "Filter" }).click();
 
-    await expect(page).toHaveURL(/\/admin\/users\?.*q=E2E\+Viewer/);
+    await expect(page).toHaveURL(/\/admin\/users\?.*q=e2e-viewer/);
     await expect(rowFor(page, users.viewer)).toBeVisible();
     await expect(rowFor(page, users.super)).toHaveCount(0);
 
@@ -165,7 +166,7 @@ test.describe("suspending an account", () => {
 
     await signIn(page, users.super);
     await expect(page).toHaveURL(/\/admin$/);
-    await page.goto("/admin/users");
+    await page.goto(`/admin/users?q=${encodeURIComponent(users.locked)}`);
 
     const row = rowFor(page, users.locked);
     await row.locator("summary").click();
@@ -228,7 +229,7 @@ test.describe("suspending an account", () => {
     await page.context().clearCookies();
     await signIn(page, users.super);
     await expect(page).toHaveURL(/\/admin$/);
-    await page.goto("/admin/users");
+    await page.goto(`/admin/users?q=${encodeURIComponent(users.locked)}`);
 
     const row = rowFor(page, users.locked);
     await row.locator("summary").click();

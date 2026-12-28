@@ -15,6 +15,7 @@ export function ModuleList<Row extends { readonly id: string; readonly isVisible
   noun,
   empty,
   canEdit,
+  canAdd = canEdit,
   nameOf,
   detailOf,
   imageOf,
@@ -29,6 +30,7 @@ export function ModuleList<Row extends { readonly id: string; readonly isVisible
   noun: string;
   empty: string;
   canEdit: boolean;
+  canAdd?: boolean;
   nameOf: (row: Row) => string;
   detailOf: (row: Row) => string;
   imageOf: (row: Row) => string | null;
@@ -43,7 +45,7 @@ export function ModuleList<Row extends { readonly id: string; readonly isVisible
 
   return (
     <div className="flex flex-col gap-4">
-      {canEdit ? (
+      {canAdd ? (
         <div>
           <Button type="button" icon="plus" iconPosition="start" onClick={() => setAdding(true)}>
             Add {noun}
@@ -85,7 +87,7 @@ export function ModuleList<Row extends { readonly id: string; readonly isVisible
         />
       )}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title={`Add ${noun}`} size="lg">
+      <Dialog open={adding} onClose={() => setAdding(false)} title={`Add ${noun}`} size="xl">
         {adding ? form(null, () => setAdding(false)) : null}
       </Dialog>
     </div>

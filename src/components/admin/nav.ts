@@ -14,6 +14,9 @@ import type { Permission } from "@/server/auth/permissions";
  * it as a boundary is how a dashboard ends up with a page anyone can reach by
  * typing the URL.
  *
+ * Grouped by what somebody comes to do (D-170): the everyday screens first, and
+ * what most people never open under Advanced and below it.
+ *
  * Items for phases that have not happened yet are deliberately absent rather
  * than greyed out. A disabled link is a promise with a date on it.
  */
@@ -45,16 +48,7 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
-    label: "Content",
-    items: [
-      { href: "/admin/pages", label: "Pages", icon: "demandLetter", permission: "pages:view" },
-      { href: "/admin/services", label: "Services", icon: "suitcase", permission: "pages:view" },
-      { href: "/admin/posts", label: "Posts", icon: "edit", permission: "posts:view" },
-      { href: "/admin/menus", label: "Menus", icon: "menu", permission: "menus:manage" },
-    ],
-  },
-  {
-    label: "Home & listings",
+    label: "Home page",
     items: [
       {
         href: "/admin/hero-slides",
@@ -68,15 +62,23 @@ export const NAV: readonly NavGroup[] = [
         icon: "info",
         permission: "site_content:view",
       },
+      { href: "/admin/gallery", label: "Gallery", icon: "media", permission: "gallery:view" },
+      { href: "/admin/videos", label: "Videos", icon: "youtube", permission: "videos:view" },
+    ],
+  },
+  {
+    label: "What we offer",
+    items: [
+      { href: "/admin/services", label: "Services", icon: "suitcase", permission: "pages:view" },
       {
         href: "/admin/job-categories",
-        label: "Job seeker categories",
+        label: "Job categories",
         icon: "candidate",
         permission: "site_content:view",
       },
       {
         href: "/admin/employer-solutions",
-        label: "Employer solutions",
+        label: "Investors & employers",
         icon: "corporate",
         permission: "site_content:view",
       },
@@ -86,32 +88,7 @@ export const NAV: readonly NavGroup[] = [
         icon: "globe",
         permission: "site_content:view",
       },
-    ],
-  },
-  {
-    label: "Library",
-    items: [
-      { href: "/admin/media", label: "Media", icon: "media", permission: "media:view" },
-      { href: "/admin/gallery", label: "Gallery", icon: "media", permission: "gallery:view" },
-      { href: "/admin/videos", label: "Videos", icon: "youtube", permission: "videos:view" },
       { href: "/admin/clients", label: "Clients", icon: "partnership", permission: "clients:view" },
-      {
-        href: "/admin/company-documents",
-        label: "Licences & certificates",
-        icon: "certificate",
-        permission: "company_documents:view",
-      },
-    ],
-  },
-  {
-    label: "Documents",
-    items: [
-      {
-        href: "/admin/documents",
-        label: "Documents",
-        icon: "jobOrder",
-        permission: "documents:view",
-      },
     ],
   },
   {
@@ -135,6 +112,35 @@ export const NAV: readonly NavGroup[] = [
         icon: "candidate",
         permission: "leads.candidate:view",
       },
+    ],
+  },
+  {
+    label: "Blog",
+    items: [{ href: "/admin/posts", label: "Posts", icon: "edit", permission: "posts:view" }],
+  },
+  {
+    label: "Company",
+    items: [
+      {
+        href: "/admin/company-documents",
+        label: "Licences & certificates",
+        icon: "certificate",
+        permission: "company_documents:view",
+      },
+      {
+        href: "/admin/documents",
+        label: "Documents",
+        icon: "jobOrder",
+        permission: "documents:view",
+      },
+    ],
+  },
+  {
+    label: "Advanced",
+    items: [
+      { href: "/admin/pages", label: "Pages", icon: "demandLetter", permission: "pages:view" },
+      { href: "/admin/menus", label: "Menus", icon: "menu", permission: "menus:manage" },
+      { href: "/admin/media", label: "Media", icon: "media", permission: "media:view" },
     ],
   },
   {

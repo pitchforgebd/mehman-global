@@ -10,9 +10,10 @@ import { envelopeProps, headingProps } from "@/sections/render-props";
 import { iconRegistry, type IconName } from "@/icons/registry";
 import { resolveLink, type LinkIndex } from "@/sections/link";
 import { revealDelay } from "@/lib/reveal-delay";
-import { offeringCopy, type OfferingListKey } from "@/content/module-copy";
-import type { ManagedOffering } from "@/content/contract";
+import { offeringCopy, serviceCopy, type OfferingListKey } from "@/content/module-copy";
+import type { ManagedOffering, ServiceLink } from "@/content/contract";
 import type { CardGridData } from "@/sections/card-grid/schema";
+import type { SectionContext } from "@/sections/context";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
@@ -33,6 +34,31 @@ type Card = CardGridData["cards"][number];
 
 /** How many of a screen's entries a section shows. */
 const HOME_CARDS = 4;
+/** Six fill the tile rows exactly: wide and two, then two and wide. */
+const HOME_SERVICES = 6;
+
+function serviceCard(service: ServiceLink): Card {
+  return {
+    title: service.title,
+    text: service.summary,
+    ...(service.image
+      ? {
+          media: {
+            brief: service.title,
+            ratio: "4/3",
+            src: service.image,
+            alt: service.imageAlt ?? "",
+          },
+        }
+      : {}),
+    link: {
+      kind: "page",
+      pageId: service.pageId,
+      label: serviceCopy.cardLabel,
+      style: "link",
+    },
+  };
+}
 
 function offeringCard(item: ManagedOffering, list: OfferingListKey): Card {
   const copy = offeringCopy[list];
@@ -52,22 +78,34 @@ function offeringCard(item: ManagedOffering, list: OfferingListKey): Card {
   };
 }
 
+/** The chosen screen's cards, or the typed ones while it has no entry. */
+function cardsFrom(data: CardGridData, ctx: SectionContext): readonly Card[] {
+  if (data.source === "manual") return data.cards;
+  if (data.source === "services") {
+    return ctx.services.length > 0
+      ? ctx.services
+          .filter((service) => service.showOnHome !== false)
+          .slice(0, HOME_SERVICES)
+          .map(serviceCard)
+      : data.cards;
+  }
+  const list = data.source;
+  const kept =
+    list === "job-categories" ? ctx.managed.jobCategories : ctx.managed.employerSolutions;
+  return kept.length > 0
+    ? kept
+        .filter((item) => item.showOnHome)
+        .slice(0, HOME_CARDS)
+        .map((item) => offeringCard(item, list))
+    : data.cards;
+}
+
 export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-grid">) {
   const { data, variant } = section;
-  const kept =
-    data.source === "job-categories"
-      ? ctx.managed.jobCategories
-      : data.source === "for-employers"
-        ? ctx.managed.employerSolutions
-        : [];
-  const listed = kept.filter((item) => item.showOnHome).slice(0, HOME_CARDS);
+  const source = cardsFrom(data, ctx);
   // The screen has entries and none is marked for this place: that is a choice
   // to show none, not a reason to bring the typed cards back.
-  if (kept.length > 0 && listed.length === 0) return null;
-  const source: readonly Card[] =
-    data.source !== "manual" && kept.length > 0
-      ? listed.map((item) => offeringCard(item, data.source as OfferingListKey))
-      : data.cards;
+  if (source.length === 0) return null;
 
   const cards = source.map((card, index) => ({
     card,
@@ -82,9 +120,15 @@ export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-
       </Reveal>
       <div className="mt-[clamp(1.75rem,4vw,3.25rem)]">{body()}</div>
       {data.actions.length > 0 ? (
-        <div className="mt-[clamp(1.75rem,3vw,2.5rem)] flex flex-wrap gap-3">
-          {data.actions.map((action) => (
-            <ActionLink key={action.label} link={action} index={ctx.linkIndex} size="lg" />
+        <div className="mt-[clamp(1.75rem,3vw,2.5rem)] flex flex-wrap justify-center gap-3">
+          {data.actions.map((action, index) => (
+            <ActionLink
+              key={action.label}
+              link={action}
+              index={ctx.linkIndex}
+              size="lg"
+              {...(index === 0 ? { icon: "arrowRight" as const } : {})}
+            />
           ))}
         </div>
       ) : null}

@@ -45,10 +45,6 @@ export type NewPageInput = {
   readonly title: string;
   readonly template: PageTemplate;
   readonly parentId?: string | undefined;
-  /** The `/admin/services` quick-add sets this so the new page lists itself
-      there immediately, instead of the title/template dialog's own page
-      needing a second trip through Settings to tick the same box. */
-  readonly isServicePage?: boolean;
 };
 
 export type CreatedPage = { readonly id: string; readonly slug: string };
@@ -66,7 +62,6 @@ export async function createPage(input: NewPageInput): Promise<Result<CreatedPag
       slug,
       template: input.template,
       ...(input.parentId ? { parentId: input.parentId } : {}),
-      ...(input.isServicePage ? { isServicePage: true } : {}),
     },
     select: { id: true, slug: true },
   });

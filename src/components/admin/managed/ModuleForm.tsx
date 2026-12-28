@@ -55,10 +55,12 @@ export function ModuleForm({
       className="flex flex-col gap-6"
     >
       {children}
-      {/* Beside the button: these forms are taller than the dialog, and an error
-          at the top would be out of sight of whoever pressed Save. */}
-      <FormError message={form.error} />
-      <FormButtons pending={form.pending} submitLabel={submitLabel} />
+      {/* Kept in view at the foot of the dialog: these forms are taller than it,
+          and Save and what went wrong should not have to be looked for. */}
+      <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-rule bg-paper px-5 py-4 md:-bottom-6 md:-mx-6 md:-mb-6 md:px-6">
+        <FormError message={form.error} />
+        <FormButtons pending={form.pending} submitLabel={submitLabel} />
+      </div>
     </form>
   );
 }

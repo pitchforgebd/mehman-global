@@ -18,7 +18,7 @@ export default async function CountriesPage() {
     <>
       <PageHeader
         title="Countries"
-        description="The flags under “Where we deploy”, and the countries a candidate can choose in the CV form."
+        description="Each country is a flag under “Where we deploy” and a page of its own. Candidates choose from the same list in the CV form."
       />
       <CountriesManager
         rows={rows}

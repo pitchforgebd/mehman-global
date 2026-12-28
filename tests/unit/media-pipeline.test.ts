@@ -65,7 +65,8 @@ vi.mock("@/server/db", () => ({
     heroSlide: { count: () => Promise.resolve(0), deleteMany: () => Promise.resolve() },
     welcomePopup: { count: () => Promise.resolve(0), deleteMany: () => Promise.resolve() },
     offering: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
-    country: { count: () => Promise.resolve(0) },
+    country: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
+    serviceDetail: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
     $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   },
 }));

@@ -76,11 +76,18 @@ edited — the system will tell you if you try.
 
 ## 4. Services
 
-**Services** lists the pages marked as a "service" (e.g. a specific
-recruitment service your agency offers). It's a filtered view of Pages for
-convenience — opening one takes you to that page's own Settings tab, where
-the service-specific fields live (an icon, a short summary, and the order
-services appear in on the site).
+**Services** (under *What we offer*) is one list and one form. Press **Add
+service** or **Edit**, fill in the title, category, subtitle, feature image,
+short description and long description, tick where it shows, and save. The
+website changes within about five seconds; there is no separate publish step.
+Drag to change the order. Home shows the first six ticked for it.
+
+**Services, Job categories, Investors & employers, Countries and Clients all
+use this same form.** The address and the Google title and description are
+under **More options**, and can be left alone.
+
+Each of the first seven services once had a longer page built from sections.
+That page is kept: **More options → Use the older page again** brings it back.
 
 ## 5. Posts (the blog)
 
@@ -121,13 +128,13 @@ These four sidebar screens (under Library) hold the pictures, videos, client log
 - **Client pages:** each client has its own page at `/clients/<address>`. Its logo card opens that page; the website, when filled in, is a link there.
 - **Gallery on the home page:** in an album, tick **Show on the home page** for the photographs you want there and choose a size.
 
-### Home & listings
+### Home page and What we offer
 
 - **Hero slides:** the pictures at the top of Home. The first one you add replaces all the built-in slides, so add every slide you want.
 - **Welcome popup:** one picture for computers (1600 x 960) and one for phones (960 x 1200). It shows while it is on and between its dates. A start or end time can take up to five minutes to apply.
-- **Job categories** and **Employer solutions:** each entry gets its own page as soon as it is saved. Home shows the first four ticked **Show on the home page**; if none is ticked, that part of Home is hidden.
-- **Countries:** once you add one, the list replaces the built-in countries, so add all of them. *Active* shows at once; *More* appears after "View all countries".
-- **Long description:** besides text it takes pictures (uploaded there; click one to describe it), YouTube or Vimeo links, and tables. Pictures copied from another website are not pasted; upload them instead.
+- **Job categories** and **Investors & employers:** each entry gets its own page as soon as it is saved. Home shows the first four ticked **Show on the home page**; if none is ticked, that part of Home is hidden.
+- **Countries:** once you add one, the list replaces the built-in countries, so add all of them. The first six ticked **Show on the home page** are on Home; all of them are on the `/countries` page, and each has its own page. A country with nothing written yet says its details are being prepared, so fill in the short and long description when you have them.
+- **Long description:** the toolbar has heading size, bold, underline, italic, text colour, lists, alignment, link, picture, video, table, quote, line, undo and redo. Besides text it takes pictures (uploaded there; click one to describe it), YouTube or Vimeo links, and tables. Pictures copied from another website are not pasted; upload them instead.
 - The names in **Job categories** and **Countries** are also the choices in the CV form, and Countries those in the job demand form.
 - A change reaches the website within about five seconds.
 - **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. A new Image gallery, Videos or Documents section starts on its screen already; an older one that holds typed-in items keeps them until you switch it. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.

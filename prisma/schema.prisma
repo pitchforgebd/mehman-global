@@ -173,10 +173,34 @@ model Page {
   sections  PageSection[]
   revisions PageRevision[] @relation("PageRevisions")
   seo       SeoMeta?
+  service   ServiceDetail?
 
   @@index([status])
   @@index([isServicePage, serviceOrder])
   @@map("pages")
+}
+
+/// The simple form of a service (D-170). The `Page` row keeps the address, the
+/// links, the SEO and the sitemap; while this row exists the page shows these
+/// fields. Deleting it brings the page's sections back, which are never touched.
+model ServiceDetail {
+  id               String   @id @default(cuid()) @db.VarChar(30)
+  pageId           String   @unique @db.VarChar(30)
+  page             Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  category         String?  @db.VarChar(80)
+  subtitle         String?  @db.VarChar(160)
+  shortDescription String?  @db.VarChar(300)
+  /// Tiptap JSON, rendered through the whitelist in `RichText`.
+  longDescription  Json?
+  imageMediaId     String?  @db.VarChar(30)
+  image            Media?   @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
+  imageAlt         String?  @db.VarChar(200)
+  showOnHome       Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([imageMediaId])
+  @@map("service_details")
 }
 
 enum PageTemplate {
@@ -383,7 +407,9 @@ model Media {
   offerings       Offering[]
   popupDesktop    WelcomePopup[]        @relation("PopupDesktop")
   popupMobile     WelcomePopup[]        @relation("PopupMobile")
-  countryFlags    Country[]
+  countryFlags    Country[]             @relation("CountryFlag")
+  countryImages   Country[]             @relation("CountryImage")
+  serviceImages   ServiceDetail[]
 
   @@index([folder, createdAt])
   @@index([checksum])
@@ -488,7 +514,7 @@ model Client {
   logo             Media?   @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
   websiteUrl       String?  @db.VarChar(255)
   /// The address of the client's page. Null until first saved after D-168;
-  /// readers fall back to one made from the name (`clientSlugs`).
+  /// readers fall back to one made from the name (`entrySlugs`).
   slug             String?  @unique @db.VarChar(120)
   shortDescription String?  @db.VarChar(300)
   /// Tiptap JSON, rendered through the whitelist in `RichText`.
@@ -590,23 +616,35 @@ enum CountryGroup {
 
 /// A country under "Where we deploy".
 model Country {
-  id          String       @id @default(cuid()) @db.VarChar(30)
-  name        String       @unique @db.VarChar(60)
+  id               String       @id @default(cuid()) @db.VarChar(30)
+  name             String       @unique @db.VarChar(60)
   /// Two letters; picks the flag from `public/img/flags`.
-  isoCode     String?      @db.VarChar(2)
+  isoCode          String?      @db.VarChar(2)
   /// Used in place of the built-in flag.
-  flagMediaId String?      @db.VarChar(30)
-  flag        Media?       @relation(fields: [flagMediaId], references: [id], onDelete: SetNull)
-  group       CountryGroup @default(MORE)
-  cities      String?      @db.VarChar(200)
-  work        String?      @db.VarChar(200)
-  sortOrder   Int          @default(0)
-  isVisible   Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  flagMediaId      String?      @db.VarChar(30)
+  flag             Media?       @relation("CountryFlag", fields: [flagMediaId], references: [id], onDelete: SetNull)
+  group            CountryGroup @default(MORE)
+  cities           String?      @db.VarChar(200)
+  work             String?      @db.VarChar(200)
+  /// The address of the country's page. Null until first saved after D-170;
+  /// readers fall back to one made from the name (`entrySlugs`).
+  slug             String?      @unique @db.VarChar(120)
+  imageMediaId     String?      @db.VarChar(30)
+  image            Media?       @relation("CountryImage", fields: [imageMediaId], references: [id], onDelete: SetNull)
+  imageAlt         String?      @db.VarChar(200)
+  shortDescription String?      @db.VarChar(300)
+  /// Tiptap JSON, rendered through the whitelist in `RichText`.
+  longDescription  Json?
+  seoTitle         String?      @db.VarChar(120)
+  seoDescription   String?      @db.VarChar(200)
+  sortOrder        Int          @default(0)
+  isVisible        Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   @@index([group, sortOrder])
   @@index([flagMediaId])
+  @@index([imageMediaId])
   @@map("countries")
 }
 

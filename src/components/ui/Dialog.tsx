@@ -29,12 +29,12 @@ export function Dialog({
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   className?: string | undefined;
 }) {
   const { ref, dismissProps } = useModalDialog({ open, onClose });
 
-  const sizes = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl" };
+  const sizes = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" };
 
   return (
     <dialog

@@ -322,6 +322,19 @@ export type PublicPage = {
   seo: Seo;
   updatedAt: string;
   showInSitemap: boolean;
+  /** Set on a service kept as the simple form (D-170); drawn in place of `sections`. */
+  service?: ServiceDetail;
+};
+
+/** A service as filled in under Services: a few fields and one long text. */
+export type ServiceDetail = {
+  readonly category?: string;
+  readonly subtitle?: string;
+  readonly shortDescription?: string;
+  /** Tiptap JSON, rendered through the whitelist renderer. */
+  readonly longDescription?: unknown;
+  readonly image?: string;
+  readonly imageAlt?: string;
 };
 
 /* ── posts ──────────────────────────────────────────────────────────────── */
@@ -380,6 +393,10 @@ export type ServiceLink = {
   summary: string;
   icon: string;
   image?: string;
+  imageAlt?: string;
+  category?: string;
+  /** Left out of the home page's cards when false. */
+  showOnHome?: boolean;
 };
 
 export type SitemapEntry = {
@@ -490,9 +507,18 @@ export type ManagedCountry = {
   readonly isoCode?: string;
   /** An uploaded flag, used in place of the built-in one. */
   readonly flag?: string;
+  /** `active` is shown on the home page; both are on `/countries`. */
   readonly group: "active" | "more";
   readonly cities?: string;
   readonly work?: string;
+  /** Every country has a page, `/countries/<slug>`. */
+  readonly slug: string;
+  readonly image?: string;
+  readonly imageAlt?: string;
+  readonly shortDescription?: string;
+  readonly longDescription?: unknown;
+  readonly seoTitle?: string;
+  readonly seoDescription?: string;
 };
 
 export type WelcomePopupContent = {

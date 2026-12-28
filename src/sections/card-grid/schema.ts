@@ -22,10 +22,10 @@ export const cardSchema = z.object({
 });
 
 /** Listings kept on a dashboard screen of their own (D-168). */
-export const CARD_SOURCES = ["manual", "job-categories", "for-employers"] as const;
+export const CARD_SOURCES = ["manual", "job-categories", "for-employers", "services"] as const;
 
 export const cardGridSchema = z.object({
-  /** Anything but `manual` shows the first four marked for the home page; the typed cards stand in until that screen has an entry. */
+  /** Anything but `manual` shows those marked for the home page (four, or six services); the typed cards stand in until that screen has an entry. */
   source: z.enum(CARD_SOURCES).default("manual"),
   columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
   cards: z.array(cardSchema).min(2).max(8),

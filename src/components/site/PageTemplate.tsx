@@ -1,7 +1,9 @@
+import { ServiceDetailPage } from "@/components/site/ListingPages";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { SectionRenderer } from "@/sections/SectionRenderer";
 import { sectionSchema } from "@/sections/section";
+import { serviceCopy } from "@/content/module-copy";
 import type { PublicPage } from "@/content/contract";
 import type { SectionContext } from "@/sections/context";
 
@@ -17,10 +19,24 @@ import type { SectionContext } from "@/sections/context";
  *  - `standard` breadcrumbs, unless the page opens with a page hero, which
  *               prints the trail inside itself (D-166).
  *  - `service`  the same, plus an "other services" rail appended when the
- *               page has not already placed one itself.
+ *               page has not already placed one itself. A service kept as the
+ *               simple form (D-170) has no sections: its fields are drawn in
+ *               one fixed layout, with the same rail.
  *  - `form`     bare: the form is the content and chrome gets in its way.
  */
 export function PageTemplate({ page, ctx }: { page: PublicPage; ctx: SectionContext }) {
+  if (page.service) {
+    const rail = serviceRail();
+    return (
+      <ServiceDetailPage
+        title={page.title}
+        service={page.service}
+        crumbs={ctx.breadcrumbs}
+        rail={rail ? <SectionRenderer sections={[rail]} ctx={ctx} /> : null}
+      />
+    );
+  }
+
   const sections = withServiceRail(page);
   const opening = sections.find((section) => section.isVisible);
   const showBreadcrumbs =
@@ -51,15 +67,20 @@ function withServiceRail(page: PublicPage) {
   if (page.template !== "service") return page.sections;
   if (page.sections.some((section) => section.type === "related-services")) return page.sections;
 
+  const rail = serviceRail();
+  return rail ? [...page.sections, rail] : page.sections;
+}
+
+function serviceRail() {
   const rail = sectionSchema.safeParse({
     id: "related-auto",
     type: "related-services",
     variant: "default",
     theme: "muted",
     spacing: "default",
-    heading: { eyebrow: "Also available", title: "Other services", align: "start" },
+    heading: { eyebrow: "Also available", title: serviceCopy.othersTitle, align: "start" },
     data: { mode: "auto", serviceIds: [], count: 3 },
   });
 
-  return rail.success ? [...page.sections, rail.data] : page.sections;
+  return rail.success ? rail.data : null;
 }

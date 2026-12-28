@@ -8,6 +8,7 @@ import {
 } from "@/generated/prisma/client";
 import { fail, ok, type Result } from "@/lib/result";
 import type { RichDoc } from "@/lib/rich-doc";
+import { nextFree } from "@/lib/entry-slugs";
 import { slugify } from "@/lib/slug";
 import type { LinkValue } from "@/sections/link";
 import { publishContent } from "@/server/cache/publish";
@@ -233,12 +234,30 @@ export type CountryInput = {
   readonly group: CountryGroup;
   readonly cities: string | null;
   readonly work: string | null;
+  /** Empty to make one from the name. */
+  readonly slug: string;
+  readonly imageMediaId: string | null;
+  readonly imageAlt: string | null;
+  readonly shortDescription: string | null;
+  readonly longDescription: RichDoc;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
   readonly isVisible: boolean;
 };
 
 export async function saveCountry(id: string | null, input: CountryInput): Promise<Saved> {
-  if (id && !(await db.country.findUnique({ where: { id }, select: { id: true } })))
-    return fail(GONE);
+  const others = await db.country.findMany({
+    where: id ? { id: { not: id } } : {},
+    select: { name: true, slug: true },
+  });
+  const current = id
+    ? await db.country.findUnique({ where: { id }, select: { slug: true } })
+    : null;
+  if (id && !current) return fail(GONE);
+  if (input.imageMediaId) {
+    const problem = await mediaProblem([input.imageMediaId], PICTURE, "picture");
+    if (problem) return fail(problem);
+  }
   if (input.flagMediaId) {
     const problem = await mediaProblem([input.flagMediaId], ["IMAGE", "SVG"], "flag");
     if (problem) return fail(problem);
@@ -248,13 +267,28 @@ export async function saveCountry(id: string | null, input: CountryInput): Promi
     const message = "That country is already in the list.";
     return fail(message, { name: [message] });
   }
+
+  // A typed address must be free; one made from the name takes the next number.
+  const owner = input.slug ? others.find((row) => row.slug === input.slug) : undefined;
+  if (owner) {
+    const message = `“${owner.name}” already uses that address. Choose another.`;
+    return fail(message, { slug: [message] });
+  }
+  const slug =
+    input.slug ||
+    current?.slug ||
+    nextFree(
+      slugify(input.name) || "country",
+      new Set(others.flatMap((row) => (row.slug ? [row.slug] : []))),
+    );
+  const data = { ...input, slug, longDescription: docColumn(input.longDescription) };
   if (id) {
-    await db.country.update({ where: { id }, data: input });
+    await db.country.update({ where: { id }, data });
     return await published({ id });
   }
   const sortOrder = await db.country.count();
   return await published(
-    await db.country.create({ data: { ...input, sortOrder }, select: { id: true } }),
+    await db.country.create({ data: { ...data, sortOrder }, select: { id: true } }),
   );
 }
 

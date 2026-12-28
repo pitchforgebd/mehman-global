@@ -4,12 +4,33 @@ import { useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import {
+  ArrowUUpLeft,
+  ArrowUUpRight,
+  Eraser,
+  Image as ImageIcon,
+  LinkSimple,
+  ListBullets,
+  ListNumbers,
+  Minus,
+  PlayCircle,
+  Quotes,
+  Table,
+  TextAlignCenter,
+  TextAlignLeft,
+  TextAlignRight,
+  TextB,
+  TextItalic,
+  TextUnderline,
+  type Icon as ToolbarIcon,
+} from "@phosphor-icons/react";
 
 import { uploadMediaFile, acceptFor } from "@/components/admin/media/uploadMediaFile";
 import { richMediaExtensions } from "@/components/admin/pages/rich-media";
+import { richStyleExtensions } from "@/components/admin/pages/rich-style";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
+import { TEXT_COLORS, textColorOf, type TextAlign } from "@/lib/rich-style";
 import { sanitizeUrl } from "@/lib/url";
 import { parseVideoLink } from "@/lib/video-link";
 
@@ -17,16 +38,18 @@ import { parseVideoLink } from "@/lib/video-link";
  * The one Tiptap editor every `richtext` field uses — docs/04 sections 4 and
  * 6.
  *
- * The toolbar offers exactly what `src/components/site/RichText.tsx` reads:
- * bold, italic, link, heading 2-4, bullet list, numbered list, blockquote,
- * horizontal rule. Nothing more, because content this editor can create and
- * that renderer silently drops is a worse experience than a smaller toolbar —
- * `code`, `codeBlock`, `strike` and `underline` are turned off on `StarterKit`
- * itself so there is no button to wire up for them in the first place.
+ * The toolbar offers exactly what `src/components/site/RichText.tsx` reads.
+ * Nothing more, because content this editor can create and that renderer
+ * silently drops is a worse experience than a smaller toolbar — `code`,
+ * `codeBlock` and `strike` are turned off on `StarterKit` itself so there is no
+ * button to wire up for them in the first place.
  *
- * `media` adds pictures, videos and tables, for the long descriptions of a
- * category, a solution and a client (D-169). Page sections and blog posts keep
- * the smaller set.
+ * `media` adds underline, colour, alignment, pictures, videos and tables, for
+ * the long descriptions (D-169, D-170). Page sections and blog posts keep the
+ * smaller set.
+ *
+ * The icons come straight from Phosphor: the registry is the list an editor
+ * picks a card's icon from, and a toolbar's icons have no place in it.
  *
  * `immediatelyRender: false` is not a performance knob, it is correctness:
  * this field renders inside `ContentTab`, which Next renders on the server
@@ -48,11 +71,14 @@ function isDoc(value: unknown): value is RichTextDoc {
 
 export function RichTextField({
   id,
+  label = "Text",
   value,
   onChange,
   media,
 }: {
   id: string;
+  /** What a screen reader calls the box; a `<label>` cannot name it. */
+  label?: string;
   value: unknown;
   onChange: (next: RichTextDoc) => void;
   media?: { readonly canUpload: boolean };
@@ -64,9 +90,10 @@ export function RichTextField({
         code: false,
         codeBlock: false,
         strike: false,
-        underline: false,
+        // Offered with `media` only: a page section's text has its own styles.
+        ...(media ? {} : { underline: false as const }),
       }),
-      ...(media ? richMediaExtensions : []),
+      ...(media ? [...richMediaExtensions, ...richStyleExtensions] : []),
     ],
     content: isDoc(value) ? value : EMPTY_DOC,
     immediatelyRender: false,
@@ -81,10 +108,10 @@ export function RichTextField({
     editorProps: {
       attributes: {
         id,
+        "aria-label": label,
         class: cx(
           "min-h-32 rounded-b-sm border border-t-0 border-ink/20 bg-paper px-3 py-3",
           "text-base text-ink focus:outline-none",
-          "prose-headings:font-medium prose-headings:text-ink",
           "rich-editor",
         ),
       },
@@ -107,7 +134,25 @@ export function RichTextField({
   );
 }
 
-const HEADING_LEVELS = [2, 3, 4] as const;
+const BLOCK_STYLES = [
+  { value: "0", label: "Normal text" },
+  { value: "2", label: "Heading" },
+  { value: "3", label: "Subheading" },
+  { value: "4", label: "Small heading" },
+] as const;
+
+const BLOCK_LEVELS = [2, 3, 4] as const;
+
+const COLOR_OPTIONS = [
+  { value: "", label: "Normal colour" },
+  ...Object.entries(TEXT_COLORS).map(([value, { label }]) => ({ value, label })),
+];
+
+const ALIGNMENTS: readonly { label: string; icon: ToolbarIcon; align: TextAlign | null }[] = [
+  { label: "Align left", icon: TextAlignLeft, align: null },
+  { label: "Align centre", icon: TextAlignCenter, align: "center" },
+  { label: "Align right", icon: TextAlignRight, align: "right" },
+];
 
 function Toolbar({
   editor,
@@ -141,73 +186,113 @@ function Toolbar({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-t-sm border border-ink/20 bg-paper-2 p-2">
+    <div
+      className={cx(
+        "flex flex-col gap-2 rounded-t-sm border border-ink/20 bg-paper-2 p-2",
+        // Stays in view over a long text; the offsets are the dialog's padding.
+        media && "z-10 sm:sticky sm:-top-5 md:-top-6",
+      )}
+    >
       <div className="flex flex-wrap items-center gap-1">
+        <ToolbarSelect
+          label="Text style"
+          value={String(BLOCK_LEVELS.find((level) => editor.isActive("heading", { level })) ?? 0)}
+          options={BLOCK_STYLES}
+          onChange={(value) => {
+            const level = BLOCK_LEVELS.find((known) => String(known) === value);
+            const chain = editor.chain().focus();
+            if (level) chain.setHeading({ level }).run();
+            else chain.setParagraph().run();
+          }}
+        />
+        <Divider />
         <ToolbarButton
           label="Bold"
-          glyph="B"
+          icon={TextB}
           active={editor.isActive("bold")}
           onClick={() => editor.chain().focus().toggleBold().run()}
         />
+        {media ? (
+          <ToolbarButton
+            label="Underline"
+            icon={TextUnderline}
+            active={editor.isActive("underline")}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          />
+        ) : null}
         <ToolbarButton
           label="Italic"
-          glyph="I"
+          icon={TextItalic}
           active={editor.isActive("italic")}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         />
-        <ToolbarButton
-          label="Link"
-          icon="link"
-          active={editor.isActive("link") || linkOpen}
-          onClick={openLink}
-        />
-        <Divider />
-        {HEADING_LEVELS.map((level) => (
-          <ToolbarButton
-            key={level}
-            label={`Heading ${level}`}
-            glyph={`H${level}`}
-            active={editor.isActive("heading", { level })}
-            onClick={() => editor.chain().focus().toggleHeading({ level }).run()}
+        {media ? (
+          <ToolbarSelect
+            label="Text colour"
+            value={textColorOf(editor.getAttributes("color")["name"]) ?? ""}
+            options={COLOR_OPTIONS}
+            onChange={(name) => {
+              const chain = editor.chain().focus();
+              if (name) chain.setMark("color", { name }).run();
+              else chain.unsetMark("color").run();
+            }}
           />
-        ))}
+        ) : null}
+        <ToolbarButton
+          label="Clear formatting"
+          icon={Eraser}
+          onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+        />
         <Divider />
         <ToolbarButton
           label="Bullet list"
-          icon="menu"
+          icon={ListBullets}
           active={editor.isActive("bulletList")}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         />
         <ToolbarButton
           label="Numbered list"
-          glyph="1."
+          icon={ListNumbers}
           active={editor.isActive("orderedList")}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
         />
+        {media
+          ? ALIGNMENTS.map(({ label, icon, align }) => (
+              <ToolbarButton
+                key={label}
+                label={label}
+                icon={icon}
+                active={align ? editor.isActive({ align }) : false}
+                onClick={() =>
+                  editor
+                    .chain()
+                    .focus()
+                    .updateAttributes("paragraph", { align })
+                    .updateAttributes("heading", { align })
+                    .run()
+                }
+              />
+            ))
+          : null}
+        <Divider />
         <ToolbarButton
-          label="Quote"
-          glyph="”"
-          active={editor.isActive("blockquote")}
-          onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        />
-        <ToolbarButton
-          label="Horizontal rule"
-          icon="minus"
-          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+          label="Link"
+          icon={LinkSimple}
+          active={editor.isActive("link") || linkOpen}
+          onClick={openLink}
         />
         {media ? (
           <>
-            <Divider />
             {media.canUpload ? <PictureButton editor={editor} /> : null}
             <ToolbarButton
               label="Video"
-              icon="play"
+              icon={PlayCircle}
               active={videoOpen}
               onClick={() => setVideoOpen(true)}
             />
             <ToolbarButton
               label="Table"
-              glyph="Table"
+              icon={Table}
               active={editor.isActive("table")}
               onClick={() =>
                 editor.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()
@@ -215,6 +300,30 @@ function Toolbar({
             />
           </>
         ) : null}
+        <ToolbarButton
+          label="Quote"
+          icon={Quotes}
+          active={editor.isActive("blockquote")}
+          onClick={() => editor.chain().focus().toggleBlockquote().run()}
+        />
+        <ToolbarButton
+          label="Horizontal rule"
+          icon={Minus}
+          onClick={() => editor.chain().focus().setHorizontalRule().run()}
+        />
+        <Divider />
+        <ToolbarButton
+          label="Undo"
+          icon={ArrowUUpLeft}
+          disabled={!editor.can().undo()}
+          onClick={() => editor.chain().focus().undo().run()}
+        />
+        <ToolbarButton
+          label="Redo"
+          icon={ArrowUUpRight}
+          disabled={!editor.can().redo()}
+          onClick={() => editor.chain().focus().redo().run()}
+        />
       </div>
 
       {media && editor.isActive("table") ? <TableButtons editor={editor} /> : null}
@@ -288,7 +397,8 @@ function PictureButton({ editor }: { editor: Editor }) {
     <>
       <ToolbarButton
         label={busy ? "Sending the picture" : "Picture"}
-        glyph={busy ? "Sending…" : "Picture"}
+        icon={ImageIcon}
+        disabled={busy}
         onClick={() => input.current?.click()}
       />
       <input
@@ -404,30 +514,60 @@ function Divider() {
 
 function ToolbarButton({
   label,
-  icon,
-  glyph,
+  icon: Glyph,
   active,
+  disabled = false,
   onClick,
 }: {
   label: string;
-  icon?: Parameters<typeof Icon>[0]["name"];
-  glyph?: string;
+  icon: ToolbarIcon;
   active?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      title={label}
+      disabled={disabled}
       aria-pressed={!!active}
       onClick={onClick}
       className={cx(
         "flex h-8 min-w-8 items-center justify-center rounded-xs px-1.5 text-sm font-medium",
-        "transition-colors duration-(--dur-fast)",
+        "transition-colors duration-(--dur-fast) disabled:opacity-40",
         active ? "bg-paper text-ink" : "text-ink-2 hover:bg-paper hover:text-ink",
       )}
     >
-      {icon ? <Icon name={icon} size="sm" decorative /> : glyph}
+      <Glyph size={18} aria-hidden="true" />
     </button>
+  );
+}
+
+function ToolbarSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly { readonly value: string; readonly label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      title={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-8 rounded-xs border border-ink/20 bg-paper px-2 text-sm text-ink"
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
   );
 }

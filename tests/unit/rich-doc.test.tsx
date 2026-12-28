@@ -108,3 +108,40 @@ describe("a pasted video link", () => {
     },
   );
 });
+
+describe("the toolbar's styles", () => {
+  it("underline, a palette colour and alignment are kept and drawn", () => {
+    const doc = save(
+      {
+        type: "paragraph",
+        attrs: { align: "center" },
+        content: [
+          text("Tested", [{ type: "underline" }, { type: "color", attrs: { name: "green" } }]),
+        ],
+      },
+      { type: "heading", attrs: { level: 3, align: "right" }, content: [text("Pay")] },
+    );
+    const html = draw(doc);
+    expect(html).toMatch(/<p class="[^"]*text-center/);
+    expect(html).toMatch(/<h3 [^>]*text-right/);
+    expect(html).toContain("text-brand-deep");
+    expect(html).toContain("<u>");
+  });
+
+  it("a colour or alignment of its own is dropped, not drawn", () => {
+    const html = draw(
+      save({
+        type: "paragraph",
+        attrs: { align: "center;position:fixed" },
+        content: [
+          text("Plain", [
+            { type: "color", attrs: { name: "url(javascript:1)" } },
+            { type: "color", attrs: { name: "constructor" } },
+          ]),
+        ],
+      }),
+    );
+    expect(html).toContain("Plain");
+    expect(html).not.toMatch(/position|javascript|style=|text-center|<span class/);
+  });
+});

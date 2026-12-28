@@ -139,7 +139,7 @@ export function MediaPicker({
           )}
         >
           <Icon name="upload" size="md" decorative className="shrink-0 text-ink-3" />
-          <p className="min-w-0 flex-1 text-sm text-ink-2">
+          <p className="min-w-0 flex-1 basis-48 text-sm text-ink-2">
             {uploading
               ? "Uploading…"
               : uploadKind === "pdf"

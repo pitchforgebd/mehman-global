@@ -20,8 +20,7 @@ import type { Result } from "@/lib/result";
  * dialog that is never closed after a save — are the ones that should not be
  * fixed three times.
  *
- * Reordering is optimistic and saved in the background, as `ServiceOrderList`
- * does; on a refused save the list goes back to what the server has.
+ * Reordering is optimistic and saved in the background; on a refused save the list goes back to what the server has.
  */
 export function ManagedRows<Row extends { readonly id: string }>({
   rows,
@@ -163,7 +162,7 @@ export function ManagedRows<Row extends { readonly id: string }>({
         )}
       />
 
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editTitle} size="lg">
+      <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editTitle} size="xl">
         {editing
           ? editor(editing, () => {
               setEditing(null);

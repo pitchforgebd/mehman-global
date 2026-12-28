@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { categories, posts } from "@/content/fixtures/posts";
 import { routes } from "@/content/fixtures/routes";
-import { clientSlugs } from "@/lib/client-slugs";
+import { entrySlugs } from "@/lib/entry-slugs";
 import { env } from "@/env";
 
 /**
@@ -370,13 +370,18 @@ const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|wo
  */
 let dynamicPathsMemo = { paths: new Set<string>(), at: 0 };
 const DYNAMIC_PATHS_MEMO_MS = 5_000;
+/**
+ * How old the list may be before it is allowed to say "not found". A card for
+ * an entry saved a moment ago can be on the page before this list knows it.
+ */
+const MISSING_PATH_MEMO_MS = 1_000;
 
-async function knownDynamicPaths(): Promise<Set<string>> {
-  if (Date.now() - dynamicPathsMemo.at < DYNAMIC_PATHS_MEMO_MS) return dynamicPathsMemo.paths;
+async function knownDynamicPaths(maxAge = DYNAMIC_PATHS_MEMO_MS): Promise<Set<string>> {
+  if (Date.now() - dynamicPathsMemo.at < maxAge) return dynamicPathsMemo.paths;
 
   const { db } = await import("@/server/db");
   const now = new Date();
-  const [pages, posts, categories, offerings, clients] = await Promise.all([
+  const [pages, posts, categories, offerings, clients, countries] = await Promise.all([
     db.page.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } }),
     db.post.findMany({
       where: {
@@ -386,13 +391,20 @@ async function knownDynamicPaths(): Promise<Set<string>> {
     }),
     db.postCategory.findMany({ select: { slug: true } }),
     db.offering.findMany({ where: { isVisible: true }, select: { kind: true, slug: true } }),
-    // Every client, in the reader's order: see `clientSlugs`.
+    // Every client and country, in the reader's order: see `entrySlugs`.
     db.client.findMany({
       select: { id: true, name: true, slug: true, isVisible: true },
       orderBy: { createdAt: "asc" },
     }),
+    db.country.findMany({
+      select: { id: true, name: true, slug: true, isVisible: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
-  const slugs = clientSlugs(clients);
+  const listed = (rows: typeof clients, base: string, fallback: string): string[] => {
+    const slugs = entrySlugs(rows, fallback);
+    return rows.filter((row) => row.isVisible).map((row) => `${base}/${slugs.get(row.id) ?? ""}`);
+  };
 
   const paths = new Set([
     ...pages.map((row) => (row.slug === "" ? "/" : `/${row.slug}`)),
@@ -400,10 +412,12 @@ async function knownDynamicPaths(): Promise<Set<string>> {
     ...categories.map((row) => `/blog/category/${row.slug}`),
     "/job-categories",
     "/for-employers",
+    "/countries",
     ...offerings.map(
       (row) => `/${row.kind === "JOB_CATEGORY" ? "job-categories" : "for-employers"}/${row.slug}`,
     ),
-    ...clients.filter((row) => row.isVisible).map((row) => `/clients/${slugs.get(row.id) ?? ""}`),
+    ...listed(clients, "/clients", "client"),
+    ...listed(countries, "/countries", "country"),
   ]);
   dynamicPathsMemo = { paths, at: Date.now() };
   return paths;
@@ -415,8 +429,11 @@ async function isKnownPath(pathname: string): Promise<boolean> {
   // A dotfile is never a public asset, whatever it ends in.
   if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;
   if (STATIC_FILE.test(pathname)) return true;
-  if (env.CONTENT_SOURCE === "database" && (await knownDynamicPaths()).has(pathname)) return true;
-  return false;
+  if (env.CONTENT_SOURCE !== "database") return false;
+  return (
+    (await knownDynamicPaths()).has(pathname) ||
+    (await knownDynamicPaths(MISSING_PATH_MEMO_MS)).has(pathname)
+  );
 }
 
 /**

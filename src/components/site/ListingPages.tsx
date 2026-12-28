@@ -6,12 +6,23 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ButtonLink } from "@/components/ui/Button";
 import { Heading } from "@/components/ui/Heading";
 import { Section } from "@/components/ui/Section";
-import type { Crumb, ManagedClient, ManagedOffering } from "@/content/contract";
+import { CountryFlag, CountryGrid } from "@/components/site/CountryGrid";
+import type {
+  Crumb,
+  ManagedClient,
+  ManagedCountry,
+  ManagedOffering,
+  ServiceDetail,
+} from "@/content/contract";
 import {
   clientCopy,
   clientCrumbs,
+  countryCard,
+  countryCopy,
+  countryCrumbs,
   offeringCopy,
   offeringCrumbs,
+  serviceCopy,
   type OfferingListKey,
 } from "@/content/module-copy";
 import { mediaImgProps } from "@/lib/media-url";
@@ -98,6 +109,8 @@ export function OfferingListPage({
 /** Breadcrumbs, a picture or a logo, the title and a line, on petrol. */
 function DetailHeader({
   crumbs,
+  eyebrow,
+  subtitle,
   visual,
   wideVisual = false,
   title,
@@ -105,6 +118,8 @@ function DetailHeader({
   children,
 }: {
   crumbs: Crumb[];
+  eyebrow?: string | undefined;
+  subtitle?: string | undefined;
   visual: React.ReactNode;
   wideVisual?: boolean;
   title: string;
@@ -126,7 +141,11 @@ function DetailHeader({
         >
           {visual}
           <div className="flex flex-col items-start">
+            {eyebrow ? <p className="mb-3 font-semibold text-sun">{eyebrow}</p> : null}
             <h1 className="text-display-lg text-balance">{title}</h1>
+            {subtitle ? (
+              <p className="mt-3 text-[1.35rem] leading-snug font-[550]">{subtitle}</p>
+            ) : null}
             {text ? (
               <p className="mt-4 max-w-[40rem] text-[1.18rem] text-paper/85">{text}</p>
             ) : null}
@@ -135,6 +154,143 @@ function DetailHeader({
         </div>
       </div>
     </section>
+  );
+}
+
+function FeatureImage({ image, alt }: { image: string; alt?: string | undefined }) {
+  return (
+    <div className="aspect-3/2 overflow-hidden rounded-lg">
+      <MediaImage media={image} alt={alt ?? ""} priority sizes="(min-width: 768px) 45vw, 100vw" />
+    </div>
+  );
+}
+
+function LongText({ doc }: { doc: unknown }) {
+  return doc ? (
+    <Section spacing="default">
+      <RichText doc={doc} className="max-w-[46rem] text-[1.12rem]" />
+    </Section>
+  ) : null;
+}
+
+/** A service kept as the simple form (D-170). `rail` is the other services. */
+export function ServiceDetailPage({
+  title,
+  service,
+  crumbs,
+  rail,
+}: {
+  title: string;
+  service: ServiceDetail;
+  crumbs: Crumb[];
+  rail: React.ReactNode;
+}) {
+  return (
+    <>
+      <DetailHeader
+        crumbs={crumbs}
+        eyebrow={service.category ?? serviceCopy.eyebrow}
+        wideVisual
+        visual={
+          service.image ? <FeatureImage image={service.image} alt={service.imageAlt} /> : null
+        }
+        title={title}
+        subtitle={service.subtitle}
+        text={service.shortDescription}
+      />
+      <LongText doc={service.longDescription} />
+      {rail}
+    </>
+  );
+}
+
+export function CountryListPage({ countries }: { countries: readonly ManagedCountry[] }) {
+  const { eyebrow, title, intro, empty } = countryCopy;
+  return (
+    <>
+      <BlogHeader crumbs={countryCrumbs()} eyebrow={eyebrow} title={title} intro={intro} />
+      <Section spacing="default">
+        {countries.length > 0 ? (
+          <CountryGrid countries={countries.map(countryCard)} />
+        ) : (
+          <p className="measure text-[1.12rem] text-ink-2">{empty}</p>
+        )}
+      </Section>
+    </>
+  );
+}
+
+/** Content only: a country's page carries no form and no CV button (D-170). */
+export function CountryDetailPage({
+  country,
+  others,
+}: {
+  country: ManagedCountry;
+  others: readonly ManagedCountry[];
+}) {
+  const facts = [
+    { label: countryCopy.cities, value: country.cities },
+    { label: countryCopy.work, value: country.work },
+  ].filter((fact) => fact.value);
+  const bare = !country.shortDescription && !country.longDescription && facts.length === 0;
+  return (
+    <>
+      <DetailHeader
+        crumbs={countryCrumbs(country.name)}
+        visual={
+          <CountryFlag
+            country={country}
+            className="aspect-4/3 max-w-[20rem] rounded-lg md:max-w-none"
+          />
+        }
+        title={country.name}
+        text={country.shortDescription ?? (bare ? countryCopy.notReady(country.name) : undefined)}
+      >
+        {facts.length > 0 ? (
+          <dl className="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-[auto_auto]">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="text-paper/80">{fact.label}</dt>
+                <dd className="text-[1.12rem] font-[650]">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </DetailHeader>
+
+      {country.image || country.longDescription ? (
+        <Section spacing="default">
+          {country.image ? (
+            <div className="mb-8 aspect-video max-w-[46rem] overflow-hidden rounded-lg">
+              <MediaImage
+                media={country.image}
+                alt={country.imageAlt ?? ""}
+                sizes="(min-width: 800px) 46rem, 100vw"
+              />
+            </div>
+          ) : null}
+          {country.longDescription ? (
+            <RichText doc={country.longDescription} className="max-w-[46rem] text-[1.12rem]" />
+          ) : null}
+        </Section>
+      ) : null}
+
+      {others.length > 0 ? (
+        <Section spacing="default" theme="muted" labelledBy="other-listings">
+          <div className="mb-[clamp(1.75rem,4vw,3.25rem)] flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <Heading
+              id="other-listings"
+              eyebrow={countryCopy.eyebrow}
+              title={countryCopy.othersTitle}
+            />
+            <ButtonLink href={countryCopy.path} variant="secondary" size="lg">
+              {countryCopy.othersLabel}
+            </ButtonLink>
+          </div>
+          <CountryGrid countries={others.map(countryCard)} />
+        </Section>
+      ) : null}
+    </>
   );
 }
 
@@ -154,18 +310,7 @@ export function OfferingDetailPage({
       <DetailHeader
         crumbs={crumbs}
         wideVisual
-        visual={
-          item.image ? (
-            <div className="aspect-3/2 overflow-hidden rounded-lg">
-              <MediaImage
-                media={item.image}
-                alt={item.imageAlt ?? ""}
-                priority
-                sizes="(min-width: 768px) 45vw, 100vw"
-              />
-            </div>
-          ) : null
-        }
+        visual={item.image ? <FeatureImage image={item.image} alt={item.imageAlt} /> : null}
         title={item.title}
         text={item.shortDescription}
       >
@@ -180,11 +325,7 @@ export function OfferingDetailPage({
         </ButtonLink>
       </DetailHeader>
 
-      {item.longDescription ? (
-        <Section spacing="default">
-          <RichText doc={item.longDescription} className="max-w-[46rem] text-[1.12rem]" />
-        </Section>
-      ) : null}
+      <LongText doc={item.longDescription} />
 
       {others.length > 0 ? (
         <Section spacing="default" theme="muted" labelledBy="other-listings">

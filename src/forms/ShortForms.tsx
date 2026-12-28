@@ -481,22 +481,16 @@ export function QuickJobDemandForm() {
 /**
  * The one CV form (D-169): on its own page and in the popup, sent to the same
  * Server Action.
- *
- * @param country the one already chosen, from a flag under "Where we deploy"
  */
 export function CandidateCvForm({
   trades,
   countries,
-  country,
   inPopup = false,
 }: {
   trades: readonly string[];
   countries: readonly string[];
-  country?: string | undefined;
   inPopup?: boolean;
 }) {
-  // A country chosen from a card is always offered, whatever the list says.
-  const choices = country && !countries.includes(country) ? [country, ...countries] : countries;
   const prefix = useId();
   const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
@@ -513,7 +507,7 @@ export function CandidateCvForm({
     defaultValues: {
       formToken: PENDING_FORM_TOKEN,
       position: "",
-      preferredCountry: country ?? "",
+      preferredCountry: "",
       source: inPopup ? "cv-popup" : "cv-form",
     },
   });
@@ -611,7 +605,7 @@ export function CandidateCvForm({
         <SelectField
           id={`${prefix}-country`}
           label="Preferred country"
-          options={choices}
+          options={countries}
           placeholder="Any country"
           error={errors.preferredCountry}
           register={register("preferredCountry")}

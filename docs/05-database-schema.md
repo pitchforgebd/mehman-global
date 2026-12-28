@@ -559,6 +559,8 @@ enum EmailStatus { QUEUED SENT FAILED GAVE_UP }
 
 Redesign modules (D-168, migration `20261228060000_redesign_modules`, additions only): `hero_slides` (imageMediaId, imageAlt, title, text, buttons JSON); `welcome_popups` (name, desktop and mobile image, imageAlt, linkUrl, startsAt, endsAt); `offerings` (kind `JOB_CATEGORY` or `EMPLOYER_SOLUTION`, slug unique per kind, title, image, shortDescription, longDescription as Tiptap JSON, showOnHome, SEO fields); `countries` (unique name, isoCode, optional flag image, group `ACTIVE` or `MORE`, cities, work). All carry `sortOrder` and `isVisible`. `candidate_applications` gained `preferredCountry`.
 
+Simple content (D-170, migration `20261229060000_simple_content`, additions only): `countries` gained a unique optional slug, image, imageAlt, shortDescription, longDescription and SEO fields. `service_details` (pageId unique, category, subtitle, shortDescription, longDescription, image, imageAlt, showOnHome) sits beside a service's `pages` row; while it exists the page draws it instead of its sections, which stay stored.
+
 ## 3. Indexing & query rules
 
 - Public page read: `Page` by `slug` (unique) + `publishedRevision` → 1 round-trip with `include`.

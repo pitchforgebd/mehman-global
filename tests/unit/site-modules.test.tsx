@@ -1,18 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { CountryDetailPage } from "@/components/site/ListingPages";
 import {
   EMPTY_MANAGED,
   type ManagedContent,
   type ManagedGalleryImage,
   type ManagedOffering,
+  type ServiceLink,
 } from "@/content/contract";
-import { clientSlugs } from "@/lib/client-slugs";
+import { entrySlugs } from "@/lib/entry-slugs";
 import { flagFor } from "@/lib/flags";
 import { richDocSchema } from "@/lib/rich-doc";
+import { sectionsToDoc } from "@/lib/sections-doc";
 import { SectionRenderer } from "@/sections/SectionRenderer";
 import type { SectionContext } from "@/sections/context";
-import { sectionSchema, type SectionInput } from "@/sections/section";
+import { parseSections, sectionSchema, type SectionInput } from "@/sections/section";
 
 /**
  * The D-168 screens: each replaces what is typed into its section once it has
@@ -28,11 +31,19 @@ const offering = (n: number, showOnHome = true): ManagedOffering => ({
   updatedAt: "2026-12-28T00:00:00.000Z",
 });
 
-function render(input: SectionInput, managed: Partial<ManagedContent> = {}): string {
+function render(
+  input: SectionInput,
+  managed: Partial<ManagedContent> = {},
+  services: readonly ServiceLink[] = [],
+): string {
   const ctx = {
-    linkIndex: { pages: {}, posts: {}, files: {} },
+    linkIndex: {
+      pages: Object.fromEntries(services.map(({ pageId }, n) => [pageId, `/service-${n + 1}`])),
+      posts: {},
+      files: {},
+    },
     settings: { offices: [] },
-    services: [],
+    services,
     posts: [],
     breadcrumbs: [],
     managed: { ...EMPTY_MANAGED, ...managed },
@@ -91,44 +102,153 @@ describe("countries", () => {
     data: { origin: { code: "DAC", city: "Dhaka" }, corridors: [{ country: "Qatar" }] },
   };
 
-  it("keeps the typed corridors until the screen has a country", () => {
-    expect(render(section)).toContain('data-country="Qatar"');
+  const countries = [
+    { id: "1", name: "Oman", slug: "oman", group: "active", cities: "Muscat" },
+    { id: "2", name: "Jordan", slug: "jordan", group: "more" },
+    { id: "3", name: "Malta", slug: "malta", group: "more" },
+  ] as const;
+
+  it("keeps the typed corridors, without links, until the screen has a country", () => {
+    const html = render(section);
+    expect(html).toContain("Qatar");
+    expect(html).not.toContain("<a ");
   });
 
-  it("shows active flags, counts every country, and passes the choice to the CV form", () => {
-    const html = render(section, {
-      countries: [
-        { id: "1", name: "Oman", group: "active", cities: "Muscat", work: "Mechanical" },
-        { id: "2", name: "Jordan", group: "more" },
-        { id: "3", name: "Malta", group: "more" },
-      ],
-    });
-    expect(html).toContain('data-country="Oman"');
-    expect(html).toContain('data-cities="Muscat"');
+  it("shows the active ones, each linked to its own page, and a button to all of them", () => {
+    const html = render(section, { countries });
+    expect(html).toContain('href="/countries/oman"');
+    expect(html).not.toContain("Jordan");
+    expect(html).toContain('href="/countries"');
     expect(html).toContain("View all 3 countries");
     expect(html).not.toContain("Qatar");
+    expect(html).not.toContain("data-popup");
+  });
+
+  it("shows six at most", () => {
+    const many = Array.from({ length: 8 }, (_, n) => ({
+      ...countries[0],
+      id: String(n),
+      name: `Land ${n + 1}`,
+      slug: `land-${n + 1}`,
+    }));
+    const html = render(section, { countries: many });
+    expect(html).toContain("Land 6");
+    expect(html).not.toContain("Land 7");
+  });
+
+  it("has a page with its facts and text, and no form", () => {
+    const html = renderToStaticMarkup(
+      <CountryDetailPage
+        country={{ ...countries[0], work: "Mechanical", shortDescription: "Words about Oman" }}
+        others={[countries[1]]}
+      />,
+    );
+    for (const part of ["Muscat", "Mechanical", "Words about Oman", 'href="/countries/jordan"'])
+      expect(html).toContain(part);
+    expect(html).not.toMatch(/data-popup|<form|candidate-cv-form/);
   });
 
   it("leaves a page's own detailed list alone", () => {
     const html = render(
       { ...section, variant: "list" },
       {
-        countries: [{ id: "1", name: "Oman", group: "active" }],
+        countries: [countries[0]],
       },
     );
     expect(html).toContain("Departing from Dhaka");
     expect(html).not.toContain("Oman");
   });
 
-  it("has no button when every country is active", () => {
-    const html = render(section, { countries: [{ id: "1", name: "Oman", group: "active" }] });
-    expect(html).not.toContain("View all");
-  });
-
   it("prefers the code for a flag and ignores one it has no flag for", () => {
     expect(flagFor("KSA", "SA")).toBe("/img/flags/sa.svg");
     expect(flagFor("Oman", "zz")).toBe("/img/flags/om.svg");
     expect(flagFor("Atlantis")).toBeNull();
+  });
+});
+
+describe("services", () => {
+  const section: SectionInput = {
+    ...base,
+    type: "card-grid",
+    variant: "icon",
+    heading,
+    data: {
+      source: "services",
+      columns: 3,
+      cards: [{ title: "Typed one" }, { title: "Typed two" }],
+    },
+  };
+  const service = (n: number, showOnHome = true) => ({
+    id: `s${n}`,
+    pageId: `s${n}`,
+    title: `Service ${n}`,
+    summary: `Summary ${n}`,
+    icon: "suitcase",
+    image: `/media/s${n}`,
+    showOnHome,
+  });
+
+  it("fills the home cards from the list, six at most, each linked to its page", () => {
+    const html = render(section, {}, [
+      service(1, false),
+      ...[2, 3, 4, 5, 6, 7, 8].map((n) => service(n)),
+    ]);
+    expect(html).toContain('href="/service-2"');
+    expect(html).toContain("Service 7");
+    expect(html).not.toContain("Service 1<");
+    expect(html).not.toContain("Service 8");
+    expect(html).not.toContain("Typed one");
+    expect(render(section, {}, [])).toContain("Typed one");
+  });
+
+  it("moves the text of a page's sections into one document, and leaves layout out", () => {
+    const doc = sectionsToDoc(
+      parseSections([
+        {
+          ...base,
+          type: "page-hero",
+          variant: "default",
+          data: { title: "Hero", intro: "The intro" },
+        },
+        {
+          ...base,
+          type: "process-steps",
+          variant: "horizontal",
+          heading: { title: "Stages", align: "start" },
+          data: {
+            steps: [
+              { title: "One", text: "First" },
+              { title: "Two", text: "Second" },
+              { title: "Three", text: "Third" },
+            ],
+          },
+        },
+        {
+          ...base,
+          type: "stats",
+          variant: "band",
+          data: {
+            items: [
+              { value: 6, display: "6", label: "corridors" },
+              { value: 340, display: "340", label: "partners", unconfirmed: true },
+            ],
+          },
+        },
+        {
+          ...base,
+          type: "faq",
+          variant: "default",
+          isVisible: false,
+          data: { items: [{ question: "Hidden?", answer: "Yes" }] },
+        },
+      ]),
+    );
+    const words = JSON.stringify(doc);
+    for (const part of ["The intro", "Stages", "Second", "6 corridors"])
+      expect(words).toContain(part);
+    expect(words).not.toMatch(/340|Hidden|Hero/);
+    // What is stored is what was made: nothing in it is unknown to the cleaner.
+    expect(richDocSchema.parse(doc)).toEqual(doc);
   });
 });
 
@@ -216,12 +336,15 @@ describe("the home gallery", () => {
 
 describe("client addresses", () => {
   it("makes one from the name, around the stored ones, and never twice", () => {
-    const slugs = clientSlugs([
-      { id: "1", name: "Blue Ocean", slug: null },
-      { id: "2", name: "Other", slug: "blue-ocean" },
-      { id: "3", name: "Blue Ocean", slug: null },
-      { id: "4", name: "নীল", slug: null },
-    ]);
+    const slugs = entrySlugs(
+      [
+        { id: "1", name: "Blue Ocean", slug: null },
+        { id: "2", name: "Other", slug: "blue-ocean" },
+        { id: "3", name: "Blue Ocean", slug: null },
+        { id: "4", name: "নীল", slug: null },
+      ],
+      "client",
+    );
     expect([...slugs.values()]).toEqual(["blue-ocean-2", "blue-ocean", "blue-ocean-3", "client"]);
   });
 });

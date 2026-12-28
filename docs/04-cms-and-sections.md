@@ -148,7 +148,7 @@ Page.publishedRevisionId → the snapshot the public site renders
 
 ## 8. Rich text rendering (security + design)
 
-- Stored as Tiptap JSON. Rendered by `src/components/site/RichText.tsx`, a **whitelist** renderer: paragraph, heading (h2–h4), bold, italic, link, bulletList, orderedList, listItem, blockquote, hardBreak, horizontalRule.
+- Stored as Tiptap JSON. Rendered by `src/components/site/RichText.tsx`, a **whitelist** renderer: paragraph, heading (h2–h4), bold, italic, link, bulletList, orderedList, listItem, blockquote, hardBreak, horizontalRule. Long descriptions on the dashboard screens also take pictures, videos and tables (D-169), underline, a named palette colour and centre/right alignment (D-170).
 - Unknown nodes/marks are dropped. Links pass `sanitizeUrl()` (http, https, mailto, tel only); external links get `rel="noopener noreferrer"`.
 - No `dangerouslySetInnerHTML` anywhere except JSON-LD (escaped).
 

@@ -617,19 +617,31 @@ export async function deleteMedia(
   // their use *is* known. A gallery image or document page cannot exist
   // without its file (`Restrict`), so it is named here instead of surfacing
   // as a database error; a poster, logo or PDF just becomes empty (`SetNull`).
-  const [galleryImages, docPages, posters, logos, pdfs, slides, popups, offerings, flags, texts] =
-    await Promise.all([
-      db.galleryImage.count({ where: { mediaId: id } }),
-      db.companyDocumentPage.count({ where: { mediaId: id } }),
-      db.video.count({ where: { posterMediaId: id } }),
-      db.client.count({ where: { logoMediaId: id } }),
-      db.companyDocument.count({ where: { pdfMediaId: id } }),
-      db.heroSlide.count({ where: { imageMediaId: id } }),
-      db.welcomePopup.count({ where: { OR: [{ desktopMediaId: id }, { mobileMediaId: id }] } }),
-      db.offering.count({ where: { imageMediaId: id } }),
-      db.country.count({ where: { flagMediaId: id } }),
-      describedWith(id),
-    ]);
+  const [
+    galleryImages,
+    docPages,
+    posters,
+    logos,
+    pdfs,
+    slides,
+    popups,
+    offerings,
+    flags,
+    pictures,
+    texts,
+  ] = await Promise.all([
+    db.galleryImage.count({ where: { mediaId: id } }),
+    db.companyDocumentPage.count({ where: { mediaId: id } }),
+    db.video.count({ where: { posterMediaId: id } }),
+    db.client.count({ where: { logoMediaId: id } }),
+    db.companyDocument.count({ where: { pdfMediaId: id } }),
+    db.heroSlide.count({ where: { imageMediaId: id } }),
+    db.welcomePopup.count({ where: { OR: [{ desktopMediaId: id }, { mobileMediaId: id }] } }),
+    db.offering.count({ where: { imageMediaId: id } }),
+    db.country.count({ where: { flagMediaId: id } }),
+    picturedWith(id),
+    describedWith(id),
+  ]);
   const uses = [
     galleryImages > 0 ? `${galleryImages} gallery image${galleryImages === 1 ? "" : "s"}` : null,
     docPages > 0 ? `${docPages} company document page${docPages === 1 ? "" : "s"}` : null,
@@ -640,6 +652,7 @@ export async function deleteMedia(
     popups > 0 ? "the welcome popup" : null,
     offerings > 0 ? `${offerings} category or solution card${offerings === 1 ? "" : "s"}` : null,
     flags > 0 ? `${flags} country flag${flags === 1 ? "" : "s"}` : null,
+    pictures > 0 ? `${pictures} service or country picture${pictures === 1 ? "" : "s"}` : null,
     texts > 0 ? `${texts} long description${texts === 1 ? "" : "s"}` : null,
   ].filter((use): use is string => use !== null);
   if (uses.length > 0 && !options.force) {
@@ -671,15 +684,25 @@ export async function deleteMedia(
   return ok({ id, originalName: row.originalName, filesRemoved });
 }
 
+async function picturedWith(mediaId: string): Promise<number> {
+  const where = { imageMediaId: mediaId };
+  const [services, countries] = await Promise.all([
+    db.serviceDetail.count({ where }),
+    db.country.count({ where }),
+  ]);
+  return services + countries;
+}
+
 /** How many long descriptions show this file. They hold it in JSON, not by key. */
 async function describedWith(mediaId: string): Promise<number> {
   const select = { longDescription: true } as const;
-  const [offerings, clients] = await Promise.all([
+  const rows = await Promise.all([
     db.offering.findMany({ select }),
     db.client.findMany({ select }),
+    db.country.findMany({ select }),
+    db.serviceDetail.findMany({ select }),
   ]);
-  return [...offerings, ...clients].filter((row) => docUsesMedia(row.longDescription, mediaId))
-    .length;
+  return rows.flat().filter((row) => docUsesMedia(row.longDescription, mediaId)).length;
 }
 
 /* ── reading the JSON column back ───────────────────────────────────────── */

@@ -147,6 +147,8 @@ export type PageDetail = {
   readonly status: PageStatus;
   readonly parentId: string | null;
   readonly isServicePage: boolean;
+  /** The website shows the form under Services, not these sections (D-170). */
+  readonly isSimpleService: boolean;
   readonly serviceIcon: string | null;
   readonly serviceSummary: string | null;
   readonly serviceOrder: number;
@@ -169,6 +171,7 @@ export async function getPageDetail(id: string): Promise<PageDetail | null> {
       seo: true,
       revisions: { orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
       _count: { select: { revisions: true } },
+      service: { select: { id: true } },
     },
   });
   if (!page) return null;
@@ -181,6 +184,7 @@ export async function getPageDetail(id: string): Promise<PageDetail | null> {
     status: page.status,
     parentId: page.parentId,
     isServicePage: page.isServicePage,
+    isSimpleService: page.service !== null,
     serviceIcon: page.serviceIcon,
     serviceSummary: page.serviceSummary,
     serviceOrder: page.serviceOrder,

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { OfferingKind } from "@/generated/prisma/client";
-import { clientSlugs } from "@/lib/client-slugs";
+import { entrySlugs } from "@/lib/entry-slugs";
 import type { LinkValue } from "@/sections/link";
 import { db } from "@/server/db";
 import { readButtons } from "@/server/repositories/managed-public";
@@ -132,9 +132,7 @@ export async function listClients(): Promise<ClientRow[]> {
     orderBy: ORDER,
     include: { logo: { select: { fileName: true } } },
   });
-  const slugs = clientSlugs(
-    [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
-  );
+  const slugs = entrySlugs(oldestFirst(rows), "client");
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -148,6 +146,11 @@ export async function listClients(): Promise<ClientRow[]> {
     seoDescription: row.seoDescription,
     isVisible: row.isVisible,
   }));
+}
+
+/** The order both the proxy and the public reader make addresses in. */
+function oldestFirst<Row extends { readonly createdAt: Date }>(rows: readonly Row[]): Row[] {
+  return [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 export type CompanyDocumentRow = {
@@ -303,6 +306,14 @@ export type CountryRow = {
   readonly group: "ACTIVE" | "MORE";
   readonly cities: string | null;
   readonly work: string | null;
+  /** The address in use, whether stored or made from the name. */
+  readonly slug: string;
+  readonly imageMediaId: string | null;
+  readonly imageAlt: string | null;
+  readonly shortDescription: string | null;
+  readonly longDescription: unknown;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
   readonly isVisible: boolean;
 };
 
@@ -311,6 +322,7 @@ export async function listCountries(): Promise<CountryRow[]> {
     orderBy: ORDER,
     include: { flag: { select: { fileName: true } } },
   });
+  const slugs = entrySlugs(oldestFirst(rows), "country");
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -320,6 +332,13 @@ export async function listCountries(): Promise<CountryRow[]> {
     group: row.group,
     cities: row.cities,
     work: row.work,
+    slug: slugs.get(row.id) ?? "",
+    imageMediaId: row.imageMediaId,
+    imageAlt: row.imageAlt,
+    shortDescription: row.shortDescription,
+    longDescription: row.longDescription,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     isVisible: row.isVisible,
   }));
 }

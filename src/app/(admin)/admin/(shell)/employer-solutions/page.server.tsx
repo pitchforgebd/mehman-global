@@ -8,7 +8,7 @@ import { listOfferings } from "@/server/repositories/managed-admin";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "Employer solutions" };
+export const metadata: Metadata = { title: "Investors & employers" };
 
 export default async function EmployerSolutionsPage() {
   const user = await requireScreen("site_content:view");
@@ -17,7 +17,7 @@ export default async function EmployerSolutionsPage() {
   return (
     <>
       <PageHeader
-        title="Employer solutions"
+        title="Investors & employers"
         description="Each solution is a card and a page of its own. Drag to change the order."
       />
       <OfferingsManager

@@ -8,7 +8,6 @@ import {
   deleteCandidatesFrom,
   deleteSiteModulesLike,
   disconnect,
-  preferredCountryOf,
   resetTestUsers,
   scopeFor,
   type TestUsers,
@@ -112,6 +111,7 @@ for (const kind of [
 
     // The same address twice is refused on the field, and nothing is saved.
     await page.getByRole("button", { name: `Edit ${second}` }).click();
+    await page.getByRole("dialog").getByText("More options").click();
     await page
       .getByRole("dialog")
       .getByLabel(/^Address/)
@@ -189,70 +189,141 @@ for (const kind of [
   });
 }
 
-test("a country opens the CV form with itself chosen, and the choice is saved", async ({
-  page,
-}) => {
+test("a country gets its own page, with no form on it", async ({ page }) => {
   test.setTimeout(120_000);
   const active = `${prefix} Oman`;
   const more = `${prefix} Malta`;
-  const email = `e2e-country-${Date.now()}@example.com`;
+  const address = `/countries/${slugOf(active)}`;
 
   await signIn(page);
   await page.goto("/admin/countries");
-  for (const [name, group] of [
-    [active, "ACTIVE"],
-    [more, "MORE"],
+  for (const [name, home] of [
+    [active, true],
+    [more, false],
   ] as const) {
     await page.getByRole("button", { name: "Add country" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(/^Country/).fill(name);
-    await dialog.getByLabel(/^Two-letter code/).fill(group === "ACTIVE" ? "OM" : "MT");
-    await dialog.getByLabel(/^Where it appears/).selectOption(group);
-    if (group === "ACTIVE") {
+    if (home) {
       await dialog.getByLabel(/^Cities/).fill("Muscat, Sohar");
       await dialog.getByLabel(/^Type of work/).fill("Mechanical trades");
+      await dialog.locator(".ProseMirror").fill("What to know before you go");
+      await dialog.getByLabel(/Show on the home page/).check();
     }
+    await dialog.getByText("More options").click();
+    await dialog.getByLabel(/^Two-letter code/).fill(home ? "OM" : "MT");
     await dialog.getByRole("button", { name: "Add country" }).click();
     await expect(page.getByRole("button", { name: `Edit ${name}` })).toBeVisible();
   }
 
   for (const path of ["/overseas-recruitment", "/"]) {
-    await openWith(page, path, page.getByRole("link", { name: active }));
-    await expect(page.getByRole("link", { name: more })).toBeHidden();
-    await page.getByText(/^View all \d+ countries$/).click();
-    await expect(page.getByRole("link", { name: more })).toBeVisible();
+    await openWith(page, path, page.locator(`main a[href="${address}"]`));
+    await expect(page.locator("main").getByRole("link", { name: more })).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: /^View all \d+ countries$/ }).click();
+  await expect(page).toHaveURL(/\/countries$/);
+  await expect(page.locator("main").getByRole("link", { name: more })).toBeVisible();
+  await expect(page.locator("main form:visible")).toHaveCount(0);
+
+  await page.locator(`main a[href="${address}"]:visible`).click();
+  await expect(page.getByRole("heading", { level: 1, name: active })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  for (const words of ["Muscat, Sohar", "Mechanical trades", "What to know before you go"]) {
+    await expect(
+      page.locator("main").getByText(words, { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+  }
+  await expect(page.locator("main form:visible")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("link", { name: /CV/ })).toHaveCount(0);
+
+  await page.goto("/admin/countries");
+  await page.getByRole("button", { name: `Edit ${active}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/on the website/).uncheck();
+  await dialog.getByRole("button", { name: "Save country" }).click();
+  await expect(page.getByText("Hidden on the site")).toBeVisible();
+  await expect
+    .poll(async () => (await page.request.get(address)).status(), { timeout: 15_000 })
+    .toBe(404);
+});
+
+test("a service: add, read, hide, and an old one can go back to its earlier page", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const title = `${prefix} Service`;
+  const address = `/${slugOf(title)}`;
+  await signIn(page);
+  await page.goto("/admin/services");
+  await page.getByRole("button", { name: "Add service" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/^Title/).fill(title);
+  await dialog.getByLabel(/^Category/).fill("Overseas work");
+  await dialog.getByLabel(/^Subtitle/).fill("A line under the title");
+  await dialog.getByLabel(/^Short description/).fill("What it is in short");
+  await dialog.locator(".ProseMirror").fill("Everything about it");
+  await dialog.getByRole("button", { name: "Add service" }).click();
+  await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeVisible();
+
+  await openWith(page, address, page.getByRole("heading", { level: 1, name: title }));
+  for (const words of [
+    "Overseas work",
+    "A line under the title",
+    "What it is in short",
+    "Everything about it",
+  ]) {
+    await expect(page.locator("main").getByText(words)).toBeVisible();
   }
 
+  await page.goto("/admin/services");
+  await page.getByRole("button", { name: `Edit ${title}` }).click();
+  await dialog.getByLabel(/on the website/).uncheck();
+  await dialog.getByRole("button", { name: "Save service" }).click();
+  await expect(page.getByText("Service saved.")).toBeVisible();
+  await expect
+    .poll(async () => (await page.request.get(address)).status(), { timeout: 15_000 })
+    .toBe(404);
+
+  // A page built from sections: its words are offered in the form, saving
+  // switches the website over, and going back brings the sections back.
+  const old = page.getByRole("button", { name: "Edit Local Recruitment" });
+  await page.goto("/admin/services");
+  await old.click();
+  await expect(dialog.getByText("This service still uses its older page.")).toBeVisible();
+  await expect(dialog.locator(".ProseMirror")).not.toBeEmpty();
+  await dialog.getByLabel(/^Subtitle/).fill(`${prefix} subtitle`);
+  await dialog.getByRole("button", { name: "Save service" }).click();
+  await expect(page.getByText("Service saved.")).toBeVisible();
   try {
-    await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${Date.now()}` });
-    await page.getByRole("link", { name: active }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Muscat, Sohar")).toBeVisible();
-    await expect(dialog.getByText("Mechanical trades")).toBeVisible();
-    await expect(dialog.getByLabel(/^Preferred country/)).toHaveValue(active);
-
-    await dialog.getByLabel(/Full name/).fill("Jahanara Begum");
-    await dialog.getByLabel(/^Phone/).fill("+880 1700 000000");
-    await dialog.getByLabel(/^Email/).fill(email);
-    await dialog.getByRole("combobox", { name: /^Trade/ }).selectOption("Other");
-    await dialog.getByLabel(/Your CV/).setInputFiles({
-      name: "cv.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4\nnot a real document, but real bytes"),
-    });
-    await answerCaptcha(dialog);
-    await dialog.getByRole("checkbox").check();
-    await dialog.getByRole("button", { name: "Submit CV" }).click();
-    await expect(page.getByText("Thank you — this has been sent")).toBeVisible();
-    expect(await preferredCountryOf(email)).toBe(active);
+    await openWith(page, "/local-recruitment", page.getByText(`${prefix} subtitle`));
   } finally {
-    await deleteCandidatesFrom(email);
+    await page.goto("/admin/services");
+    await old.click();
+    await dialog.getByText("More options").click();
+    await dialog.getByRole("button", { name: "Use the older page again" }).click();
+    await dialog.getByRole("button", { name: "Yes, use the older page" }).click();
+    await expect(page.getByText("The older page is back on the website.")).toBeVisible();
   }
+  await expect
+    .poll(
+      async () => (await (await page.request.get("/local-recruitment")).text()).includes(prefix),
+      { timeout: 15_000 },
+    )
+    .toBe(false);
+});
 
-  // Opened from anywhere else, no country is chosen.
-  await page.goto("about:blank");
-  await page.goto("/#submit-cv");
-  await expect(page.getByRole("dialog").getByLabel(/^Preferred country/)).toHaveValue("");
+test("every service address from before still opens", async ({ request }) => {
+  for (const path of [
+    "/overseas-recruitment",
+    "/local-recruitment",
+    "/construction-manpower-solutions",
+    "/hospitality-facility-management",
+    "/assessment-and-testing-services",
+    "/executive-search",
+    "/bulk-requirement",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
 });
 
 test("a hero slide replaces the typed ones, and leaving takes it away", async ({ page }) => {
@@ -449,6 +520,13 @@ test("a long description takes a picture, a table and a video, and nothing harmf
   await editor.locator("img").click();
   await dialog.getByLabel("Describe this picture").fill("Inside the text");
 
+  // The toolbar's own styles, on a line of their own.
+  await editor.getByText("A smaller heading").click();
+  await dialog.getByRole("button", { name: "Align centre" }).click();
+  await editor.getByText("Pasted words").click({ clickCount: 3 });
+  await dialog.getByRole("button", { name: "Underline" }).click();
+  await dialog.getByLabel("Text colour").selectOption({ label: "Green" });
+
   await editor.getByText("Pasted words").click();
   await page.keyboard.press("End");
   await dialog.getByRole("button", { name: "Table", exact: true }).click();
@@ -477,7 +555,14 @@ test("a long description takes a picture, a table and a video, and nothing harmf
     ]),
   );
   // What a node carries besides its words survives the save too.
-  await expect(main.locator(".rich h3").getByText("A smaller heading")).toBeVisible();
+  await expect(main.locator(".rich h3").getByText("A smaller heading")).toHaveCSS(
+    "text-align",
+    "center",
+  );
+  await expect(main.locator(".rich u").getByText("Pasted words")).toHaveCSS(
+    "color",
+    "rgb(8, 106, 55)",
+  );
   await expect(main.getByRole("link", { name: "good link" })).toHaveAttribute(
     "href",
     "/contact-us",
@@ -624,7 +709,12 @@ test("a job demand with two trades keeps the added answers", async ({ page }) =>
 });
 
 test("an address nobody made is a real 404", async ({ request }) => {
-  for (const path of ["/job-categories/nope", "/for-employers/nope", "/clients/nope"]) {
+  for (const path of [
+    "/job-categories/nope",
+    "/for-employers/nope",
+    "/clients/nope",
+    "/countries/nope",
+  ]) {
     expect((await request.get(path)).status(), path).toBe(404);
   }
 });

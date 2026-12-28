@@ -7,10 +7,11 @@ export const cardGridFields: Fields = [
     type: "select",
     options: [
       { value: "manual", label: "Typed into this section" },
-      { value: "job-categories", label: "The Job seeker categories screen" },
-      { value: "for-employers", label: "The Employer solutions screen" },
+      { value: "job-categories", label: "The Job categories screen" },
+      { value: "for-employers", label: "The Investors and employers screen" },
+      { value: "services", label: "The Services screen" },
     ],
-    help: "From a screen: the first four marked “Show on the home page”. The cards typed below are used until that screen has an entry.",
+    help: "From a screen: the first four marked “Show on the home page” (six for services). The cards typed below are used until that screen has an entry.",
   },
   {
     name: "columns",

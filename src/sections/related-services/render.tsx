@@ -4,6 +4,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { revealDelay } from "@/lib/reveal-delay";
+import { serviceCopy } from "@/content/module-copy";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
@@ -46,7 +47,7 @@ export function RelatedServicesSection({
                 src={service.image}
                 title={service.title}
                 text={service.summary}
-                more="View service"
+                more={serviceCopy.cardLabel}
                 href={href}
               />
             </Reveal>

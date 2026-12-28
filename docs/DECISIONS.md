@@ -1614,3 +1614,18 @@ Context: Phase 4 of the task in D-166. The owner chose to extend the existing ed
 - **Why the CV page could show no form:** the form's code arrives after the page. With JavaScript off, or when that file failed to load, only the grey placeholder stayed. `FormFrame` now says so and gives the phone number and email.
 - **`SCREENING` is shown as "Reviewed"** in the dashboard; the stored value is unchanged.
 - **Leads pages redraw after each change** (`refresh()`), and the Export CSV links are no longer prefetched, which ran an export each time a list opened.
+
+## D-170 -- One simple form for every listing, a page per country, and the design's content
+
+Date: 2026-12-29 · Phase: redesign 5 · Status: accepted
+Context: the owner found the dashboard too complex and Home unlike the approved design: its screens were empty, so old typed cards showed and opened the CV form. The owner asked for a page per category, investor solution, country and client, no form on countries, and services as title, category, subtitle, picture, short and long description.
+
+- **One form** (`EntryFields`) for Services, Job categories, Investors & employers, Countries and Clients. Address and Google fields are under "More options". The dashboard menu is grouped by task; permissions and addresses did not change.
+- **A service is still a `Page`**, with a `service_details` row beside it (additive migration `simple_content`). Its address, links, SEO and sitemap entry stay. The sections are never written, so "Use the older page again" restores them. Saving is live at once and needs the publish permission.
+- **Countries** have `/countries` and `/countries/[slug]` without a form. This replaces the CV popup with the country chosen (D-168). A country with no text and no cities or work is left out of the sitemap.
+- **Home's "What we do"** reads the Services screen (`card-grid` source `services`, six cards).
+- **The editor toolbar** gained headings menu, underline, text colour, alignment and clear formatting. No package was added: `color` and `alignment` are two small extensions of our own, stored by palette name, so a document cannot carry a style of its own.
+- **The design's content** is in `prisma/content` (text and ready-made picture sizes, made once from the approved HTML) and goes in through `pnpm import:content`, `--dry-run` first. It uses the dashboard's own services, only adds, and leaves any entry found by address or name as it is. Eighteen countries have no cities or work in the design and stay empty.
+- **Home is rewritten once by the import**, after its present version is kept as a revision ("Home page before the new design").
+- **Left out of the design on purpose:** the "Trade test record TT-2026-0418, Verified" card, which shows a record that does not exist; unconfirmed figures, stand-in logos and stand-in quotes. The slider keeps its pause control for WCAG 2.2.
+- **Lists can hold different text than the live site's.** An offering, country or client already on the live site is kept as it is, so the import there may add less than here.

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { OfferingKind, PrismaClient } from "@/generated/prisma/client";
 import type { ManagedContent, ManagedOffering, WelcomePopupContent } from "@/content/contract";
-import { clientSlugs } from "@/lib/client-slugs";
+import { entrySlugs } from "@/lib/entry-slugs";
 import { linkValueSchema, type LinkValue } from "@/sections/link";
 
 /**
@@ -82,15 +82,15 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
       orderBy: order,
       include: { image: { select: { fileName: true } } },
     }),
+    // Hidden ones too, for the same reason as clients.
     db.country.findMany({
-      where: { isVisible: true },
-      // ACTIVE sorts before MORE: MySQL orders an enum by its position.
-      orderBy: [{ group: "asc" }, ...order],
-      include: { flag: { select: { fileName: true } } },
+      orderBy: { createdAt: "asc" },
+      include: { flag: { select: { fileName: true } }, image: { select: { fileName: true } } },
     }),
   ]);
 
-  const slugs = clientSlugs(clients);
+  const slugs = entrySlugs(clients, "client");
+  const countrySlugs = entrySlugs(countries, "country");
   const offeringsOf = (kind: OfferingKind): ManagedOffering[] =>
     offerings
       .filter((row) => row.kind === kind)
@@ -156,15 +156,28 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
     })),
     jobCategories: offeringsOf("JOB_CATEGORY"),
     employerSolutions: offeringsOf("EMPLOYER_SOLUTION"),
-    countries: countries.map((row) => ({
-      id: row.id,
-      name: row.name,
-      ...(row.isoCode ? { isoCode: row.isoCode } : {}),
-      ...(row.flag ? { flag: mediaPath(row.flag.fileName) } : {}),
-      group: row.group === "ACTIVE" ? "active" : "more",
-      ...(row.cities ? { cities: row.cities } : {}),
-      ...(row.work ? { work: row.work } : {}),
-    })),
+    countries: countries
+      .filter((row) => row.isVisible)
+      .sort(
+        (a, b) =>
+          Number(b.group === "ACTIVE") - Number(a.group === "ACTIVE") || a.sortOrder - b.sortOrder,
+      )
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        slug: countrySlugs.get(row.id) ?? row.id,
+        ...(row.isoCode ? { isoCode: row.isoCode } : {}),
+        ...(row.flag ? { flag: mediaPath(row.flag.fileName) } : {}),
+        group: row.group === "ACTIVE" ? "active" : "more",
+        ...(row.cities ? { cities: row.cities } : {}),
+        ...(row.work ? { work: row.work } : {}),
+        ...(row.image ? { image: mediaPath(row.image.fileName) } : {}),
+        ...(row.imageAlt ? { imageAlt: row.imageAlt } : {}),
+        ...(row.shortDescription ? { shortDescription: row.shortDescription } : {}),
+        ...(row.longDescription ? { longDescription: row.longDescription } : {}),
+        ...(row.seoTitle ? { seoTitle: row.seoTitle } : {}),
+        ...(row.seoDescription ? { seoDescription: row.seoDescription } : {}),
+      })),
     documents: documents
       .filter((doc) => doc.pages.length > 0)
       .map((doc) => ({

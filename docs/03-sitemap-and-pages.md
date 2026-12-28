@@ -79,7 +79,7 @@ Format: `n. section-type (variant) — purpose [items]`
 
 ### 3.1 Home `/`
 
-> The current order and contents are in D-167. The list below is the original brief.
+> The current order and contents are in D-167 and D-170. The list below is the original brief.
 
 1. `hero-slider` — 3 slides, each: eyebrow, headline, text, primary CTA, background image [3]
 2. `stats` — Years, Offices Globally, Happy Clients, Candidates Deployed [4]
@@ -193,4 +193,4 @@ Fixtures use the **real client identity** — Mehman Global Services, Government
 
 ## Listing pages (D-168)
 
-`/job-categories`, `/job-categories/[slug]`, `/for-employers`, `/for-employers/[slug]` and `/clients/[slug]` are written by the dashboard lists, not by the page editor. All are in the sitemap with breadcrumbs, metadata and JSON-LD. A hidden or unknown address is a 404.
+`/job-categories`, `/job-categories/[slug]`, `/for-employers`, `/for-employers/[slug]`, `/countries`, `/countries/[slug]` and `/clients/[slug]` are written by the dashboard lists, not by the page editor. All are in the sitemap with breadcrumbs, metadata and JSON-LD. A hidden or unknown address is a 404.
