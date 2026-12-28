@@ -3,6 +3,7 @@ import { Carousel } from "@/components/motion/Carousel";
 import { Container } from "@/components/ui/Container";
 import type { SectionProps } from "@/sections/render-props";
 import { mediaImgProps } from "@/lib/media-url";
+import { canResolve } from "@/sections/link";
 
 /**
  * Home hero — docs/03 section 3.1 item 1, D-167.
@@ -16,11 +17,25 @@ import { mediaImgProps } from "@/lib/media-url";
  * there is a real pause control, which a carousel needs for WCAG 2.2.
  */
 export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">) {
-  const slides = section.data.slides.map((slide, index) => {
+  // The Hero slides screen takes over from the slides typed into the page as
+  // soon as it has one (D-168).
+  const kept = ctx.managed.heroSlides;
+  const source =
+    kept.length > 0
+      ? kept.map((slide) => ({
+          title: slide.title,
+          intro: slide.text,
+          image: slide.image,
+          alt: slide.imageAlt,
+          ctas: slide.buttons.filter((button) => canResolve(button, ctx.linkIndex)),
+        }))
+      : section.data.slides.map((slide) => ({ ...slide, alt: "" }));
+
+  const slides = source.map((slide, index) => {
     const Title = index === 0 ? "h1" : "h2";
     return (
       <div
-        key={slide.title}
+        key={`${index}-${slide.title}`}
         className="relative isolate flex flex-col justify-end overflow-hidden lg:min-h-[min(45rem,82vh)] lg:justify-center"
       >
         <div className="absolute inset-x-0 top-0 -z-20 h-[26.875rem] lg:h-full">
@@ -28,8 +43,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
           <img
             {...mediaImgProps(slide.image)}
             sizes="100vw"
-            alt=""
-            aria-hidden="true"
+            alt={slide.alt}
             loading={index === 0 ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "low"}
             className="h-full w-full object-cover object-[68%_30%]"

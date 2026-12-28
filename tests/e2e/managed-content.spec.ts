@@ -187,10 +187,10 @@ test("what is added on the four screens shows on a page, and what is hidden or d
   await expect(page.getByRole("button", { name: `Play video: ${prefix} Video` })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
 
-  // Client: linked to its website.
+  // Client: linked to its own page on this site (D-168), not to its website.
   await expect(page.getByRole("link", { name: `${prefix} Client` })).toHaveAttribute(
     "href",
-    "https://example.com",
+    /^\/clients\/[a-z0-9-]+$/,
   );
 
   // Document: grouped under its heading, with the reference number.

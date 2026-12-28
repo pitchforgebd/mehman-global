@@ -163,3 +163,15 @@ Edited in Settings / Menus, rendered by layout:
 
 - Phases 1–3: schemas + render components + fixtures are built and used by the public site.
 - Phase 7: the CMS editor reuses the same `schema.ts` and `fields.ts`. If a section renders correctly from fixtures, it will render correctly from the DB.
+
+## Sections fed by the D-168 screens
+
+A list replaces what is typed into its section once it has an entry; an empty list leaves the typed content alone.
+
+| Section | Reads | How |
+|---|---|---|
+| `hero-slider` | Hero slides | always |
+| `card-grid` | Job categories or Employer solutions | `source` |
+| `route-network` `cards` | Countries | always; the `list` variant keeps its own corridors |
+| `image-gallery` | Gallery | `source: dashboard`; `homeOnly` limits it to marked photographs |
+| `logo-wall` | Clients | cards link to `/clients/<slug>` |

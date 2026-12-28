@@ -134,6 +134,10 @@ export const fixtureSource: ContentSource = {
    * images, videos and logos (`source: "manual"`), so there is nothing here.
    * A `source: "dashboard"` section on a fixtures build renders empty.
    */
+  getWelcomePopup(_opts: ReadOptions) {
+    return Promise.resolve(null);
+  },
+
   getManaged(_opts: ReadOptions): Promise<ManagedContent> {
     return Promise.resolve(EMPTY_MANAGED);
   },

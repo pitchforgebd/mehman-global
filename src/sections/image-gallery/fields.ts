@@ -11,6 +11,13 @@ export const imageGalleryFields: Fields = [
     showWhen: WHEN_DASHBOARD,
   },
   {
+    name: "homeOnly",
+    label: "Only photographs marked “Show on the home page”",
+    type: "toggle",
+    help: "Shown together, without album titles.",
+    showWhen: WHEN_DASHBOARD,
+  },
+  {
     name: "images",
     label: "Images",
     type: "list",

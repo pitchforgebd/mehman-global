@@ -1,6 +1,10 @@
 import "server-only";
 
+import type { OfferingKind } from "@/generated/prisma/client";
+import { clientSlugs } from "@/lib/client-slugs";
+import type { LinkValue } from "@/sections/link";
 import { db } from "@/server/db";
+import { readButtons } from "@/server/repositories/managed-public";
 import { mediaSrc } from "@/server/services/media";
 
 /**
@@ -46,6 +50,8 @@ export type GalleryImageRow = {
   readonly src: string;
   readonly alt: string;
   readonly caption: string | null;
+  readonly size: "NORMAL" | "WIDE" | "LARGE";
+  readonly showOnHome: boolean;
   readonly isVisible: boolean;
 };
 
@@ -73,6 +79,8 @@ export async function getAlbum(id: string): Promise<AlbumDetail | null> {
       src: mediaSrc(image.media.fileName),
       alt: image.alt,
       caption: image.caption,
+      size: image.size,
+      showOnHome: image.showOnHome,
       isVisible: image.isVisible,
     })),
   };
@@ -110,6 +118,12 @@ export type ClientRow = {
   readonly logoMediaId: string | null;
   readonly logoSrc: string | null;
   readonly websiteUrl: string | null;
+  /** The address in use, whether stored or made from the name. */
+  readonly slug: string;
+  readonly shortDescription: string | null;
+  readonly longDescription: unknown;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
   readonly isVisible: boolean;
 };
 
@@ -118,12 +132,20 @@ export async function listClients(): Promise<ClientRow[]> {
     orderBy: ORDER,
     include: { logo: { select: { fileName: true } } },
   });
+  const slugs = clientSlugs(
+    [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+  );
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
     logoMediaId: row.logoMediaId,
     logoSrc: row.logo ? mediaSrc(row.logo.fileName) : null,
     websiteUrl: row.websiteUrl,
+    slug: slugs.get(row.id) ?? "",
+    shortDescription: row.shortDescription,
+    longDescription: row.longDescription,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
     isVisible: row.isVisible,
   }));
 }
@@ -170,6 +192,135 @@ export async function listCompanyDocuments(): Promise<CompanyDocumentRow[]> {
       src: mediaSrc(page.media.fileName),
       alt: page.alt,
     })),
+  }));
+}
+
+/* ── hero slides, popup, categories, solutions, countries ────────────────── */
+
+export type HeroSlideRow = {
+  readonly id: string;
+  readonly imageMediaId: string;
+  readonly imageSrc: string;
+  readonly imageAlt: string;
+  readonly title: string;
+  readonly text: string;
+  readonly buttons: readonly LinkValue[];
+  readonly isVisible: boolean;
+};
+
+export async function listHeroSlides(): Promise<HeroSlideRow[]> {
+  const rows = await db.heroSlide.findMany({
+    orderBy: ORDER,
+    include: { image: { select: { fileName: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    imageMediaId: row.imageMediaId,
+    imageSrc: mediaSrc(row.image.fileName),
+    imageAlt: row.imageAlt,
+    title: row.title,
+    text: row.text,
+    buttons: readButtons(row.buttons),
+    isVisible: row.isVisible,
+  }));
+}
+
+export type WelcomePopupRow = {
+  readonly id: string;
+  readonly name: string;
+  readonly desktopMediaId: string;
+  readonly desktopSrc: string;
+  readonly mobileMediaId: string | null;
+  readonly imageAlt: string;
+  readonly link: string | null;
+  readonly startsAt: string | null;
+  readonly endsAt: string | null;
+  readonly isVisible: boolean;
+};
+
+export async function listWelcomePopups(): Promise<WelcomePopupRow[]> {
+  const rows = await db.welcomePopup.findMany({
+    orderBy: ORDER,
+    include: { desktop: { select: { fileName: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    desktopMediaId: row.desktopMediaId,
+    desktopSrc: mediaSrc(row.desktop.fileName),
+    mobileMediaId: row.mobileMediaId,
+    imageAlt: row.imageAlt,
+    link: row.link,
+    startsAt: row.startsAt?.toISOString() ?? null,
+    endsAt: row.endsAt?.toISOString() ?? null,
+    isVisible: row.isVisible,
+  }));
+}
+
+export type OfferingRow = {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly imageMediaId: string | null;
+  readonly imageSrc: string | null;
+  readonly imageAlt: string | null;
+  readonly shortDescription: string;
+  readonly longDescription: unknown;
+  readonly showOnHome: boolean;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
+  readonly isVisible: boolean;
+};
+
+export async function listOfferings(kind: OfferingKind): Promise<OfferingRow[]> {
+  const rows = await db.offering.findMany({
+    where: { kind },
+    orderBy: ORDER,
+    include: { image: { select: { fileName: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    imageMediaId: row.imageMediaId,
+    imageSrc: row.image ? mediaSrc(row.image.fileName) : null,
+    imageAlt: row.imageAlt,
+    shortDescription: row.shortDescription,
+    longDescription: row.longDescription,
+    showOnHome: row.showOnHome,
+    seoTitle: row.seoTitle,
+    seoDescription: row.seoDescription,
+    isVisible: row.isVisible,
+  }));
+}
+
+export type CountryRow = {
+  readonly id: string;
+  readonly name: string;
+  readonly isoCode: string | null;
+  readonly flagMediaId: string | null;
+  readonly flagSrc: string | null;
+  readonly group: "ACTIVE" | "MORE";
+  readonly cities: string | null;
+  readonly work: string | null;
+  readonly isVisible: boolean;
+};
+
+export async function listCountries(): Promise<CountryRow[]> {
+  const rows = await db.country.findMany({
+    orderBy: ORDER,
+    include: { flag: { select: { fileName: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    isoCode: row.isoCode,
+    flagMediaId: row.flagMediaId,
+    flagSrc: row.flag ? mediaSrc(row.flag.fileName) : null,
+    group: row.group,
+    cities: row.cities,
+    work: row.work,
+    isVisible: row.isVisible,
   }));
 }
 

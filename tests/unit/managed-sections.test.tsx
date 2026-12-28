@@ -16,6 +16,7 @@ import { sectionSchema, type SectionInput } from "@/sections/section";
  * than an empty heading.
  */
 const MANAGED: ManagedContent = {
+  ...EMPTY_MANAGED,
   albums: [
     {
       id: "a1",
@@ -48,6 +49,7 @@ const MANAGED: ManagedContent = {
       name: "Al Rashid Construction",
       src: "/media/2026/12/rashid.png",
       websiteUrl: "https://example.com",
+      slug: "al-rashid-construction",
     },
     { id: "c2", name: "Gulf Hospitality Group" },
   ],
@@ -164,12 +166,12 @@ describe("logo-wall from the dashboard", () => {
     data,
   });
 
-  it("shows each client, linking only those with a website", () => {
+  it("shows each client, and leads to the client's own page rather than their website", () => {
     const html = render(section({ source: "dashboard" }), MANAGED);
     expect(html).toContain("Al Rashid Construction");
     expect(html).toContain("Gulf Hospitality Group");
-    expect(html).toContain('href="https://example.com"');
-    expect(html.match(/<a /g)?.length).toBe(1);
+    expect(html).toContain('href="/clients/al-rashid-construction"');
+    expect(html).not.toContain("https://example.com");
   });
 
   it("is the default, so a section saved before the switch picks the screen up", () => {

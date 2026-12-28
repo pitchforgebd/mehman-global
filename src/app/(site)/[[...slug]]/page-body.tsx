@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/site/JsonLd";
 import { PageTemplate } from "@/components/site/PageTemplate";
+import { WelcomePopup } from "@/components/site/WelcomePopup";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
 import { mediaFileUrl } from "@/lib/media-url";
@@ -83,13 +84,14 @@ export default async function Page({ params }: { params: Promise<Params> }) {
   const path = pathOf(slug);
   const opts = await readOptions();
 
-  const [page, settings, services, linkIndex, posts, managed] = await Promise.all([
+  const [page, settings, services, linkIndex, posts, managed, welcome] = await Promise.all([
     content.getPageByPath(path, opts),
     content.getSettings(opts),
     content.listServices(opts),
     content.getLinkIndex(opts),
     content.listPosts({ perPage: 6 }, opts),
     content.getManaged(opts),
+    path === "/" ? content.getWelcomePopup(opts) : null,
   ]);
 
   if (!page) notFound();
@@ -112,6 +114,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     <>
       <JsonLd data={graph} />
       <PageTemplate page={page} ctx={ctx} />
+      {welcome ? <WelcomePopup key={welcome.id} popup={welcome} /> : null}
     </>
   );
 }

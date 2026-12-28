@@ -160,3 +160,13 @@ export function resolveLink(link: LinkValue, index: LinkIndex = EMPTY_LINK_INDEX
     }
   }
 }
+
+/** False for a link to a page, post or file that has since been deleted. */
+export function canResolve(link: LinkValue, index: LinkIndex): boolean {
+  try {
+    resolveLink(link, index);
+    return true;
+  } catch {
+    return false;
+  }
+}

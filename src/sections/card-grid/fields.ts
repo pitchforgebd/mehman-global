@@ -2,6 +2,17 @@ import type { Fields } from "@/sections/fields";
 
 export const cardGridFields: Fields = [
   {
+    name: "source",
+    label: "Where the cards come from",
+    type: "select",
+    options: [
+      { value: "manual", label: "Typed into this section" },
+      { value: "job-categories", label: "The Job seeker categories screen" },
+      { value: "for-employers", label: "The Employer solutions screen" },
+    ],
+    help: "From a screen: the first four marked “Show on the home page”. The cards typed below are used until that screen has an entry.",
+  },
+  {
     name: "columns",
     label: "Columns",
     type: "select",

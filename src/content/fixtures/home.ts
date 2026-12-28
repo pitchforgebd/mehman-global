@@ -260,6 +260,7 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: {
+      source: "job-categories",
       columns: 4,
       cards: [
         {
@@ -307,6 +308,15 @@ const raw: SectionInput[] = [
           link: { ...cv, style: "link" },
         },
       ],
+      actions: [
+        {
+          kind: "url",
+          href: "/job-categories",
+          label: "View more categories",
+          style: "secondary",
+        },
+        { ...cv, style: "primary" },
+      ],
     },
   },
 
@@ -324,6 +334,7 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: {
+      source: "for-employers",
       columns: 4,
       cards: [
         {
@@ -367,7 +378,15 @@ const raw: SectionInput[] = [
           text: "Pipefitters, welders and mechanical trades for plants and pipeline projects",
         },
       ],
-      actions: [jobDemand],
+      actions: [
+        {
+          kind: "url",
+          href: "/for-employers",
+          label: "View all solutions",
+          style: "secondary",
+        },
+        jobDemand,
+      ],
     },
   },
 
@@ -527,7 +546,8 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: {
-      source: "manual",
+      source: "dashboard",
+      homeOnly: true,
       images: [
         {
           src: "/img/card-skilled.jpg",
@@ -567,6 +587,7 @@ const raw: SectionInput[] = [
     variant: "grid",
     theme: "default",
     spacing: "default",
+    anchor: "trusted",
     heading: { eyebrow: "Trusted by", title: "Employers we deploy to", align: "start" },
     data: {
       logos: [

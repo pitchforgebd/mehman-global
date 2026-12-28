@@ -12,6 +12,7 @@ import {
   type FileKind,
 } from "@/forms/schemas";
 import { fail, ok, type Result } from "@/lib/result";
+import { db } from "@/server/db";
 import { createAction } from "@/server/actions/create-action";
 import { createCandidateApplication } from "@/server/services/candidates";
 import { createInquiry } from "@/server/services/inquiries";
@@ -355,6 +356,15 @@ async function notifyInquiry(lead: {
 
 const quickCvSchemaStrict = quickCvSchema.strict();
 
+/**
+ * A country the site offers. Until the Countries screen has an entry the flags
+ * are the ones typed into the page, which this has no list of, so any passes.
+ */
+async function isOfferedCountry(name: string): Promise<boolean> {
+  const rows = await db.country.findMany({ where: { isVisible: true }, select: { name: true } });
+  return rows.length === 0 || rows.some((row) => row.name === name);
+}
+
 export async function submitQuickCv(input: unknown, cv: UploadedFile): Promise<Result<null>> {
   if (honeypotTripped(input)) return fail(GENERIC_SPAM_FAIL);
 
@@ -367,6 +377,12 @@ export async function submitQuickCv(input: unknown, cv: UploadedFile): Promise<R
       const limited = await withinRateLimit("form:candidate:ip", await ipOrUnknown());
       if (limited) return fail(limited);
 
+      const preferredCountry = data.preferredCountry || null;
+      if (preferredCountry && !(await isOfferedCountry(preferredCountry))) {
+        const message = "Choose a country from the list";
+        return fail(message, { preferredCountry: [message] });
+      }
+
       const uploaded = await uploadBlob(cv, "cv");
       if (!isReceivedFile(uploaded)) return fail(uploaded, { cv: [uploaded] });
 
@@ -376,6 +392,7 @@ export async function submitQuickCv(input: unknown, cv: UploadedFile): Promise<R
         email: data.email,
         position: data.position,
         country: null,
+        preferredCountry,
         experience: null,
         message: data.message || null,
         cv: uploaded,

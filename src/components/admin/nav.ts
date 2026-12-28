@@ -54,6 +54,41 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    label: "Home & listings",
+    items: [
+      {
+        href: "/admin/hero-slides",
+        label: "Hero slides",
+        icon: "media",
+        permission: "site_content:view",
+      },
+      {
+        href: "/admin/welcome-popup",
+        label: "Welcome popup",
+        icon: "info",
+        permission: "site_content:view",
+      },
+      {
+        href: "/admin/job-categories",
+        label: "Job seeker categories",
+        icon: "candidate",
+        permission: "site_content:view",
+      },
+      {
+        href: "/admin/employer-solutions",
+        label: "Employer solutions",
+        icon: "corporate",
+        permission: "site_content:view",
+      },
+      {
+        href: "/admin/countries",
+        label: "Countries",
+        icon: "globe",
+        permission: "site_content:view",
+      },
+    ],
+  },
+  {
     label: "Library",
     items: [
       { href: "/admin/media", label: "Media", icon: "media", permission: "media:view" },

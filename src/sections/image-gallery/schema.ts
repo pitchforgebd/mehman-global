@@ -25,6 +25,8 @@ export const imageGallerySchema = z.object({
    * title). Still read when `albums` is empty; the picker replaces it.
    */
   album: z.string().max(120).optional(),
+  /** `dashboard` only: one mosaic of the photographs marked for the home page. */
+  homeOnly: z.boolean().default(false),
   /** Used when `source` is `manual`; ignored otherwise. */
   images: z.array(galleryImageSchema).max(40).default([]),
   lightbox: z.boolean().default(true),

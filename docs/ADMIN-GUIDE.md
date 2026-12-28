@@ -115,9 +115,19 @@ These four sidebar screens (under Library) hold the pictures, videos, client log
 - **Choosing albums for a page:** in the page editor, an Image gallery set to *The Gallery screen* shows **Which albums** with a tick box per album. Tick the ones this section should show; leave them all unticked to show every album, each under its own title.
 - **Gallery:** make an album, open it, drop several photographs at once. Give each real alt text (it is read aloud to blind visitors). Drag to reorder; Hide keeps a photograph without showing it.
 - **Videos:** paste any YouTube link. A poster image is optional; without one YouTube's own thumbnail is shown. The video loads only when a visitor clicks it.
-- **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if the logo should link.
+- **Clients:** drop several logos at once, then rename each (the name is the logo's alt text) and add a website if they have one.
 - **Company documents:** pick the heading it is filed under, add the page scans and an optional PDF. **Scans are public as soon as you save, so cover names, passport numbers and salaries first.**
 - **Home page "Employers we deploy to":** this logo wall reads Clients on its own. Add logos under Clients and they replace the placeholder names; until the first one is added the placeholders still show.
+- **Client pages:** each client has its own page at `/clients/<address>`. Its logo card opens that page; the website, when filled in, is a link there.
+- **Gallery on the home page:** in an album, tick **Show on the home page** for the photographs you want there and choose a size.
+
+### Home & listings
+
+- **Hero slides:** the pictures at the top of Home. The first one you add replaces all the built-in slides, so add every slide you want.
+- **Welcome popup:** one picture for computers (1600 x 960) and one for phones (960 x 1200). It shows while it is on and between its dates. A start or end time can take up to five minutes to apply.
+- **Job categories** and **Employer solutions:** each entry gets its own page as soon as it is saved. Home shows the first four ticked **Show on the home page**; if none is ticked, that part of Home is hidden.
+- **Countries:** once you add one, the list replaces the built-in countries, so add all of them. *Active* shows at once; *More* appears after "View all countries".
+- A change reaches the website within about five seconds.
 - **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. A new Image gallery, Videos or Documents section starts on its screen already; an older one that holds typed-in items keeps them until you switch it. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
 - **"Not on the website yet":** each of the four screens says at the top which published pages show its list. If it says *Not on the website yet*, nothing will appear until a page has the matching section set to that screen. Example, the Gallery page: Pages → Gallery → Content → Add section → Image gallery → Where the items come from: *The Gallery screen* → Publish (delete the old typed-in photo sections if they are no longer wanted).
 - A file used by any of these cannot be deleted from Media until it is removed here first.

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { SortableList } from "@/components/admin/SortableList";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import type { Result } from "@/lib/result";
 
@@ -32,6 +33,7 @@ export function ManagedRows<Row extends { readonly id: string }>({
   editTitle,
   onReorder,
   onDelete,
+  searchText,
 }: {
   rows: readonly Row[];
   /** Names the list for a screen reader. */
@@ -44,6 +46,8 @@ export function ManagedRows<Row extends { readonly id: string }>({
   editTitle: string;
   onReorder: (ids: string[]) => Promise<Result<unknown>>;
   onDelete: (id: string) => Promise<Result<unknown>>;
+  /** What a search looks through. Given, the list has a search box. */
+  searchText?: (row: Row) => string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -51,6 +55,7 @@ export function ManagedRows<Row extends { readonly id: string }>({
   const [editing, setEditing] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [pending, setPending] = useState(false);
+  const [query, setQuery] = useState("");
 
   // The server's list is the truth; a local order only lasts until the next
   // refresh brings a new `rows`.
@@ -58,6 +63,21 @@ export function ManagedRows<Row extends { readonly id: string }>({
   const shown = (order ?? rows.map((row) => row.id))
     .map((id) => byId.get(id))
     .filter((row): row is Row => row !== undefined);
+
+  const wanted = query.trim().toLowerCase();
+  const found =
+    searchText && wanted
+      ? shown.filter((row) => searchText(row).toLowerCase().includes(wanted))
+      : shown;
+
+  // A search shows part of the list, and the server refuses an order that does
+  // not name every row. So the moved rows take the places the found ones hold,
+  // and what the search hides stays exactly where it was.
+  function reorderFound(ids: string[]) {
+    const places = new Set(found.map((row) => row.id));
+    const next = [...ids];
+    void reorder(shown.map((row) => (places.has(row.id) ? (next.shift() ?? row.id) : row.id)));
+  }
 
   async function reorder(ids: string[]) {
     setOrder(ids);
@@ -87,10 +107,28 @@ export function ManagedRows<Row extends { readonly id: string }>({
 
   return (
     <>
+      {searchText ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search"
+            aria-label="Search this list"
+            className="max-w-xs"
+          />
+          <p role="status" className="text-sm text-ink-3">
+            {wanted ? `${found.length} of ${shown.length}` : ""}
+          </p>
+        </div>
+      ) : null}
+      {found.length === 0 ? (
+        <p className="text-sm text-ink-2">Nothing matches “{query.trim()}”.</p>
+      ) : null}
       <SortableList
-        items={shown}
+        items={found}
         label={label}
-        onReorder={(ids) => void reorder(ids)}
+        onReorder={reorderFound}
         renderItem={(row) => (
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">{summary(row)}</div>

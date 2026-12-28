@@ -16,8 +16,8 @@ import { Dialog } from "@/components/ui/Dialog";
  *    the full form page
  *  - a popup is linkable: `#job-order` and `#submit-cv` open one on load,
  *    which is how a campaign link can point at it
- *  - nothing auto-opens otherwise. An interstitial on arrival is an SEO and
- *    usability problem, and docs/10 section 7 rules it out
+ *  - no form opens by itself. The one thing that does is the welcome picture,
+ *    which the owner asked for and switches on and off (`WelcomePopup`, D-168)
  *
  * The form code is lazy: a visitor who never opens a popup never downloads
  * react-hook-form.
@@ -31,6 +31,9 @@ const QuickCvForm = lazy(() =>
 
 type Popup = "job-order" | "cv";
 
+/** The flag card the CV form was opened from. */
+type ChosenCountry = { name: string; cities?: string | undefined; work?: string | undefined };
+
 const HASHES: Record<string, Popup> = {
   "#job-order": "job-order",
   "#submit-cv": "cv",
@@ -41,7 +44,15 @@ export type PopupCopy = {
   cv: { title: string; description: string };
 };
 
-export function PopupHost({ popups }: { popups: PopupCopy }) {
+export function PopupHost({
+  popups,
+  countries = [],
+}: {
+  popups: PopupCopy;
+  /** What the CV form offers under "Preferred country". */
+  countries?: readonly string[];
+}) {
+  const [country, setCountry] = useState<ChosenCountry | null>(null);
   const [open, setOpen] = useState<Popup | null>(null);
   const copy = { "job-order": popups.jobOrder, cv: popups.cv } as const;
 
@@ -56,7 +67,10 @@ export function PopupHost({ popups }: { popups: PopupCopy }) {
   useEffect(() => {
     const fromHash = () => {
       const match = HASHES[window.location.hash];
-      if (match) setOpen(match);
+      if (match) {
+        setCountry(null);
+        setOpen(match);
+      }
     };
     fromHash();
 
@@ -71,6 +85,8 @@ export function PopupHost({ popups }: { popups: PopupCopy }) {
       if (kind !== "job-order" && kind !== "cv") return;
 
       event.preventDefault();
+      const { country: name, cities, work } = trigger?.dataset ?? {};
+      setCountry(name ? { name, cities, work } : null);
       setOpen(kind);
     };
 
@@ -90,9 +106,37 @@ export function PopupHost({ popups }: { popups: PopupCopy }) {
 
   return (
     <Dialog open onClose={close} title={copy[open].title} description={copy[open].description}>
+      {open === "cv" && country ? <CountryNote country={country} /> : null}
       <Suspense fallback={<p className="py-6 text-sm text-ink-3">Loading the form…</p>}>
-        {open === "job-order" ? <QuickJobDemandForm /> : <QuickCvForm />}
+        {open === "job-order" ? (
+          <QuickJobDemandForm />
+        ) : (
+          <QuickCvForm countries={countries} country={country?.name} />
+        )}
       </Suspense>
     </Dialog>
+  );
+}
+
+function CountryNote({ country }: { country: ChosenCountry }) {
+  const facts = [
+    { label: "Cities", value: country.cities },
+    { label: "Work", value: country.work },
+  ].filter((fact) => fact.value);
+
+  return (
+    <div className="mb-6 rounded-sm border-l-4 border-sun bg-paper-2 px-4 py-3">
+      <p className="font-semibold text-ink">{country.name}</p>
+      {facts.length > 0 ? (
+        <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-sm text-ink-2">
+          {facts.map((fact) => (
+            <div key={fact.label} className="contents">
+              <dt className="font-medium">{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
   );
 }

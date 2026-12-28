@@ -15,6 +15,8 @@ export type NewCandidateRow = {
   readonly email: string;
   readonly position: string;
   readonly country: string | null;
+  /** Where they want to work. */
+  readonly preferredCountry: string | null;
   readonly experience: string | null;
   readonly message: string | null;
   /** The `PrivateFile` id — required, there is always exactly one CV. */
@@ -157,6 +159,8 @@ export async function listCandidates(query: CandidateQuery): Promise<Paged<Candi
 }
 
 export type CandidateDetail = CandidateRow & {
+  /** Where they want to work. */
+  readonly preferredCountry: string | null;
   readonly experience: string | null;
   readonly message: string | null;
   readonly cvFileId: string;
@@ -170,6 +174,7 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
     where: { id },
     select: {
       ...LIST_SELECT,
+      preferredCountry: true,
       experience: true,
       message: true,
       cvFileId: true,
@@ -187,6 +192,7 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
 
   return {
     ...rowFrom(row, names),
+    preferredCountry: row.preferredCountry,
     experience: row.experience,
     message: row.message,
     cvFileId: row.cvFileId,

@@ -18,7 +18,13 @@ import type { SectionProps } from "@/sections/render-props";
  * `masonry` is the mosaic: one large tile and some wide ones among the rest.
  * `grid` gives every photograph the same frame.
  */
-type GalleryImage = { src: string; alt: string; caption?: string | undefined };
+type TileSize = "large" | "wide" | "normal";
+type GalleryImage = {
+  src: string;
+  alt: string;
+  caption?: string | undefined;
+  size?: TileSize | undefined;
+};
 type ImageSet = { key: string; title?: string; images: GalleryImage[] };
 
 export function ImageGallerySection({ section, ctx, headingId }: SectionProps<"image-gallery">) {
@@ -28,20 +34,21 @@ export function ImageGallerySection({ section, ctx, headingId }: SectionProps<"i
   // own title, or only the ticked ones. `manual` is the images typed into the
   // section, exactly as before.
   const wanted = albumFilter(data.albums, data.album);
+  const albums = ctx.managed.albums.filter((album) => wanted(album));
+  const home = albums.flatMap((album) => album.images).filter((image) => image.showOnHome);
   const sets: ImageSet[] =
-    data.source === "dashboard"
-      ? ctx.managed.albums
-          .filter((album) => wanted(album))
-          .map((album) => ({
+    data.source !== "dashboard"
+      ? [{ key: "manual", images: data.images }]
+      : !data.homeOnly
+        ? albums.map((album) => ({
             key: album.id,
             title: album.title,
-            images: album.images.map((image) => ({
-              src: image.src,
-              alt: image.alt,
-              ...(image.caption ? { caption: image.caption } : {}),
-            })),
+            images: [...album.images],
           }))
-      : [{ key: "manual", images: data.images }];
+        : home.length > 0
+          ? [{ key: "home", images: home }]
+          : // Nothing marked yet: the typed photographs stand in.
+            [{ key: "manual", images: data.images }];
 
   if (sets.every((set) => set.images.length === 0)) return null;
 
@@ -115,11 +122,18 @@ function ImageSetGrid({
 }) {
   const mosaic = variant === "masonry";
   const className = mosaic
-    ? "grid grid-cols-2 auto-rows-[10rem] gap-3 lg:grid-cols-4 lg:auto-rows-[13.125rem]"
+    ? "grid grid-flow-dense grid-cols-2 auto-rows-[10rem] gap-3 lg:grid-cols-4 lg:auto-rows-[13.125rem]"
     : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
+  // Sizes chosen in the dashboard are followed. With none chosen, the pattern
+  // below arranges the photographs so that the rows close.
+  const chosen = images.some((image) => image.size && image.size !== "normal");
   const items = images.map((image, index) => {
-    const size = mosaic ? tileSize(index, images.length) : "normal";
+    const size = !mosaic
+      ? "normal"
+      : chosen
+        ? (image.size ?? "normal")
+        : tileSize(index, images.length);
     return (
       <figure
         key={image.src + index}

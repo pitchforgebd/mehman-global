@@ -190,3 +190,7 @@ Template chrome for `service`: breadcrumb, and (if not already placed as a secti
 ## 4. Seed content rule
 
 Fixtures use the **real client identity** — Mehman Global Services, Government of Bangladesh licence **RL-2337** — because the frontend is shown to the client (D-025). Copy is still original and written for this project, never taken from the reference site. Images: neutral labelled placeholders (solid tone + a caption naming the photo needed, e.g. "Photo: trade test, welding bay") until the client supplies real photographs; no generated or stock photography. Every invented fact — statistics, office addresses, testimonials, partner names — is a placeholder the client must confirm before launch, and the QA checklist verifies none survive.
+
+## Listing pages (D-168)
+
+`/job-categories`, `/job-categories/[slug]`, `/for-employers`, `/for-employers/[slug]` and `/clients/[slug]` are written by the dashboard lists, not by the page editor. All are in the sitemap with breadcrumbs, metadata and JSON-LD. A hidden or unknown address is a 404.

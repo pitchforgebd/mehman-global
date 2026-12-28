@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { ManagedContent } from "@/content/contract";
+import { EMPTY_MANAGED, type ManagedContent } from "@/content/contract";
 import { pagePathIndex } from "@/content/fixtures/routes";
 import { postPathIndex, posts } from "@/content/fixtures/posts";
 import { services } from "@/content/fixtures/services";
@@ -29,6 +29,7 @@ import { sectionSchema, type SectionType } from "@/sections/section";
  */
 
 const managed: ManagedContent = {
+  ...EMPTY_MANAGED,
   albums: [
     {
       id: "alb1",

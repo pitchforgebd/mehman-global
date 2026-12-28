@@ -925,6 +925,8 @@ Fixed properly, not patched around: `tests/e2e` now runs against its own databas
 
 ### Redesign (branch `redesign/2026-site`, D-166)
 
+**Phase 3 (2026-12-28, D-168): new dashboard modules, in review.** Hero slides, welcome popup, job categories, employer solutions, countries, client pages and the home gallery. Additive migration applied to the local and test databases only. New e2e `site-modules.spec.ts` covers add, edit, reorder, search, hide, delete, the public pages, 404s, the country choice being saved, and the popup's switch and dates. New pages checked at 1440, 768 and 375 px: no sideways scroll, no console errors, one h1, no axe violations at 1440 and 375. Not passing, none caused by this phase: `leads-candidates` detail (a saved note shows only after a reload; `src/actions/candidates.ts` never refreshes the page; to fix in Phase 4), `leads-candidates` search and `leads-inquiries` status (seen before this phase), `users` filter (the test database holds over 350 users, so the expected row is past the first page of 25), and the `forms-submission` rate limit case, which passes on some runs. Also for Phase 4: the Export CSV link is prefetched each time a leads list opens.
+
 **Phase 2 (2026-12-28, D-167): existing pages restyled, in review.** All 27 section types, the three blog routes and both long forms are in the approved design, on the same data. No migration. Checked at 1440, 768 and 375 px on every page: no sideways scroll, no console errors, one h1 each. Three demo photographs added (see IMAGE-CREDITS).
 
 Open: the live home needs its reorder script at release; the CV form still needs JavaScript (Phase 4).

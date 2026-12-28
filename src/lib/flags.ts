@@ -33,7 +33,11 @@ const FLAGS: Record<string, string> = {
   "united arab emirates": "ae",
 };
 
-export function flagFor(country: string): string | null {
-  const code = FLAGS[country.trim().toLowerCase()];
+const CODES = new Set(Object.values(FLAGS));
+
+/** By code when there is one we have a flag for, otherwise by name. */
+export function flagFor(country: string, isoCode?: string): string | null {
+  const given = isoCode?.toLowerCase();
+  const code = given && CODES.has(given) ? given : FLAGS[country.trim().toLowerCase()];
   return code ? `/img/flags/${code}.svg` : null;
 }

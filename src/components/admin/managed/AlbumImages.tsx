@@ -18,7 +18,7 @@ import {
   firstError,
 } from "@/components/admin/managed/FormParts";
 import { ManagedRows } from "@/components/admin/managed/ManagedRows";
-import { Checkbox, Field, Input } from "@/components/ui/Field";
+import { Checkbox, Field, Input, Select } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import type { FieldErrors } from "@/lib/result";
 import type { GalleryImageRow } from "@/server/repositories/managed-admin";
@@ -83,6 +83,7 @@ export function AlbumImages({
           editTitle="Edit photograph"
           onReorder={(ids) => saveGalleryImageOrder({ albumId, ids })}
           onDelete={(id) => removeGalleryImage({ id })}
+          searchText={(row) => `${row.alt} ${row.caption ?? ""}`}
           summary={(row) => (
             <div className="flex min-w-0 items-center gap-3">
               <Thumb src={row.src} />
@@ -92,6 +93,11 @@ export function AlbumImages({
                   <span className="truncate text-xs text-ink-3">{row.caption}</span>
                 ) : null}
               </span>
+              {row.showOnHome ? (
+                <span className="shrink-0 rounded-sm bg-paper-2 px-2 py-0.5 text-xs text-ink-2">
+                  On the home page
+                </span>
+              ) : null}
               {row.isVisible ? null : <HiddenPill />}
             </div>
           )}
@@ -106,6 +112,8 @@ function ImageForm({ row, done }: { row: GalleryImageRow; done: () => void }) {
   const toast = useToast();
   const [alt, setAlt] = useState(row.alt);
   const [caption, setCaption] = useState(row.caption ?? "");
+  const [size, setSize] = useState(row.size);
+  const [showOnHome, setShowOnHome] = useState(row.showOnHome);
   const [isVisible, setIsVisible] = useState(row.isVisible);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +127,8 @@ function ImageForm({ row, done }: { row: GalleryImageRow; done: () => void }) {
       id: row.id,
       alt,
       caption: caption.trim() ? caption : null,
+      size,
+      showOnHome,
       isVisible,
     });
     setPending(false);
@@ -164,6 +174,29 @@ function ImageForm({ row, done }: { row: GalleryImageRow; done: () => void }) {
           />
         )}
       </Field>
+      <Field
+        id={`img-size-${row.id}`}
+        label="Size"
+        help="How much room it takes in the mosaic. When every photograph is normal, the website arranges them itself."
+      >
+        {(props) => (
+          <Select
+            {...props}
+            value={size}
+            onChange={(event) => setSize(event.target.value as GalleryImageRow["size"])}
+          >
+            <option value="NORMAL">Normal</option>
+            <option value="WIDE">Wide: two across</option>
+            <option value="LARGE">Large: two across, two down</option>
+          </Select>
+        )}
+      </Field>
+      <Checkbox
+        id={`img-home-${row.id}`}
+        label="Show on the home page"
+        checked={showOnHome}
+        onChange={(event) => setShowOnHome(event.target.checked)}
+      />
       <Checkbox
         id={`img-visible-${row.id}`}
         label="Show this photograph on the website"

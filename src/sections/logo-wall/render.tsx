@@ -22,8 +22,8 @@ import type { SectionProps } from "@/sections/render-props";
 export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-wall">) {
   const { data, variant } = section;
 
-  // `dashboard` reads the Clients screen. A client's website becomes an
-  // external link; one without a website is a plain tile. While the screen is
+  // `dashboard` reads the Clients screen, and a card leads to the client's own
+  // page, which carries the link to their website (D-168). While the screen is
   // still empty the typed logos are shown, so a site that has not added its
   // first client yet is not left with a heading and nothing under it.
   const fromScreen = data.source === "dashboard" && ctx.managed.clients.length > 0;
@@ -31,12 +31,12 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
     ? ctx.managed.clients.map((client) => ({
         name: client.name,
         ...(client.src ? { src: client.src } : {}),
-        ...(client.websiteUrl
+        ...(client.slug
           ? {
               link: {
                 kind: "url" as const,
-                href: client.websiteUrl,
-                newTab: true,
+                href: `/clients/${client.slug}`,
+                newTab: false,
                 label: client.name,
                 style: "link" as const,
               },

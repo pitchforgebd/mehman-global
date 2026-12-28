@@ -103,4 +103,5 @@ Covered in `06 §3`. Statuses: inquiries & job orders use `LeadStatus`; candidat
 - Implemented as accessible dialogs (focus trap, Esc to close, return focus), lazy-loaded form code.
 - Opened by any link with `kind: "popup"` (header CTAs, cards, sticky bar).
 - URL hash support (`#job-order`, `#submit-cv`) so popups are linkable.
-- Popups never auto-open on page load (no interstitials → SEO + UX).
+- A form never opens on page load. The one exception is the welcome picture on the home page, at the owner's request (D-168): it opens on arrival and on refresh, not on returning to Home from another page, and prints nothing while it is off or outside its dates.
+- A country card opens the CV form with that country chosen (`preferredCountry`, checked on the server against the visible countries).

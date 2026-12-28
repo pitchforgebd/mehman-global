@@ -1,9 +1,12 @@
 import "server-only";
 
 import { fail, ok, type Result } from "@/lib/result";
+import type { RichDoc } from "@/lib/rich-doc";
+import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
 import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { docColumn } from "@/server/services/site-modules";
 
 /** The Clients screen's writes — the logos the home page's client wall shows. */
 
@@ -33,6 +36,12 @@ export type ClientInput = {
   readonly name: string;
   readonly logoMediaId: string | null;
   readonly websiteUrl: string | null;
+  /** Empty to make one from the name. */
+  readonly slug: string;
+  readonly shortDescription: string | null;
+  readonly longDescription: RichDoc;
+  readonly seoTitle: string | null;
+  readonly seoDescription: string | null;
   readonly isVisible: boolean;
 };
 
@@ -40,13 +49,37 @@ export async function updateClient(
   id: string,
   input: ClientInput,
 ): Promise<Result<{ id: string }>> {
-  const exists = await db.client.findUnique({ where: { id }, select: { id: true } });
+  const exists = await db.client.findUnique({ where: { id }, select: { slug: true } });
   if (!exists) return fail("That client no longer exists.");
   if (input.logoMediaId) {
     const problem = await mediaProblem([input.logoMediaId], ["IMAGE", "SVG"], "logo");
     if (problem) return fail(problem);
   }
-  await db.client.update({ where: { id }, data: input });
+
+  // Typed addresses must be free. One made from the name takes the next number,
+  // because the client is not the one who has to think of an address.
+  let slug = input.slug || exists.slug || "";
+  if (input.slug) {
+    const taken = await db.client.findUnique({ where: { slug }, select: { id: true, name: true } });
+    if (taken && taken.id !== id) {
+      const message = `“${taken.name}” already uses that address. Choose another.`;
+      return fail(message, { slug: [message] });
+    }
+  } else if (!slug) {
+    const others = await db.client.findMany({
+      where: { id: { not: id }, slug: { not: null } },
+      select: { slug: true },
+    });
+    const taken = new Set(others.map((row) => row.slug));
+    const base = slugify(input.name) || "client";
+    slug = base;
+    for (let next = 2; taken.has(slug); next += 1) slug = `${base}-${next}`;
+  }
+
+  await db.client.update({
+    where: { id },
+    data: { ...input, slug, longDescription: docColumn(input.longDescription) },
+  });
   await publishContent(["managed"]);
   return ok({ id });
 }

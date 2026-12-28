@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { clientSlugs } from "@/lib/client-slugs";
 import { mediaFileUrl } from "@/lib/media-url";
 import { parseSections } from "@/sections/section";
 import { settingsSchema, menusSchema } from "@/content/contract";
@@ -22,6 +23,7 @@ import type {
   Seo,
   ServiceLink,
   SitemapEntry,
+  WelcomePopupContent,
 } from "@/content/contract";
 import type { LinkIndex } from "@/sections/link";
 import type { MenuItem } from "@/content/contract";
@@ -523,11 +525,11 @@ async function loadCategories(version: number, scheduleBucket: number): Promise<
 
 async function loadSitemap(version: number, scheduleBucket: number): Promise<SitemapEntry[]> {
   "use cache";
-  cacheTag("pages", "posts", `v:${version}`, `sb:${scheduleBucket}`);
+  cacheTag("pages", "posts", "managed", `v:${version}`, `sb:${scheduleBucket}`);
   cacheLife("max");
 
   const db = await client();
-  const [pages, posts, categories] = await Promise.all([
+  const [pages, posts, categories, offerings, clients] = await Promise.all([
     db.page.findMany({
       where: { status: "PUBLISHED", includeInSitemap: true },
       select: { slug: true, updatedAt: true },
@@ -541,7 +543,30 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       where: { posts: { some: { post: visiblePostWhere(scheduleBucket) } } },
       select: { slug: true },
     }),
+    db.offering.findMany({
+      where: { isVisible: true },
+      select: { kind: true, slug: true, updatedAt: true },
+      orderBy: { sortOrder: "asc" },
+    }),
+    db.client.findMany({
+      select: { id: true, name: true, slug: true, isVisible: true, updatedAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
+  const slugs = clientSlugs(clients);
+  const listed = (kind: (typeof offerings)[number]["kind"], base: string): SitemapEntry[] => {
+    const rows = offerings.filter((row) => row.kind === kind);
+    const latest = rows
+      .map((row) => day(row.updatedAt))
+      .sort()
+      .at(-1);
+    // An empty list page has nothing to index yet.
+    if (!latest) return [];
+    return [
+      { path: base, updatedAt: latest },
+      ...rows.map((row) => ({ path: `${base}/${row.slug}`, updatedAt: day(row.updatedAt) })),
+    ];
+  };
 
   const newest = posts[0]?.publishedAt ? day(posts[0].publishedAt) : "2026-01-01";
 
@@ -552,6 +577,14 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       changeFrequency: "monthly" as const,
       priority: page.slug === "" ? 1 : 0.7,
     })),
+    ...listed("JOB_CATEGORY", "/job-categories"),
+    ...listed("EMPLOYER_SOLUTION", "/for-employers"),
+    ...clients
+      .filter((row) => row.isVisible)
+      .map((row) => ({
+        path: `/clients/${slugs.get(row.id) ?? row.id}`,
+        updatedAt: day(row.updatedAt),
+      })),
     { path: "/blog", updatedAt: newest, changeFrequency: "weekly" as const, priority: 0.6 },
     ...categories.map((category) => ({
       path: `/blog/category/${category.slug}`,
@@ -646,10 +679,32 @@ async function loadManaged(version: number): Promise<ManagedContent> {
   return readManagedContent(db);
 }
 
+/**
+ * The welcome popup for this moment.
+ *
+ * "Now" is the start of the request's five-minute bucket, for the reason
+ * `ReadOptions.scheduleBucket` gives; the browser checks the end time again.
+ */
+async function loadWelcomePopup(
+  version: number,
+  scheduleBucket: number,
+): Promise<WelcomePopupContent | null> {
+  "use cache";
+  cacheTag("managed", "media", `v:${version}`, `sb:${scheduleBucket}`);
+  cacheLife("max");
+
+  const [db, { readWelcomePopup }] = await Promise.all([
+    client(),
+    import("@/server/repositories/managed-public"),
+  ]);
+  return readWelcomePopup(db, scheduleCutoff(scheduleBucket));
+}
+
 /* ── the source ─────────────────────────────────────────────────────────── */
 
 export const databaseSource: ContentSource = {
   getManaged: (opts: ReadOptions) => loadManaged(opts.version),
+  getWelcomePopup: (opts: ReadOptions) => loadWelcomePopup(opts.version, opts.scheduleBucket),
   getSettings: (opts: ReadOptions) => loadSettings(opts.version),
   getMenus: (opts: ReadOptions) => loadMenus(opts.version),
   getPageByPath: (path: string, opts: ReadOptions) => loadPageByPath(path, opts.version),

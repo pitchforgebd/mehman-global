@@ -46,6 +46,7 @@ menus:manage
 media:view media:upload media:upload_svg media:delete
 gallery:view gallery:manage videos:view videos:manage clients:view clients:manage
 company_documents:view company_documents:manage
+site_content:view site_content:manage   (hero slides, welcome popup, job categories, employer solutions, countries)
 documents:view documents:manage documents:delete   (office spreadsheets; not in the Viewer role)
 documents:view documents:manage documents:delete   (office spreadsheets; not in the Viewer role)
 leads.inquiry:view leads.inquiry:manage
@@ -65,7 +66,7 @@ system:maintenance
 |---|---|
 | **Super Admin** (system, locked) | all |
 | **Admin** | all except `roles:manage`, `settings.security:manage`, `system:maintenance` |
-| **Editor** | dashboard, pages (view/create/edit/publish), posts (all but delete), taxonomy, menus, media (view/upload) |
+| **Editor** | dashboard, pages (view/create/edit/publish), posts (all but delete), taxonomy, menus, media (view/upload), site_content |
 | **SEO Manager** | dashboard, pages:view, posts:view, seo:manage, redirects:manage, media:view |
 | **Recruiter / HR** | dashboard, leads.* view+manage, leads:export, media:view |
 | **Viewer** | dashboard:view + all `:view` permissions except users/audit |

@@ -1582,3 +1582,17 @@ Context: Phase 2 of the task in D-166. No database change; sections keep their t
 - **Empty photo slots print nothing.** `MediaFrame` and `PhotoCaption` are deleted. The managing director's block shows no portrait or name until both are real.
 - **Not copied from the design:** the "Trade test record TT-2026-0418, Verified" card. No such record exists. The same invented reference is gone from the fixture's photo caption.
 - **"View more categories" and "View all solutions"** wait for Phase 3, when their pages exist. Category cards open the CV form until then.
+
+## D-168 -- Redesign Phase 3: hero, popup, categories, solutions, countries, client pages and home gallery from the dashboard
+
+Context: Phase 3 of the task in D-166. Migration `20261228060000_redesign_modules` only adds tables and nullable or defaulted columns.
+
+- **A list replaces typed content once it has an entry.** Until then every page is as it was, so releasing this changes nothing by itself.
+- **Names follow the project**: the active switch is `isVisible`. Job categories and employer solutions share one table, `offerings`, with a `kind`; the dashboard keeps two screens.
+- **Permission** `site_content:view|manage`. `scripts/grant-site-content.ts` adds it to roles that already hold the matching `clients` permission; it removes nothing and can run twice.
+- **Long descriptions use the existing Tiptap editor (JSON).** Whether to extend it or add another editor is Phase 4's question to the owner.
+- **Client cards** lead to the client's page instead of their website; the page links the website. A client without a stored address gets one made from its name.
+- **The welcome popup opens by itself**, against docs/10 section 7 as first written, because the owner asked for it. It uses the page's cache, so a start or end time can be up to five minutes late.
+- **`route-network` `list`** keeps its own corridors: it carries transit and trade details the Countries screen does not hold.
+- **Overseas recruitment** fixture uses the map and flags in place of three region cards. Like the home fixture, it seeds new databases only.
+- **The live site is unchanged.** At release it needs its own backup, the migration, the permission script and the Phase 5 content script.

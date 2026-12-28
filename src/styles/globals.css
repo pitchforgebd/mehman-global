@@ -398,3 +398,27 @@ body:has(main > section:last-of-type [data-closing-cta]) [data-footer-cta] {
     }
   }
 }
+
+/* The welcome popup is as wide as its picture can be without leaving the screen
+   in either direction (D-168): 5:3 on a computer, 4:5 on a phone. */
+.welcome-popup {
+  width: min(70rem, 94vw, calc((100dvh - 3rem) * 1.6667));
+  max-width: none;
+  max-height: none;
+}
+@media (width < 800px) {
+  .welcome-popup[data-tall] {
+    width: min(38.75rem, 94vw, calc((100dvh - 2.5rem) * 0.8));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-popup[open] {
+    animation: welcome-in 0.35s ease-out;
+  }
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

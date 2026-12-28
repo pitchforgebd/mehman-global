@@ -483,7 +483,19 @@ export function QuickJobDemandForm() {
   );
 }
 
-export function QuickCvForm() {
+/**
+ * @param countries what "Preferred country" offers; without any it is left out
+ * @param country the one already chosen, from a flag under "Where we deploy"
+ */
+export function QuickCvForm({
+  countries = [],
+  country,
+}: {
+  countries?: readonly string[];
+  country?: string | undefined;
+}) {
+  // A country chosen from a card is always offered, whatever the list says.
+  const choices = country && !countries.includes(country) ? [country, ...countries] : countries;
   const prefix = useId();
   const [submitted, setSubmitted] = useState(false);
   const hydrated = useHydrated();
@@ -497,7 +509,7 @@ export function QuickCvForm() {
     formState: { errors, isSubmitting },
   } = useForm<QuickCvValues>({
     resolver: standardSchemaResolver(quickCvSchema, undefined, { raw: true }),
-    defaultValues: { formToken: PENDING_FORM_TOKEN },
+    defaultValues: { formToken: PENDING_FORM_TOKEN, preferredCountry: country ?? "" },
   });
 
   if (submitted) {
@@ -581,6 +593,17 @@ export function QuickCvForm() {
         error={errors.position}
         register={register("position")}
       />
+
+      {choices.length > 0 ? (
+        <SelectField
+          id={`${prefix}-country`}
+          label="Preferred country"
+          options={choices}
+          placeholder="Any country"
+          error={errors.preferredCountry}
+          register={register("preferredCountry")}
+        />
+      ) : null}
 
       <TextareaField
         id={`${prefix}-message`}

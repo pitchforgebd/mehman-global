@@ -13,6 +13,7 @@ import {
   firstError,
 } from "@/components/admin/managed/FormParts";
 import { ManagedRows } from "@/components/admin/managed/ManagedRows";
+import { PageFields, pageFieldsOf } from "@/components/admin/managed/PageFields";
 import { MediaPicker } from "@/components/admin/MediaPicker";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
@@ -81,14 +82,13 @@ export function ClientsManager({
           editTitle="Edit client"
           onReorder={(ids) => saveClientOrder({ ids })}
           onDelete={(id) => removeClient({ id })}
+          searchText={(row) => `${row.name} ${row.websiteUrl ?? ""}`}
           summary={(row) => (
             <div className="flex min-w-0 items-center gap-3">
               <Thumb src={row.logoSrc} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium text-ink">{row.name}</span>
-                {row.websiteUrl ? (
-                  <span className="truncate text-xs text-ink-3">{row.websiteUrl}</span>
-                ) : null}
+                <span className="truncate text-xs text-ink-3">/clients/{row.slug}</span>
               </span>
               {row.isVisible ? null : <HiddenPill />}
             </div>
@@ -117,6 +117,7 @@ function ClientForm({
   const [name, setName] = useState(row.name);
   const [logoMediaId, setLogoMediaId] = useState<string | null>(row.logoMediaId);
   const [websiteUrl, setWebsiteUrl] = useState(row.websiteUrl ?? "");
+  const [page, setPage] = useState(() => pageFieldsOf(row));
   const [isVisible, setIsVisible] = useState(row.isVisible);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +132,7 @@ function ClientForm({
       name,
       logoMediaId,
       websiteUrl: websiteUrl.trim() ? websiteUrl : null,
+      ...page,
       isVisible,
     });
     setPending(false);
@@ -145,8 +147,6 @@ function ClientForm({
 
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-6">
-      <FormError message={error} />
-
       <Field
         id={`client-name-${row.id}`}
         label="Name"
@@ -177,7 +177,7 @@ function ClientForm({
       <Field
         id={`client-site-${row.id}`}
         label="Website"
-        help="Optional. The logo links here, in a new tab."
+        help="Optional. Linked from the client's own page."
         error={firstError(fieldErrors, "websiteUrl")}
       >
         {(props) => (
@@ -192,6 +192,14 @@ function ClientForm({
         )}
       </Field>
 
+      <PageFields
+        id={`client-${row.id}`}
+        base="/clients/"
+        values={page}
+        onChange={setPage}
+        errorOf={(name) => firstError(fieldErrors, name)}
+      />
+
       <Checkbox
         id={`client-visible-${row.id}`}
         label="Show this client on the website"
@@ -199,6 +207,7 @@ function ClientForm({
         onChange={(event) => setIsVisible(event.target.checked)}
       />
 
+      <FormError message={error} />
       <FormButtons pending={pending} submitLabel="Save client" />
     </form>
   );

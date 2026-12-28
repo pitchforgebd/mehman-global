@@ -101,7 +101,13 @@ export async function addImages(
 
 export async function updateImage(
   id: string,
-  input: { alt: string; caption: string | null; isVisible: boolean },
+  input: {
+    alt: string;
+    caption: string | null;
+    size: "NORMAL" | "WIDE" | "LARGE";
+    showOnHome: boolean;
+    isVisible: boolean;
+  },
 ): Promise<Result<{ id: string }>> {
   const exists = await db.galleryImage.findUnique({ where: { id }, select: { id: true } });
   if (!exists) return fail("That image no longer exists.");

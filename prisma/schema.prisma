@@ -373,12 +373,17 @@ model Media {
   uploadedById String?   @db.VarChar(30)
   createdAt    DateTime  @default(now())
 
-  postCovers Post[] @relation("PostCover")
-  galleryImages       GalleryImage[]
-  videoPosters        Video[]
-  clientLogos         Client[]
-  companyDocPages     CompanyDocumentPage[]
-  companyDocPdfs      CompanyDocument[]
+  postCovers      Post[]                @relation("PostCover")
+  galleryImages   GalleryImage[]
+  videoPosters    Video[]
+  clientLogos     Client[]
+  companyDocPages CompanyDocumentPage[]
+  companyDocPdfs  CompanyDocument[]
+  heroSlides      HeroSlide[]
+  offerings       Offering[]
+  popupDesktop    WelcomePopup[]        @relation("PopupDesktop")
+  popupMobile     WelcomePopup[]        @relation("PopupMobile")
+  countryFlags    Country[]
 
   @@index([folder, createdAt])
   @@index([checksum])
@@ -431,20 +436,30 @@ model GalleryAlbum {
 }
 
 model GalleryImage {
-  id        String       @id @default(cuid()) @db.VarChar(30)
-  albumId   String       @db.VarChar(30)
-  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  mediaId   String       @db.VarChar(30)
-  media     Media        @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  alt       String       @db.VarChar(200)
-  caption   String?      @db.VarChar(160)
-  sortOrder Int          @default(0)
-  isVisible Boolean      @default(true)
-  createdAt DateTime     @default(now())
+  id         String       @id @default(cuid()) @db.VarChar(30)
+  albumId    String       @db.VarChar(30)
+  album      GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  mediaId    String       @db.VarChar(30)
+  media      Media        @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  alt        String       @db.VarChar(200)
+  caption    String?      @db.VarChar(160)
+  /// The tile's size in the mosaic.
+  size       GallerySize  @default(NORMAL)
+  /// Also shown in the home page's gallery.
+  showOnHome Boolean      @default(false)
+  sortOrder  Int          @default(0)
+  isVisible  Boolean      @default(true)
+  createdAt  DateTime     @default(now())
 
   @@index([albumId, sortOrder])
   @@index([mediaId])
   @@map("gallery_images")
+}
+
+enum GallerySize {
+  NORMAL
+  WIDE
+  LARGE
 }
 
 model Video {
@@ -467,19 +482,132 @@ model Video {
 }
 
 model Client {
-  id          String   @id @default(cuid()) @db.VarChar(30)
-  name        String   @db.VarChar(60)
-  logoMediaId String?  @db.VarChar(30)
-  logo        Media?   @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
-  websiteUrl  String?  @db.VarChar(255)
-  sortOrder   Int      @default(0)
-  isVisible   Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String   @id @default(cuid()) @db.VarChar(30)
+  name             String   @db.VarChar(60)
+  logoMediaId      String?  @db.VarChar(30)
+  logo             Media?   @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
+  websiteUrl       String?  @db.VarChar(255)
+  /// The address of the client's page. Null until first saved after D-168;
+  /// readers fall back to one made from the name (`clientSlugs`).
+  slug             String?  @unique @db.VarChar(120)
+  shortDescription String?  @db.VarChar(300)
+  /// Tiptap JSON, rendered through the whitelist in `RichText`.
+  longDescription  Json?
+  seoTitle         String?  @db.VarChar(120)
+  seoDescription   String?  @db.VarChar(200)
+  sortOrder        Int      @default(0)
+  isVisible        Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([sortOrder])
   @@index([logoMediaId])
   @@map("clients")
+}
+
+/// A slide of the home page's hero, managed under Hero slides.
+model HeroSlide {
+  id           String   @id @default(cuid()) @db.VarChar(30)
+  imageMediaId String   @db.VarChar(30)
+  image        Media    @relation(fields: [imageMediaId], references: [id], onDelete: Restrict)
+  imageAlt     String   @db.VarChar(200)
+  title        String   @db.VarChar(90)
+  text         String   @db.VarChar(260)
+  /// Up to two: `[{ label, href, style }]`.
+  buttons      Json
+  sortOrder    Int      @default(0)
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@index([imageMediaId])
+  @@map("hero_slides")
+}
+
+/// The picture a visitor sees on arriving at the home page. Off, or outside its
+/// dates, nothing is sent to the browser.
+model WelcomePopup {
+  id             String    @id @default(cuid()) @db.VarChar(30)
+  /// Only for the admin list; never public.
+  name           String    @db.VarChar(120)
+  desktopMediaId String    @db.VarChar(30)
+  desktop        Media     @relation("PopupDesktop", fields: [desktopMediaId], references: [id], onDelete: Restrict)
+  /// The desktop picture is used on phones when this is empty.
+  mobileMediaId  String?   @db.VarChar(30)
+  mobile         Media?    @relation("PopupMobile", fields: [mobileMediaId], references: [id], onDelete: SetNull)
+  imageAlt       String    @db.VarChar(300)
+  link           String?   @db.VarChar(255)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  sortOrder      Int       @default(0)
+  isVisible      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([sortOrder])
+  @@index([desktopMediaId])
+  @@index([mobileMediaId])
+  @@map("welcome_popups")
+}
+
+enum OfferingKind {
+  JOB_CATEGORY
+  EMPLOYER_SOLUTION
+}
+
+/// A job seeker category or an employer solution. One table, because the two
+/// hold the same fields; two admin screens and two sets of pages.
+model Offering {
+  id               String       @id @default(cuid()) @db.VarChar(30)
+  kind             OfferingKind
+  slug             String       @db.VarChar(120)
+  title            String       @db.VarChar(80)
+  imageMediaId     String?      @db.VarChar(30)
+  image            Media?       @relation(fields: [imageMediaId], references: [id], onDelete: SetNull)
+  imageAlt         String?      @db.VarChar(200)
+  shortDescription String       @db.VarChar(300)
+  /// Tiptap JSON, rendered through the whitelist in `RichText`.
+  longDescription  Json?
+  showOnHome       Boolean      @default(false)
+  seoTitle         String?      @db.VarChar(120)
+  seoDescription   String?      @db.VarChar(200)
+  sortOrder        Int          @default(0)
+  isVisible        Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([kind, slug])
+  @@index([kind, sortOrder])
+  @@index([imageMediaId])
+  @@map("offerings")
+}
+
+enum CountryGroup {
+  ACTIVE
+  MORE
+}
+
+/// A country under "Where we deploy".
+model Country {
+  id          String       @id @default(cuid()) @db.VarChar(30)
+  name        String       @unique @db.VarChar(60)
+  /// Two letters; picks the flag from `public/img/flags`.
+  isoCode     String?      @db.VarChar(2)
+  /// Used in place of the built-in flag.
+  flagMediaId String?      @db.VarChar(30)
+  flag        Media?       @relation(fields: [flagMediaId], references: [id], onDelete: SetNull)
+  group       CountryGroup @default(MORE)
+  cities      String?      @db.VarChar(200)
+  work        String?      @db.VarChar(200)
+  sortOrder   Int          @default(0)
+  isVisible   Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([group, sortOrder])
+  @@index([flagMediaId])
+  @@map("countries")
 }
 
 /// A licence, certificate or letter shown on the public documents pages.
@@ -724,25 +852,29 @@ model JobOrderItem {
 }
 
 model CandidateApplication {
-  id           String          @id @default(cuid()) @db.VarChar(30)
-  fullName     String          @db.VarChar(120)
-  phone        String          @db.VarChar(40)
-  email        String          @db.VarChar(191)
-  position     String          @db.VarChar(80)
-  country      String?         @db.VarChar(60)
-  experience   String?         @db.VarChar(40)
-  message      String?         @db.Text
-  cvFileId     String          @db.VarChar(30)
-  status       CandidateStatus @default(NEW)
-  rating       Int?
-  assignedToId String?         @db.VarChar(30)
-  ipHash       String?         @db.Char(64)
+  id               String          @id @default(cuid()) @db.VarChar(30)
+  fullName         String          @db.VarChar(120)
+  phone            String          @db.VarChar(40)
+  email            String          @db.VarChar(191)
+  position         String          @db.VarChar(80)
+  /// Where the applicant is now.
+  country          String?         @db.VarChar(60)
+  /// Where they want to work.
+  preferredCountry String?         @db.VarChar(60)
+  experience       String?         @db.VarChar(40)
+  message          String?         @db.Text
+  cvFileId         String          @db.VarChar(30)
+  status           CandidateStatus @default(NEW)
+  rating           Int?
+  assignedToId     String?         @db.VarChar(30)
+  ipHash           String?         @db.Char(64)
   /// "cv-form" | "cv-popup".
-  source       String          @default("cv-form") @db.VarChar(40)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  source           String          @default("cv-form") @db.VarChar(40)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@index([status, position, createdAt])
+  @@index([preferredCountry])
   @@index([email])
   @@map("candidate_applications")
 }

@@ -1,7 +1,5 @@
-import NextLink from "next/link";
-
 import { Heading } from "@/components/ui/Heading";
-import { MediaImage } from "@/components/site/MediaImage";
+import { CountryGrid, type CountryCard } from "@/components/site/CountryGrid";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
@@ -20,7 +18,26 @@ import type { SectionProps } from "@/sections/render-props";
  * cities, and what the work is.
  */
 export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"route-network">) {
-  const { data, variant } = section;
+  const { data } = section;
+  const { variant } = section;
+  // The Countries screen, once it has any, replaces the flags typed here. The
+  // detailed list is a page's own and keeps what was typed (D-168).
+  const kept = variant === "cards" ? ctx.managed.countries : [];
+  const formHref = ctx.linkIndex.pages["candidate-cv-form"] ?? "/candidate-cv-form";
+  const cards = (group: "active" | "more"): CountryCard[] =>
+    kept
+      .filter((country) => country.group === group)
+      .map(({ flag, ...country }) => ({ ...country, image: flag }));
+  const active: CountryCard[] =
+    kept.length > 0
+      ? cards("active")
+      : data.corridors.map((corridor) => ({
+          name: corridor.country,
+          image: flagFor(corridor.country) ? undefined : corridor.image,
+          cities: corridor.cities.join(", ") || undefined,
+          work: corridor.trades || undefined,
+        }));
+  const more = kept.length > 0 ? cards("more") : [];
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -92,43 +109,7 @@ export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"r
             loading="lazy"
             className="mt-8 mb-6 h-auto w-full"
           />
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-[1.625rem] sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-6">
-            {data.corridors.map((corridor, index) => {
-              const flag = flagFor(corridor.country);
-              return (
-                <Reveal as="li" key={corridor.country} delay={revealDelay(index)}>
-                  <NextLink
-                    href={ctx.linkIndex.pages["candidate-cv-form"] ?? "/candidate-cv-form"}
-                    data-popup="cv"
-                    className="flex h-full flex-col overflow-hidden rounded-lg bg-paper text-center text-[1.05rem] leading-tight font-[650] text-ink shadow-(--shadow-lift) transition-[transform,box-shadow] duration-(--dur-base) hover:-translate-y-1 hover:shadow-[0_0_0_3px_var(--color-sun)]"
-                  >
-                    {flag ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- a small static SVG
-                      <img
-                        src={flag}
-                        alt=""
-                        width={640}
-                        height={480}
-                        loading="lazy"
-                        className="aspect-4/3 w-full border-b border-rule object-cover"
-                      />
-                    ) : corridor.image ? (
-                      <span className="aspect-4/3 border-b border-rule">
-                        <MediaImage
-                          media={corridor.image}
-                          alt=""
-                          sizes="(min-width: 1024px) 13rem, 50vw"
-                        />
-                      </span>
-                    ) : null}
-                    <span className="grid min-h-[3.875rem] flex-1 place-items-center px-2 py-3">
-                      {corridor.country}
-                    </span>
-                  </NextLink>
-                </Reveal>
-              );
-            })}
-          </ul>
+          <CountryGrid active={active} more={more} formHref={formHref} />
         </>
       )}
     </Section>

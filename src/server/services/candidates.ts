@@ -15,6 +15,7 @@ export type CreateCandidateInput = {
   readonly email: string;
   readonly position: string;
   readonly country: string | null;
+  readonly preferredCountry?: string | null;
   readonly experience: string | null;
   readonly message: string | null;
   /** Already uploaded — the caller ran `uploadProblem`/`receiveUpload` first. */
@@ -58,6 +59,7 @@ export async function createCandidateApplication(
       email: input.email,
       position: input.position,
       country: input.country,
+      preferredCountry: input.preferredCountry ?? null,
       experience: input.experience,
       message: input.message,
       cvFileId: file.id,

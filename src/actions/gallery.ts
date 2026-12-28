@@ -112,6 +112,8 @@ const updateImageSchema = z.strictObject({
   id,
   alt: z.string().trim().min(1).max(200),
   caption: z.string().trim().max(160).nullable(),
+  size: z.enum(["NORMAL", "WIDE", "LARGE"]),
+  showOnHome: z.boolean(),
   isVisible: z.boolean(),
 });
 const updateImageAction = createAction<typeof updateImageSchema, { id: string }>({
@@ -126,6 +128,8 @@ const updateImageAction = createAction<typeof updateImageSchema, { id: string }>
     await updateImage(input.id, {
       alt: input.alt,
       caption: input.caption ? input.caption : null,
+      size: input.size,
+      showOnHome: input.showOnHome,
       isVisible: input.isVisible,
     }),
 });

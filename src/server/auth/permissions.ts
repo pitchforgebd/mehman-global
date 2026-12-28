@@ -43,6 +43,9 @@ export const PERMISSIONS = [
   "clients:manage",
   "company_documents:view",
   "company_documents:manage",
+  // Hero slides, the welcome popup, job categories, employer solutions, countries.
+  "site_content:view",
+  "site_content:manage",
 
   "leads.inquiry:view",
   "leads.inquiry:manage",
@@ -141,6 +144,8 @@ export const DEFAULT_ROLES: RoleSeed[] = [
       "clients:manage",
       "company_documents:view",
       "company_documents:manage",
+      "site_content:view",
+      "site_content:manage",
     ],
     isSystem: false,
   },

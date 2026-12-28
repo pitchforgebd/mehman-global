@@ -165,6 +165,8 @@ export const quickCvSchema = z.object({
   phone,
   email,
   position: z.enum(POSITIONS, { message: "Choose a position" }),
+  /** One of the Countries screen's names; the server checks it against that list. */
+  preferredCountry: z.string().trim().max(60).optional().or(z.literal("")),
   message: z.string().trim().max(2000).optional().or(z.literal("")),
   cv: requiredCv,
   consent,

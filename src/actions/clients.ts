@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { richDocSchema } from "@/lib/rich-doc";
 import { sanitizeUrl } from "@/lib/url";
 import type { Result } from "@/lib/result";
 import { createAction } from "@/server/actions/create-action";
@@ -9,6 +10,15 @@ import { addClients, deleteClient, reorderClients, updateClient } from "@/server
 
 /** The Clients screen's actions. Every one is `clients:manage`. */
 const id = z.string().trim().min(1).max(30);
+
+/** Optional text; blank is stored as nothing. */
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this to ${max} characters`)
+    .nullable()
+    .transform((value) => (value ? value : null));
 
 const addSchema = z.strictObject({
   items: z
@@ -48,6 +58,16 @@ const updateSchema = z.strictObject({
       (value) => value === null || sanitizeUrl(value) !== null,
       "That address is not allowed",
     ),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(120)
+    .regex(/^([a-z0-9]+(-[a-z0-9]+)*)?$/, "Small letters, numbers and single hyphens only"),
+  shortDescription: optional(300),
+  longDescription: richDocSchema,
+  seoTitle: optional(120),
+  seoDescription: optional(200),
   isVisible: z.boolean(),
 });
 const updateAction = createAction<typeof updateSchema, { id: string }>({
@@ -59,13 +79,7 @@ const updateAction = createAction<typeof updateSchema, { id: string }>({
     entityId: input.id,
     summary: input.name,
   }),
-  handler: async ({ input }) =>
-    await updateClient(input.id, {
-      name: input.name,
-      logoMediaId: input.logoMediaId,
-      websiteUrl: input.websiteUrl,
-      isVisible: input.isVisible,
-    }),
+  handler: async ({ input: { id: rowId, ...input } }) => await updateClient(rowId, input),
 });
 export async function saveClient(input: unknown): Promise<Result<{ id: string }>> {
   return await updateAction(input);

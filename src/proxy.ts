@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { categories, posts } from "@/content/fixtures/posts";
 import { routes } from "@/content/fixtures/routes";
+import { clientSlugs } from "@/lib/client-slugs";
 import { env } from "@/env";
 
 /**
@@ -374,7 +375,7 @@ async function knownDynamicPaths(): Promise<Set<string>> {
 
   const { db } = await import("@/server/db");
   const now = new Date();
-  const [pages, posts, categories] = await Promise.all([
+  const [pages, posts, categories, offerings, clients] = await Promise.all([
     db.page.findMany({ where: { status: "PUBLISHED" }, select: { slug: true } }),
     db.post.findMany({
       where: {
@@ -383,12 +384,25 @@ async function knownDynamicPaths(): Promise<Set<string>> {
       select: { slug: true },
     }),
     db.postCategory.findMany({ select: { slug: true } }),
+    db.offering.findMany({ where: { isVisible: true }, select: { kind: true, slug: true } }),
+    // Every client, in the reader's order: see `clientSlugs`.
+    db.client.findMany({
+      select: { id: true, name: true, slug: true, isVisible: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
+  const slugs = clientSlugs(clients);
 
   const paths = new Set([
     ...pages.map((row) => (row.slug === "" ? "/" : `/${row.slug}`)),
     ...posts.map((row) => `/blog/${row.slug}`),
     ...categories.map((row) => `/blog/category/${row.slug}`),
+    "/job-categories",
+    "/for-employers",
+    ...offerings.map(
+      (row) => `/${row.kind === "JOB_CATEGORY" ? "job-categories" : "for-employers"}/${row.slug}`,
+    ),
+    ...clients.filter((row) => row.isVisible).map((row) => `/clients/${slugs.get(row.id) ?? ""}`),
   ]);
   dynamicPathsMemo = { paths, at: Date.now() };
   return paths;

@@ -47,12 +47,13 @@ import { env } from "@/env";
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const opts = await readOptions();
-  const [menus, linkIndex, settings] = await Promise.all([
+  const [menus, linkIndex, settings, managed] = await Promise.all([
     content.getMenus(opts),
     content.getLinkIndex(opts),
     // The footer's address and phone number come from settings rather than
     // being written down a second time (D-057).
     content.getSettings(opts),
+    content.getManaged(opts),
   ]);
   const nav = resolveNav(menus, settings.headerCtas, linkIndex);
 
@@ -90,7 +91,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           companyProfileHref={companyProfileHref}
         />
         <FloatingActions whatsapp={settings.contact.whatsapp ?? settings.contact.phone} />
-        <PopupHost popups={settings.popups} />
+        <PopupHost
+          popups={settings.popups}
+          countries={managed.countries.map((country) => country.name)}
+        />
         <Analytics integrations={settings.integrations} />
       </div>
     </MotionProvider>

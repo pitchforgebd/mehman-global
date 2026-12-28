@@ -427,6 +427,8 @@ export type ManagedGalleryImage = {
   readonly src: string;
   readonly alt: string;
   readonly caption?: string;
+  readonly size?: "normal" | "wide" | "large";
+  readonly showOnHome?: boolean;
 };
 
 export type ManagedAlbum = {
@@ -449,6 +451,57 @@ export type ManagedClient = {
   readonly name: string;
   readonly src?: string;
   readonly websiteUrl?: string;
+  /** Every client has a page, `/clients/<slug>`. */
+  readonly slug?: string;
+  readonly shortDescription?: string;
+  readonly longDescription?: unknown;
+  readonly seoTitle?: string;
+  readonly seoDescription?: string;
+};
+
+/** A hero slide, as kept under Hero slides. */
+export type ManagedHeroSlide = {
+  readonly id: string;
+  readonly image: string;
+  readonly imageAlt: string;
+  readonly title: string;
+  readonly text: string;
+  readonly buttons: readonly LinkValue[];
+};
+
+/** A job seeker category or an employer solution. */
+export type ManagedOffering = {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly image?: string;
+  readonly imageAlt?: string;
+  readonly shortDescription: string;
+  readonly longDescription?: unknown;
+  readonly showOnHome: boolean;
+  readonly seoTitle?: string;
+  readonly seoDescription?: string;
+  readonly updatedAt: string;
+};
+
+export type ManagedCountry = {
+  readonly id: string;
+  readonly name: string;
+  readonly isoCode?: string;
+  /** An uploaded flag, used in place of the built-in one. */
+  readonly flag?: string;
+  readonly group: "active" | "more";
+  readonly cities?: string;
+  readonly work?: string;
+};
+
+export type WelcomePopupContent = {
+  readonly id: string;
+  readonly desktop: string;
+  readonly mobile?: string;
+  readonly alt: string;
+  readonly link?: string;
+  readonly endsAt?: string;
 };
 
 export type ManagedDocument = {
@@ -468,6 +521,11 @@ export type ManagedContent = {
   readonly videos: readonly ManagedVideo[];
   readonly clients: readonly ManagedClient[];
   readonly documents: readonly ManagedDocument[];
+  readonly heroSlides: readonly ManagedHeroSlide[];
+  readonly jobCategories: readonly ManagedOffering[];
+  readonly employerSolutions: readonly ManagedOffering[];
+  /** Active corridors first, then the rest. */
+  readonly countries: readonly ManagedCountry[];
 };
 
 export const EMPTY_MANAGED: ManagedContent = {
@@ -475,11 +533,17 @@ export const EMPTY_MANAGED: ManagedContent = {
   videos: [],
   clients: [],
   documents: [],
+  heroSlides: [],
+  jobCategories: [],
+  employerSolutions: [],
+  countries: [],
 };
 
 export interface ContentSource {
   /** Visible gallery albums, videos, clients and company documents, in admin order. */
   getManaged(opts: ReadOptions): Promise<ManagedContent>;
+  /** The popup to show on the home page now, if one is on and inside its dates. */
+  getWelcomePopup(opts: ReadOptions): Promise<WelcomePopupContent | null>;
   getSettings(opts: ReadOptions): Promise<PublicSettings>;
   getMenus(opts: ReadOptions): Promise<PublicMenus>;
   getPageByPath(path: string, opts: ReadOptions): Promise<PublicPage | null>;

@@ -296,6 +296,26 @@ export async function deleteManagedContentLike(prefix: string): Promise<void> {
   await query("DELETE FROM company_documents WHERE title LIKE ?", [like]);
 }
 
+/** The D-168 screens' rows, by the prefix a spec gave them. */
+export async function deleteSiteModulesLike(prefix: string): Promise<void> {
+  const like = `${prefix}%`;
+  await query("DELETE FROM hero_slides WHERE title LIKE ?", [like]);
+  await query("DELETE FROM welcome_popups WHERE name LIKE ?", [like]);
+  await query("DELETE FROM offerings WHERE title LIKE ?", [like]);
+  await query("DELETE FROM countries WHERE name LIKE ?", [like]);
+  await query("DELETE FROM clients WHERE name LIKE ?", [like]);
+}
+
+/** The country saved with the newest application from `email`. */
+export async function preferredCountryOf(email: string): Promise<string | null> {
+  const rows = await query(
+    "SELECT preferredCountry FROM candidate_applications WHERE email = ? ORDER BY createdAt DESC LIMIT 1",
+    [email],
+  );
+  const value = rows[0]?.["preferredCountry"];
+  return typeof value === "string" ? value : null;
+}
+
 export async function deletePostsTitled(prefix: string): Promise<void> {
   await query("DELETE FROM posts WHERE title LIKE ?", [`${prefix}%`]);
 }

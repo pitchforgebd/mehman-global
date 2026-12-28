@@ -137,6 +137,7 @@ const MODULE_LABELS: Record<string, string> = {
   menus: "Menus",
   media: "Media library",
   gallery: "Gallery",
+  site_content: "Slides, popup, categories, solutions & countries",
   videos: "Videos",
   clients: "Clients",
   company_documents: "Licences & certificates",

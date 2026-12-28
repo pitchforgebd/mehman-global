@@ -616,19 +616,28 @@ export async function deleteMedia(
   // their use *is* known. A gallery image or document page cannot exist
   // without its file (`Restrict`), so it is named here instead of surfacing
   // as a database error; a poster, logo or PDF just becomes empty (`SetNull`).
-  const [galleryImages, docPages, posters, logos, pdfs] = await Promise.all([
-    db.galleryImage.count({ where: { mediaId: id } }),
-    db.companyDocumentPage.count({ where: { mediaId: id } }),
-    db.video.count({ where: { posterMediaId: id } }),
-    db.client.count({ where: { logoMediaId: id } }),
-    db.companyDocument.count({ where: { pdfMediaId: id } }),
-  ]);
+  const [galleryImages, docPages, posters, logos, pdfs, slides, popups, offerings, flags] =
+    await Promise.all([
+      db.galleryImage.count({ where: { mediaId: id } }),
+      db.companyDocumentPage.count({ where: { mediaId: id } }),
+      db.video.count({ where: { posterMediaId: id } }),
+      db.client.count({ where: { logoMediaId: id } }),
+      db.companyDocument.count({ where: { pdfMediaId: id } }),
+      db.heroSlide.count({ where: { imageMediaId: id } }),
+      db.welcomePopup.count({ where: { OR: [{ desktopMediaId: id }, { mobileMediaId: id }] } }),
+      db.offering.count({ where: { imageMediaId: id } }),
+      db.country.count({ where: { flagMediaId: id } }),
+    ]);
   const uses = [
     galleryImages > 0 ? `${galleryImages} gallery image${galleryImages === 1 ? "" : "s"}` : null,
     docPages > 0 ? `${docPages} company document page${docPages === 1 ? "" : "s"}` : null,
     posters > 0 ? `${posters} video poster${posters === 1 ? "" : "s"}` : null,
     logos > 0 ? `${logos} client logo${logos === 1 ? "" : "s"}` : null,
     pdfs > 0 ? `${pdfs} document PDF${pdfs === 1 ? "" : "s"}` : null,
+    slides > 0 ? `${slides} hero slide${slides === 1 ? "" : "s"}` : null,
+    popups > 0 ? "the welcome popup" : null,
+    offerings > 0 ? `${offerings} category or solution card${offerings === 1 ? "" : "s"}` : null,
+    flags > 0 ? `${flags} country flag${flags === 1 ? "" : "s"}` : null,
   ].filter((use): use is string => use !== null);
   if (uses.length > 0 && !options.force) {
     return fail(
@@ -640,6 +649,8 @@ export async function deleteMedia(
   await db.$transaction([
     db.galleryImage.deleteMany({ where: { mediaId: id } }),
     db.companyDocumentPage.deleteMany({ where: { mediaId: id } }),
+    db.heroSlide.deleteMany({ where: { imageMediaId: id } }),
+    db.welcomePopup.deleteMany({ where: { desktopMediaId: id } }),
     db.media.delete({ where: { id } }),
   ]);
 

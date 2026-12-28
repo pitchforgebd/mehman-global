@@ -62,6 +62,10 @@ vi.mock("@/server/db", () => ({
     video: { count: usage.videoCount },
     client: { count: usage.clientCount },
     companyDocument: { count: usage.docCount },
+    heroSlide: { count: () => Promise.resolve(0), deleteMany: () => Promise.resolve() },
+    welcomePopup: { count: () => Promise.resolve(0), deleteMany: () => Promise.resolve() },
+    offering: { count: () => Promise.resolve(0) },
+    country: { count: () => Promise.resolve(0) },
     $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   },
 }));

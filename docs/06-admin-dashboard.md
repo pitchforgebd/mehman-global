@@ -80,6 +80,8 @@ Cards (each permission-aware):
 
 Four screens that keep a list the public site reads (D-156). Each is a drag-to-reorder list with an edit dialog (hide/show, delete behind a named confirmation). Gallery has albums, each with its own screen where several photographs are dropped at once; Videos takes a pasted YouTube link (id stored, poster optional); Clients takes several logos at once; Company documents takes page scans (alt text each) plus an optional PDF. A page shows them through the `image-gallery`, `video-gallery`, `logo-wall` and `document-gallery` sections with **Where the items come from** set to the matching screen; the sections' typed-in mode still works.
 
+Five more screens under **Home & listings** (D-168): Hero slides, Welcome popup, Job categories, Employer solutions, Countries. Same list and dialog, plus a search box; reordering while searching keeps the hidden rows where they were. Permission `site_content:view` / `site_content:manage`.
+
 ### Documents (office spreadsheets)
 
 Internal only, never public. List with title, date, type, sheets/rows, last edit; **Add document** takes a title, the document's date and a CSV or XLSX (read in the browser). The file opens as a table: sheet tabs, column letters and row numbers, click or arrow keys to move, Enter/F2/typing to edit, drag or Shift to select, four mark colours plus Clear, Add row, Undo, Save (Ctrl+S), Download XLSX or CSV, Delete file. Admin and the office user see the same grid and marks. Saves are refused with the saver's name if someone saved first. D-157.

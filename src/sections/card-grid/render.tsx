@@ -10,6 +10,8 @@ import { envelopeProps, headingProps } from "@/sections/render-props";
 import { iconRegistry, type IconName } from "@/icons/registry";
 import { resolveLink, type LinkIndex } from "@/sections/link";
 import { revealDelay } from "@/lib/reveal-delay";
+import { offeringCopy, type OfferingListKey } from "@/content/module-copy";
+import type { ManagedOffering } from "@/content/contract";
 import type { CardGridData } from "@/sections/card-grid/schema";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -29,9 +31,45 @@ import type { SectionProps } from "@/sections/render-props";
  */
 type Card = CardGridData["cards"][number];
 
+/** How many of a screen's entries a section shows. */
+const HOME_CARDS = 4;
+
+function offeringCard(item: ManagedOffering, list: OfferingListKey): Card {
+  const copy = offeringCopy[list];
+  return {
+    title: item.title,
+    text: item.shortDescription,
+    ...(item.image
+      ? { media: { brief: item.title, ratio: "4/3", src: item.image, alt: item.imageAlt ?? "" } }
+      : {}),
+    link: {
+      kind: "url",
+      href: `${copy.path}/${item.slug}`,
+      newTab: false,
+      label: copy.cardLabel,
+      style: "link",
+    },
+  };
+}
+
 export function CardGridSection({ section, ctx, headingId }: SectionProps<"card-grid">) {
   const { data, variant } = section;
-  const cards = data.cards.map((card, index) => ({
+  const kept =
+    data.source === "job-categories"
+      ? ctx.managed.jobCategories
+      : data.source === "for-employers"
+        ? ctx.managed.employerSolutions
+        : [];
+  const listed = kept.filter((item) => item.showOnHome).slice(0, HOME_CARDS);
+  // The screen has entries and none is marked for this place: that is a choice
+  // to show none, not a reason to bring the typed cards back.
+  if (kept.length > 0 && listed.length === 0) return null;
+  const source: readonly Card[] =
+    data.source !== "manual" && kept.length > 0
+      ? listed.map((item) => offeringCard(item, data.source as OfferingListKey))
+      : data.cards;
+
+  const cards = source.map((card, index) => ({
     card,
     key: `${card.title}-${index}`,
     link: linkOf(card, ctx.linkIndex),

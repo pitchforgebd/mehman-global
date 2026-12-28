@@ -64,8 +64,10 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
               <dd className="text-ink-2">{candidate.email}</dd>
               <dt className="text-ink-3">Phone</dt>
               <dd className="text-ink-2">{candidate.phone}</dd>
-              <dt className="text-ink-3">Country</dt>
+              <dt className="text-ink-3">Country now</dt>
               <dd className="text-ink-2">{candidate.country ?? "—"}</dd>
+              <dt className="text-ink-3">Wants to work in</dt>
+              <dd className="text-ink-2">{candidate.preferredCountry ?? "—"}</dd>
               <dt className="text-ink-3">Experience</dt>
               <dd className="text-ink-2">{candidate.experience ?? "—"}</dd>
               <dt className="text-ink-3">Source</dt>
