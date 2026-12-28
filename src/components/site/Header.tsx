@@ -56,7 +56,13 @@ export function Header({
     if (!openMenu) return;
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenMenu(null);
+      if (event.key !== "Escape") return;
+      // The link in focus is about to go: hand focus back to the button that
+      // opened the menu, or the next Tab starts again at the top of the page.
+      if (navRef.current?.contains(document.activeElement)) {
+        navRef.current.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+      }
+      setOpenMenu(null);
     };
     const onPointer = (event: PointerEvent) => {
       if (navRef.current && !navRef.current.contains(event.target as Node)) setOpenMenu(null);
@@ -119,9 +125,9 @@ export function Header({
             // takes it until 1440px, a longer menu until 1536px.
             wordmarkClassName={
               nav.header.length > 6
-                ? "xl:hidden 2xl:flex"
+                ? "xl:sr-only 2xl:not-sr-only"
                 : nav.header.length > 5
-                  ? "xl:hidden min-[90rem]:flex"
+                  ? "xl:sr-only min-[90rem]:not-sr-only"
                   : undefined
             }
             logoSrc={logoSrc}

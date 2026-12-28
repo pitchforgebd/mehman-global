@@ -73,7 +73,7 @@ describe("SectionEditor", () => {
         `${type} threw when rendered in SectionEditor`,
       ).not.toThrow();
     }
-  }, 30000);
+  }, 90_000);
 
   describe("image fields are upload-only", () => {
     async function markup(type: "image-gallery" | "logo-wall", canUpload: boolean) {

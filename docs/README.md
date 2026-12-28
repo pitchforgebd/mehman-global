@@ -21,6 +21,7 @@ Every phase of work must follow these documents. If code and docs disagree, fix 
 | 11 | [11-media-storage.md](11-media-storage.md) | Uploads, image variants, private files, media library |
 | 12 | [12-performance-caching.md](12-performance-caching.md) | Keeping it lite on shared hosting, caching, budgets |
 | 13 | [13-deployment-cpanel.md](13-deployment-cpanel.md) | Build + deploy to cPanel (Passenger), cron, backups |
+| – | [RELEASE-REDESIGN.md](RELEASE-REDESIGN.md) | Putting the 2026 redesign live, step by step, and going back |
 | 14 | [14-phases.md](14-phases.md) | Phase-by-phase roadmap with acceptance criteria |
 | 15 | [15-coding-standards-testing.md](15-coding-standards-testing.md) | Code conventions, testing, CI |
 | 16 | [16-qa-checklist.md](16-qa-checklist.md) | Release checklist: functional, security, SEO, perf, a11y |

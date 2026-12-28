@@ -133,11 +133,11 @@ export function Logo({
       href={href}
       className={classes}
       // WCAG 2.5.3 Label in Name: the accessible name has to contain the
-      // visible text. With the wordmark shown that text already names the
-      // link, so no label is added. Mark-only still renders "MGS" in the SVG —
+      // visible text. The wordmark names the link, also where a narrow header
+      // hides it from sight only. Mark-only still renders "MGS" in the SVG —
       // visible even though the svg is aria-hidden — so the name must start
       // with it, or a speech-input user saying "MGS" would not match.
-      {...(showWordmark && !wordmarkClassName
+      {...(showWordmark
         ? {}
         : { "aria-label": `MGS, ${siteName} Govt. licence ${licenceNumber} — home` })}
     >

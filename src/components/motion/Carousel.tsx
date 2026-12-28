@@ -42,7 +42,10 @@ export function Carousel({
   className?: string | undefined;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // Two reasons to stand still, kept apart: a pointer or focus on the slider
+  // holds it for a moment, and the button stops it until it is pressed again.
+  const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [reduced, setReduced] = useState(true);
   const regionRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
@@ -61,10 +64,10 @@ export function Carousel({
   );
 
   useEffect(() => {
-    if (reduced || paused || slides.length < 2) return;
+    if (reduced || held || stopped || slides.length < 2) return;
     const timer = window.setInterval(() => go(1), autoplaySeconds * 1000);
     return () => window.clearInterval(timer);
-  }, [reduced, paused, slides.length, autoplaySeconds, go]);
+  }, [reduced, held, stopped, slides.length, autoplaySeconds, go]);
 
   if (slides.length === 0) return null;
 
@@ -75,10 +78,10 @@ export function Carousel({
       aria-roledescription="carousel"
       aria-label={label}
       className={cx("relative isolate", className)}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocusCapture={() => setHeld(true)}
+      onBlurCapture={() => setHeld(false)}
       // Swipe, on a touch screen only: a mouse drag here is a text selection.
       onTouchStart={(event) => {
         touchX.current = event.touches[0]?.clientX ?? null;
@@ -149,9 +152,9 @@ export function Carousel({
             />
             {reduced ? null : (
               <SliderButton
-                onClick={() => setPaused((p) => !p)}
-                icon={paused ? "play" : "minus"}
-                label={paused ? "Resume slideshow" : "Pause slideshow"}
+                onClick={() => setStopped((value) => !value)}
+                icon={stopped ? "play" : "minus"}
+                label={stopped ? "Resume slideshow" : "Pause slideshow"}
                 tone="inverse"
               />
             )}

@@ -204,7 +204,7 @@ test.describe("public routes", () => {
     }
   });
 
-  test("the files that are real still answer 200", async ({ page }) => {
+  test("the files that are real still answer 200", async ({ request }) => {
     // The other half of the rule above: narrowing it must not take out the
     // assets `public/` actually serves, or the manifest and the icons 404.
     for (const path of [
@@ -213,8 +213,8 @@ test.describe("public routes", () => {
       "/sitemap.xml",
       "/img/hero-map.svg",
     ]) {
-      const response = await page.goto(path);
-      expect(response?.status(), path).toBe(200);
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
     }
   });
 });

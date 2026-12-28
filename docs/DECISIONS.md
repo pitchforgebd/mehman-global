@@ -1642,3 +1642,15 @@ Context: the new list pages were not in the footer, and a crawl of every address
 - **Every page has an h1, a description and a share picture.** A page with no hero gets a plain one with its title; an empty description falls back to the site's; the blog index gained a share picture and breadcrumbs. Solution pages are titled "... for employers", because one shares its name with a job category.
 - **Removed, nothing imported them:** `RouteMap`, `DeploymentLedger`, `TradeTestRecord` (kept until now by D-049), `IconChip`, `GrowRule`.
 - `tests/e2e/sitemap.spec.ts` checks every address in the sitemap.
+
+## D-172 -- Phase 7: what the final check changed, and how the redesign is released
+
+Date: 2026-12-29 · Phase: redesign 7 · Status: accepted
+Context: the finished redesign was checked against the owner's list, and the release was rehearsed on a copy of the database from before it, with the build that is live now.
+
+- **Slider pause button.** Hovering or focusing the slider already held it, and the button toggled that same state, so pressing "Pause" started it again and nothing kept it stopped (WCAG 2.2.2). Holding and stopping are now separate.
+- **Escape in the header menu** returns focus to the button that opened it; focus was lost before.
+- **The logo's name** comes from its own words, hidden from sight only where the header is narrow. The label written by hand failed WCAG 2.5.3 on every page.
+- **Order of release:** backup, migrations, build, content. The live build works on the migrated database, and the new build works before the import, so each step can wait.
+- **Going back after the import needs one SQL statement first:** the old build cannot read the new Home. It is in `RELEASE-REDESIGN.md` and was tried.
+- **The Prisma command line is not in the bundle** (D-149), so migrations and the import run from a developer's machine through an SSH tunnel, with the pictures written to a folder that is then copied to the host.
