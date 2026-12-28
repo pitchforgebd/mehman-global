@@ -75,7 +75,9 @@ test.describe("blog", () => {
     await expect(share).toHaveAttribute("rel", /noopener/);
     await expect(share).toHaveAttribute("href", /linkedin\.com/);
 
-    await expect(page.getByRole("heading", { name: /^More on/ })).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: "More from the desk" }).getByRole("link").first(),
+    ).toBeVisible();
   });
 
   test("the post body is in the server HTML, not fetched", async ({ page }) => {

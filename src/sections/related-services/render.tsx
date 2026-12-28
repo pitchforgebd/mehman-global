@@ -1,12 +1,8 @@
-import NextLink from "next/link";
-
 import { Heading } from "@/components/ui/Heading";
-import { Icon } from "@/icons/Icon";
-import { IconChip } from "@/components/ui/IconChip";
+import { PhotoCard } from "@/components/site/PhotoCard";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
-import { iconRegistry, type IconName } from "@/icons/registry";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -40,31 +36,19 @@ export function RelatedServicesSection({
         <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
-      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-[clamp(1.75rem,4vw,3.25rem)] grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
         {chosen.map((service, index) => {
-          const iconName = (service.icon in iconRegistry ? service.icon : "suitcase") as IconName;
           const href = ctx.linkIndex.pages[service.pageId];
           if (!href) return null;
-
           return (
             <Reveal as="li" key={service.id} delay={revealDelay(index)}>
-              <NextLink
+              <PhotoCard
+                src={service.image}
+                title={service.title}
+                text={service.summary}
+                more="View service"
                 href={href}
-                className="group/card flex h-full flex-col gap-4 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-brand hover:shadow-(--shadow-card-hover) md:p-7"
-              >
-                <IconChip name={iconName} />
-                <h3 className="text-h3 text-ink">{service.title}</h3>
-                <p className="text-sm text-ink-2">{service.summary}</p>
-                <span className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-brand-deep">
-                  View service
-                  <Icon
-                    name="arrowRight"
-                    size="sm"
-                    decorative
-                    className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-0.5"
-                  />
-                </span>
-              </NextLink>
+              />
             </Reveal>
           );
         })}

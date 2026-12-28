@@ -38,10 +38,10 @@ export function SliderButton({
       onClick={onClick}
       disabled={disabled}
       className={cx(
-        "flex size-11 items-center justify-center rounded-full border transition-colors duration-(--dur-fast)",
+        "flex size-[2.875rem] items-center justify-center rounded-full border-2 transition-colors duration-(--dur-fast)",
         "disabled:cursor-default disabled:opacity-40",
         tone === "inverse"
-          ? "border-paper/25 text-paper/80 enabled:hover:border-paper/60 enabled:hover:bg-paper/10 enabled:hover:text-paper"
+          ? "border-paper/40 text-paper enabled:hover:border-paper enabled:hover:bg-paper enabled:hover:text-brand-band"
           : "border-rule text-ink-2 enabled:hover:border-ink enabled:hover:text-ink",
       )}
     >

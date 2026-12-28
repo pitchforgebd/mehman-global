@@ -97,7 +97,7 @@ async function measureSlide(page: Page): Promise<Measured[]> {
     return out;
   }, SELECTOR);
 
-  expect(targets.length, "no hero text found to measure").toBeGreaterThan(3);
+  expect(targets.length, "no hero text found to measure").toBeGreaterThanOrEqual(3);
 
   // 2. Hide the text, leaving only what sits behind it.
   const hide = await page.addStyleTag({

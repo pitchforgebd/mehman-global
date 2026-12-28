@@ -67,7 +67,7 @@ The `heading` block is shared so every section can have an eyebrow/title/subtitl
 | `stats` | strip, compact, cards | items[2–6]: value(number), suffix, prefix, label, note? |
 | `rich-split` | image-right, image-left, text-only | body (rich text JSON), image?, bullets[], badges[], cta? |
 | `rich-text` | narrow, wide, two-column | body (rich text JSON) |
-| `card-grid` | icon, image, numbered, link-tile, compact | columns(2–4), cards[]: icon?, image?, tag?, title, text, link? (LinkValue) |
+| `card-grid` | icon, image, numbered, link-tile, compact | columns(2–4), cards[]: icon?, image?, tag?, title, text, link? (LinkValue); actions[≤2]? |
 | `feature-list` | checklist, with-image, two-column | items[]: icon?, title, text?; image? |
 | `process-steps` | horizontal, vertical, cards | steps[3–8]: title, text, icon? |
 | `route-network` | map, list | origin {city,country}, destinations[]: country, countryCode, cities[], since?, note? |
@@ -81,7 +81,7 @@ The `heading` block is shared so every section can have an eyebrow/title/subtitl
 | `contact-panel` | info, with-form | form: "contact" \ | "consultation" \ | "job-demand-quick" \ | none; showOffices(bool); showHours(bool) |
 | `map-embed` | default | mode: "embed-url" \ | "place-query"; value; height; lazy (bool, default true) |
 | `offices` | cards, list | officeIds[] (offices live in settings) or "all" |
-| `image-gallery` | grid, masonry | images[]: media, alt (required), caption? ; lightbox(bool) |
+| `image-gallery` | grid, masonry | images[]: media, alt (required), caption? ; lightbox(bool); cta? |
 | `anchor-nav` | default | links[]: label, anchor (validated against anchors on the page) |
 | `document-gallery` | grid, stacked | groups[]: title, items[]: title, issuer?, number?, pages[] (media), pdf? (media) |
 | `pull-quote` | default | quote, attribution? |

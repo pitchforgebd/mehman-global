@@ -54,9 +54,11 @@ test.describe("home", () => {
       [360, 1],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
+      await page.goto("/_styleguide/sections");
 
-      const track = page.getByRole("list", { name: "Client feedback" });
+      const track = page
+        .getByRole("region", { name: "testimonials (carousel)" })
+        .getByRole("list", { name: "Client feedback" });
       await expect(track).toBeVisible();
       const cards = track.locator("> li");
       await expect(cards).toHaveCount(6);
@@ -76,9 +78,11 @@ test.describe("home", () => {
   test("every quote is reachable, and nothing moves under reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
+    await page.goto("/_styleguide/sections");
 
-    const track = page.getByRole("list", { name: "Client feedback" });
+    const track = page
+      .getByRole("region", { name: "testimonials (carousel)" })
+      .getByRole("list", { name: "Client feedback" });
     const last = track.locator("> li").last();
 
     // Nothing may auto-advance when the visitor has asked for less motion.
@@ -88,8 +92,7 @@ test.describe("home", () => {
 
     // And the far end is still reachable, by the control rather than by luck.
     const nextButton = page
-      .locator("section")
-      .filter({ hasText: "What employers say" })
+      .getByRole("region", { name: "testimonials (carousel)" })
       .getByRole("button", { name: "Next" });
 
     /**
@@ -164,91 +167,49 @@ test.describe("home", () => {
     expect(colour).not.toBe("transparent");
   });
 
-  test("the stat cards straddle the hero without colliding with it", async ({ page }) => {
-    // The cards are lifted into the hero with a negative margin (D-080), so
-    // three things have to hold at once and none of them is visible from the
-    // code: the cards overlap at lg, they never cover the slide copy or the
-    // slider rail, and they do not overlap at all on a phone, where there is
-    // no room for it.
-    for (const width of [360, 768, 1280, 1536]) {
+  test("the facts strip sits under the hero, clear of the slider controls", async ({ page }) => {
+    for (const width of [360, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
 
       const hero = page.getByRole("region", { name: "Highlights" });
-      const heroBox = await hero.boundingBox();
-      const firstCard = await page.locator("[data-stats-band] dl > div").first().boundingBox();
-      expect(heroBox && firstCard, `no boxes at ${width}`).toBeTruthy();
+      const heroBox = (await hero.boundingBox())!;
+      const strip = (await page.locator("[data-stats-band]").boundingBox())!;
+      expect(Math.abs(strip.y - (heroBox.y + heroBox.height))).toBeLessThanOrEqual(1);
 
-      const heroBottom = (heroBox?.y ?? 0) + (heroBox?.height ?? 0);
-      const overlap = heroBottom - (firstCard?.y ?? 0);
-
-      if (width >= 1024) {
-        expect(overlap, `cards overlap the hero by ${overlap}px at ${width}`).toBeGreaterThan(24);
-
-        // Overlapping boxes are not a visible overlap. The hero's carousel is
-        // positioned, so it painted *over* the cards while every measurement
-        // here still passed (D-088). Hit testing follows paint order, so this
-        // asks the browser what is actually on top at a point inside the card
-        // but still inside the hero.
-        // Scrolling, measuring and hit testing all happen in one evaluate:
-        // hit testing is viewport-relative, and a box measured in an earlier
-        // call is a coordinate from a layout that may have moved since.
-        const onTop = await page.evaluate(() => {
-          const card = document.querySelector("[data-stats-band] dl > div");
-          if (!card) return "no card";
-
-          // `instant` overrides `scroll-behavior: smooth` from globals.css,
-          // which otherwise animates and leaves the rect below read from the
-          // position the page has not moved to yet.
-          card.scrollIntoView({ block: "center", behavior: "instant" });
-          const box = card.getBoundingClientRect();
-          const x = box.x + box.width / 2;
-          const y = box.top + 8;
-
-          const hit = document.elementFromPoint(x, y);
-          if (!hit)
-            return `nothing at ${Math.round(x)},${Math.round(y)} of ${innerWidth}x${innerHeight}`;
-          return hit.closest("[data-stats-band]") ? "card" : hit.tagName;
-        });
-
-        expect(onTop, `the hero paints over the stat cards at ${width}px`).toBe("card");
-      } else {
-        expect(
-          overlap,
-          `cards overlap by ${overlap}px at ${width}, where they must not`,
-        ).toBeLessThanOrEqual(0);
-      }
-
-      // Nothing the visitor needs may end up underneath them.
-      for (const selector of [
-        '[aria-roledescription="slide"]:not([aria-hidden="true"]) p',
-        "a[data-popup]",
-      ]) {
-        const box = await hero.locator(selector).first().boundingBox();
-        if (!box) continue;
-        expect(
-          box.y + box.height,
-          `${selector} runs to ${box.y + box.height} and the cards start at ${firstCard?.y} at ${width}px`,
-        ).toBeLessThanOrEqual(firstCard?.y ?? 0);
-      }
-
-      // The rail moved up to clear the cards, which is how it landed on top of
-      // the licence badges the first time. It has to clear both.
-      const rail = await hero.getByRole("button", { name: "Next slide" }).boundingBox();
-      expect(rail, `no slider rail at ${width}`).not.toBeNull();
-      expect(
-        (rail?.y ?? 0) + (rail?.height ?? 0),
-        `the slider rail runs under the stat cards at ${width}px`,
-      ).toBeLessThanOrEqual(firstCard?.y ?? 0);
-
-      const badges = await hero.getByText("RL-2337").first().boundingBox();
-      if (badges) {
-        expect(
-          badges.y + badges.height,
-          `the licence badges run to ${badges.y + badges.height} and the slider rail starts at ${rail?.y} at ${width}px`,
-        ).toBeLessThanOrEqual(rail?.y ?? 0);
-      }
+      // The controls are pinned to the foot of the hero: the buttons above
+      // them must not run underneath, and they must not leave the hero.
+      const rail = (await hero.getByRole("button", { name: "Next slide" }).boundingBox())!;
+      const action = (await hero.locator("a[data-popup]").last().boundingBox())!;
+      expect(action.y + action.height, `buttons at ${width}`).toBeLessThanOrEqual(rail.y);
+      expect(rail.y + rail.height, `controls at ${width}`).toBeLessThanOrEqual(strip.y);
     }
+  });
+
+  test("the sections are in the approved order", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.locator("main section h2").allInnerTexts()).toEqual(
+      expect.arrayContaining(["A licensed recruiting agency, run from Dhaka"]),
+    );
+    const eyebrows = [
+      "Who we are",
+      "What we do",
+      "For job seekers",
+      "For employers, clients and investors",
+      "How a demand is filled",
+      "How we work",
+      "Where we deploy",
+      "Gallery",
+      "Trusted by",
+      "Get started",
+    ];
+    const text = await page.locator("main").innerText();
+    const at = eyebrows.map((eyebrow) => text.indexOf(`${eyebrow}\n`));
+    expect(
+      at.every((position) => position >= 0),
+      at.join(),
+    ).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
   test("has no axe violations", async ({ page }) => {
@@ -281,7 +242,7 @@ test.describe("home", () => {
       "Open categories",
       // The last two sections on the page: a phrase from the foot is what
       // catches a page that stops being server-rendered part way down.
-      "What employers say",
+      "Crews ready for your site",
       "Request a consultation",
     ]) {
       expect(html, `"${phrase}" is missing from the server HTML`).toContain(phrase);
@@ -291,7 +252,7 @@ test.describe("home", () => {
   test("the real figures are in the HTML, not only animated in", async ({ page }) => {
     // docs/08 section A1 and docs/00 section 6 — the reference site rendered
     // "0+" to crawlers because its counters were JavaScript-only.
-    const response = await page.goto("/");
+    const response = await page.goto("/about-us");
     const html = (await response?.text()) ?? "";
     expect(html).toContain("12,400");
     expect(html).toContain("340");
@@ -300,7 +261,7 @@ test.describe("home", () => {
   test("a counted figure ends on the text the editor typed", async ({ page }) => {
     // It used to end on its own formatting: "2026" became "2,026" and a
     // trailing "+" disappeared once the count finished (D-162).
-    const response = await page.goto("/");
+    const response = await page.goto("/about-us");
     const html = (await response?.text()) ?? "";
     const figures = page.locator("dd span.tabular");
     const count = await figures.count();
@@ -314,7 +275,7 @@ test.describe("home", () => {
   });
 
   test("unconfirmed figures are visibly marked", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/about-us");
     // Three of the four stats are placeholders. Scoped to the markers in the
     // stats row: the footnote below also contains the words "to confirm".
     await expect(page.locator('dt span[title*="Placeholder"]')).toHaveCount(3);

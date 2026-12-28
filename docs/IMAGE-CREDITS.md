@@ -49,6 +49,9 @@ Each file is referenced by `https://www.pexels.com/photo/<id>/`.
 | exec-interview.jpg | 18848927 | Candidate and recruiter shaking hands | An executive interview |
 | exec-handshake.jpg | 5439145 | Handshake by a window | An employer meeting |
 | contact-desk.jpg | 7709268 | Agent with a headset at a laptop | The front desk or call team |
+| hero-worker.jpg | from the approved design; id not recorded | Worker in a yellow hard hat holding a clipboard, the same shoot as docs-clipboard.jpg | A deployed worker |
+| hero-welding.jpg | 3678228 (mirrored) | Arc welding, dark | A trade test at the Dhaka centre |
+| trade-test.jpg | 3678228 (cropped) | Arc welding, dark | A trade test at the Dhaka centre |
 | parallax-process.jpg | 3818947 | Structural steel | — |
 | parallax-contact.jpg | 6726195 | Terminal concourse | — |
 

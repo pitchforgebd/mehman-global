@@ -39,7 +39,7 @@ export const statsFields: Fields = [
     type: "list",
     max: 3,
     of: [
-      { name: "label", label: "Label", type: "text", maxLength: 24 },
+      { name: "label", label: "Label", type: "text", maxLength: 40 },
       { name: "value", label: "Value", type: "text", maxLength: 32 },
     ],
   },

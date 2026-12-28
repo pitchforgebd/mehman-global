@@ -24,10 +24,13 @@ export function CountUp({
   // Count with thousands commas only if the figure itself is written with them.
   const grouped = typeof children === "string" ? children.includes(",") : true;
   const [display, setDisplay] = useState<number | null>(null);
+  // "6 corridors" or "RL-2337" is words with a figure in it: counting would
+  // drop the words for a second and shift everything beside it.
+  const countable = typeof children !== "string" || /^[\d.,\s+%]+$/.test(children);
 
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node || !countable) return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
@@ -61,7 +64,7 @@ export function CountUp({
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [value, durationMs]);
+  }, [value, durationMs, countable]);
 
   return (
     <span ref={ref} className="tabular">

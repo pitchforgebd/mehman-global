@@ -443,6 +443,28 @@ async function loadPostBySlug(
 
 /* ── services, categories, sitemap ──────────────────────────────────────── */
 
+/**
+ * A service's card shows the photograph from the top of its own page, so there
+ * is one place to change it. Read from what is published, like the page itself;
+ * a page with no hero photograph gets a card without one.
+ */
+function servicePhoto(
+  published: { snapshot: unknown } | null,
+  rows: readonly { data: unknown }[],
+): { image?: string } {
+  type Row = { type?: unknown; data?: unknown };
+  const sections = (published?.snapshot as { sections?: Row[] } | null | undefined)?.sections;
+  // Every page draws the service list, so a snapshot that cannot be read costs
+  // this card its photograph and nothing else.
+  const hero: Row | undefined = published
+    ? Array.isArray(sections)
+      ? sections.find((section) => section.type === "page-hero")
+      : undefined
+    : rows[0];
+  const media = (hero?.data as { media?: { src?: unknown } } | undefined)?.media;
+  return typeof media?.src === "string" && media.src ? { image: media.src } : {};
+}
+
 async function loadServices(version: number): Promise<ServiceLink[]> {
   "use cache";
   cacheTag("pages", `v:${version}`);
@@ -452,10 +474,18 @@ async function loadServices(version: number): Promise<ServiceLink[]> {
   const rows = await db.page.findMany({
     where: { isServicePage: true, status: "PUBLISHED" },
     orderBy: { serviceOrder: "asc" },
-    select: { id: true, title: true, serviceSummary: true, serviceIcon: true },
+    select: {
+      id: true,
+      title: true,
+      serviceSummary: true,
+      serviceIcon: true,
+      publishedRevision: { select: { snapshot: true } },
+      sections: { where: { type: "page-hero" }, take: 1, orderBy: { sortOrder: "asc" } },
+    },
   });
 
   return rows.map((row) => ({
+    ...servicePhoto(row.publishedRevision, row.sections),
     id: row.id,
     // The service *is* the page; one id, so a link to either resolves the same.
     pageId: row.id,

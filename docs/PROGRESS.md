@@ -925,6 +925,10 @@ Fixed properly, not patched around: `tests/e2e` now runs against its own databas
 
 ### Redesign (branch `redesign/2026-site`, D-166)
 
+**Phase 2 (2026-12-28, D-167): existing pages restyled, in review.** All 27 section types, the three blog routes and both long forms are in the approved design, on the same data. No migration. Checked at 1440, 768 and 375 px on every page: no sideways scroll, no console errors, one h1 each. Three demo photographs added (see IMAGE-CREDITS).
+
+Open: the live home needs its reorder script at release; the CV form still needs JavaScript (Phase 4).
+
 - **Phase 1 (2026-12-28), design system and shared layout:** tokens, Archivo, header, mobile menu, footer, call-to-action bands, WhatsApp button, buttons, cards, form fields, page hero, process steps, FAQ, breadcrumbs. Section layouts and the home page order are Phase 2; `Photo required` frames inside sections are still there until then.
 
 <!-- Copy the block above for each phase as it starts -->

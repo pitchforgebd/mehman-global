@@ -79,6 +79,8 @@ Format: `n. section-type (variant) — purpose [items]`
 
 ### 3.1 Home `/`
 
+> The current order and contents are in D-167. The list below is the original brief.
+
 1. `hero-slider` — 3 slides, each: eyebrow, headline, text, primary CTA, background image [3]
 2. `stats` — Years, Offices Globally, Happy Clients, Candidates Deployed [4]
 3. `rich-split` — company introduction (licence, association membership, sectors, countries) + image + badges

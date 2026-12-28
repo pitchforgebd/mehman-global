@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { BlogHeader, CategoryChips, PostGrid } from "@/components/site/blog";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Pagination } from "@/components/ui/Pagination";
@@ -86,17 +85,15 @@ export default async function CategoryPage({
         ])}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs items={crumbs} />
-      </Container>
-
       <BlogHeader
+        crumbs={crumbs}
         eyebrow="Category"
         title={category.name}
         intro={`${category.count} ${category.count === 1 ? "post" : "posts"} on ${category.name.toLowerCase()}.`}
-      >
+      />
+      <Container className="pt-[clamp(2.5rem,5vw,4rem)] pb-[1.875rem]">
         <CategoryChips categories={allCategories} activeSlug={category.slug} />
-      </BlogHeader>
+      </Container>
 
       {/* Same reason as the blog index: the page number is runtime data, so
           the list streams into a static shell. */}
@@ -147,8 +144,8 @@ async function CategoryPosts({
   const paginated = await content.listPosts({ page, perPage: PER_PAGE, categoryId }, opts);
 
   return (
-    <Container className="flex flex-col gap-10 pb-24">
-      <PostGrid posts={paginated.items} />
+    <Container className="flex flex-col gap-7 pb-[clamp(3.5rem,7.5vw,6.5rem)]">
+      <PostGrid posts={paginated.items} level={2} />
       <Pagination
         page={paginated.page}
         totalPages={paginated.totalPages}
@@ -165,8 +162,8 @@ function ListSkeleton() {
           pushed down when the posts arrive (a 0.11 layout shift on a phone
           with the old 16rem block, D-162). */}
       <div className="flex min-h-svh flex-col gap-10">
-        <div className="aspect-video animate-pulse rounded-lg border border-rule bg-paper-2 md:aspect-[21/9]" />
-        <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+        <div className="aspect-video animate-pulse rounded-sm bg-paper-2 md:aspect-[21/9]" />
+        <div className="h-64 animate-pulse rounded-sm bg-paper-2" />
       </div>
     </Container>
   );

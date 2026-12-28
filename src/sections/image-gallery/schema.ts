@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { linkValueSchema } from "@/sections/link";
 import { sourceSchema } from "@/sections/source";
 
 /**
@@ -27,6 +28,8 @@ export const imageGallerySchema = z.object({
   /** Used when `source` is `manual`; ignored otherwise. */
   images: z.array(galleryImageSchema).max(40).default([]),
   lightbox: z.boolean().default(true),
+  /** Beside the heading, such as "View full gallery". */
+  cta: linkValueSchema.optional(),
 });
 
 export type ImageGalleryData = z.infer<typeof imageGallerySchema>;

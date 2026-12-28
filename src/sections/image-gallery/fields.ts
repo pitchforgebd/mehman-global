@@ -32,4 +32,5 @@ export const imageGalleryFields: Fields = [
     ],
   },
   { name: "lightbox", label: "Open full size on click", type: "toggle" },
+  { name: "cta", label: "Button beside the heading", type: "link" },
 ];

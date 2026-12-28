@@ -2,22 +2,21 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import {
-  PostGrid,
+  BlogHeader,
+  MorePosts,
   PostMeta,
   ShareLinks,
   TableOfContents,
   formatDate,
 } from "@/components/site/blog";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { DataLabel } from "@/components/ui/DataLabel";
 import { JsonLd } from "@/components/site/JsonLd";
 import { RichText } from "@/components/site/RichText";
 import { Section } from "@/components/ui/Section";
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
-import { mediaFileUrl, mediaImgProps } from "@/lib/media-url";
+import { mediaFileUrl } from "@/lib/media-url";
 import { ogImageFallbackUrl } from "@/lib/og-image";
 import { headingsOf } from "@/lib/rich-text-toc";
 import { verificationOf } from "@/lib/seo-verification";
@@ -96,7 +95,11 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
   ];
 
   const others = related.items
-    .filter((item) => item.id !== post.id && item.categoryId === post.categoryId)
+    .filter((item) => item.id !== post.id)
+    // The same category first; the sort is stable, so newest first within it.
+    .sort(
+      (a, b) => Number(b.categoryId === post.categoryId) - Number(a.categoryId === post.categoryId),
+    )
     .slice(0, 3);
 
   return (
@@ -110,80 +113,46 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
         ])}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs items={crumbs} />
-      </Container>
-
       <article>
-        <Container className="flex flex-col gap-6 pt-10">
-          <div className="flex flex-col gap-3">
-            <DataLabel className="text-brand-deep">{post.categoryName}</DataLabel>
-            <h1 className="max-w-[22ch] text-display-lg text-balance">{post.title}</h1>
-            <p className="measure text-body-lg text-ink-2">{post.excerpt}</p>
+        <BlogHeader
+          crumbs={crumbs}
+          eyebrow={post.categoryName}
+          title={post.title}
+          intro={post.excerpt}
+          {...(post.cover ? { cover: { src: post.cover, alt: post.coverAlt ?? "" } } : {})}
+        >
+          <div className="mt-6 flex flex-col gap-1 text-paper/85">
+            {post.author ? <span className="font-semibold">{post.author.name}</span> : null}
+            <PostMeta post={post} />
           </div>
+        </BlogHeader>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-rule py-4">
-            <div className="flex flex-col gap-1">
-              {post.author ? (
-                <span className="text-sm font-medium text-ink">{post.author.name}</span>
-              ) : null}
-              <PostMeta post={post} />
+        <Container className="grid gap-[clamp(2rem,5vw,5rem)] py-[clamp(3rem,6vw,5rem)] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+          <div className="max-w-[42rem]">
+            <RichText doc={post.body} className="text-[1.12rem] [--size-h2:1.65rem]" />
+            <div className="mt-10 border-t border-rule pt-6">
+              <ShareLinks url={url} title={post.title} />
             </div>
-            <ShareLinks url={url} title={post.title} />
           </div>
-        </Container>
-
-        {post.cover ? (
-          <Container className="pt-8">
-            {/* eslint-disable-next-line @next/next/no-img-element -- plain file
-                until the media library lands in Phase 4. */}
-            <img
-              {...mediaImgProps(post.cover)}
-              sizes="(min-width: 1024px) 64rem, 100vw"
-              alt={post.coverAlt ?? ""}
-              aria-hidden={post.coverAlt ? undefined : "true"}
-              fetchPriority="high"
-              className="aspect-16/9 w-full rounded-lg border border-rule object-cover"
-            />
-          </Container>
-        ) : null}
-
-        <Container className="grid gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
-          <div className="order-2 lg:order-1">
-            <RichText doc={post.body} />
-          </div>
-
-          {toc.length > 1 ? (
-            <aside className="order-1 lg:sticky lg:top-28 lg:order-2 lg:self-start">
-              <TableOfContents entries={toc} />
-            </aside>
-          ) : null}
+          <aside className="flex flex-col gap-6 lg:sticky lg:top-28 lg:self-start">
+            <TableOfContents entries={toc} />
+            <MorePosts posts={others} />
+          </aside>
         </Container>
       </article>
 
-      {others.length > 0 ? (
-        <Section theme="muted" spacing="default" labelledBy="related-posts">
-          <h2 id="related-posts" className="text-h2">
-            More on {post.categoryName.toLowerCase()}
-          </h2>
-          <div className="mt-10">
-            <PostGrid posts={others} />
-          </div>
-        </Section>
-      ) : null}
-
-      <Section theme="inverse" spacing="default" labelledBy="post-cta">
+      <Section surface="sun" spacing="compact" labelledBy="post-cta">
         <span data-closing-cta hidden />
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-3">
-            <h2 id="post-cta" className="max-w-[20ch] text-h2 text-balance">
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
+          <div className="flex max-w-[44rem] flex-col gap-2.5">
+            <h2 id="post-cta" className="text-h2 text-balance">
               Hiring from Bangladesh, or looking for work abroad?
             </h2>
-            <p className="max-w-[52ch] text-paper/70">
+            <p className="text-[1.08rem]">
               Send a requirement or a CV and a coordinator replies within one working day.
             </p>
           </div>
-          <div className="flex flex-shrink-0 flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             <ButtonLink href="/job-order-form" size="lg" icon="arrowRight" data-popup="job-order">
               Submit a job demand
             </ButtonLink>

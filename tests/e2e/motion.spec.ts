@@ -74,7 +74,7 @@ test.describe("motion", () => {
 
     test("the hero does not advance on its own", async ({ page }) => {
       await page.goto("/");
-      const index = page.getByRole("region", { name: "Highlights" }).getByText("01 / 03");
+      const index = page.getByRole("region", { name: "Highlights" }).getByText("1 / 3");
       await expect(index).toBeVisible();
       await page.waitForTimeout(2500);
       await expect(index).toBeVisible();

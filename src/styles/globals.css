@@ -64,6 +64,9 @@
 
   /* ── layout ───────────────────────────────────────────────────────────── */
   --container-site: 1240px;
+  /* From the window's edge to where the container's text starts, for blocks
+     that run to the edge but keep their words on the page's left line. */
+  --container-inset: max(5vw, 1.25rem, calc((100vw - 1240px) / 2));
 
   /* ── marquee (logo wall). CSS keyframes, never JS — docs/12 section 3.
      The duration is supplied per-instance as --marquee-duration. */
@@ -152,30 +155,22 @@
 
 @utility hero-scrim {
   /* Darkening for the hero text, applied only where the words are, so the
-     photograph stays visible everywhere else (D-048, extended by D-071).
+     photograph stays visible everywhere else (D-048, D-167).
 
-     One hero at every width now, rather than a photo band above a solid green
-     block below `md` and a full-bleed photograph above it. That split was the
-     "responsive na" the owner reported: the switch happened in one step at
-     768px, where the text column still covered almost the whole viewport and
-     the photograph had nothing left.
-
-     So the scrim adapts instead. On a phone it is vertical — the picture holds
-     the top, the words sit on the darkened foot. From `lg` a horizontal
-     gradient joins it and the words move into a column on the left, with the
-     photograph open to the right.
+     Below `lg` the photograph is the top 27rem of the slide and fades into
+     petrol from its foot; the words start 17rem down, so the shade is at full
+     strength there and gone above. From `lg` the photograph fills the slide
+     and the words are a column on the left.
 
      The stops are not taste. Over a pure-white region of a photograph, white
-     text needs a combined tint of about 0.70 to clear 4.5:1, so every value
-     here is chosen to stay past that under the text, and
-     `tests/e2e/hero-contrast.spec.ts` measures what actually renders at 360
-     and 1280 rather than trusting this note. */
+     text needs a combined tint of about 0.70 to clear 4.5:1, and
+     `tests/e2e/hero-contrast.spec.ts` measures what actually renders. */
   background-image: linear-gradient(
     to top,
-    color-mix(in srgb, var(--color-brand-band) 94%, transparent) 0%,
-    color-mix(in srgb, var(--color-brand-band) 88%, transparent) 42%,
-    color-mix(in srgb, var(--color-brand-band) 78%, transparent) 84%,
-    color-mix(in srgb, var(--color-brand-band) 30%, transparent) 100%
+    var(--color-brand-band) 0%,
+    color-mix(in srgb, var(--color-brand-band) 88%, transparent) 20%,
+    color-mix(in srgb, var(--color-brand-band) 78%, transparent) 40%,
+    transparent 66%
   );
 }
 
@@ -195,6 +190,78 @@
         color-mix(in srgb, var(--color-brand-band) 44%, transparent) 62%,
         transparent 78%
       );
+  }
+}
+
+/* The foot of a photograph that carries words. Opaque enough where the words
+   start that their contrast does not depend on the picture. */
+@utility tile-foot {
+  background-image: linear-gradient(
+    to top,
+    var(--color-brand-band) 0%,
+    color-mix(in srgb, var(--color-brand-band) 90%, transparent) 50%,
+    color-mix(in srgb, var(--color-brand-band) 74%, transparent) calc(100% - 4rem),
+    transparent 100%
+  );
+}
+
+@utility photo-caption {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-footer) 92%, transparent) 0%,
+    color-mix(in srgb, var(--color-footer) 78%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+/* Equal cells with a hairline before each, two to a row on a phone. */
+@utility fact-cells {
+  & > * {
+    border-left: 1px solid color-mix(in srgb, var(--color-ink) 19%, transparent);
+  }
+  @media (width >= 64rem) {
+    & > :last-child {
+      border-right: 1px solid color-mix(in srgb, var(--color-ink) 19%, transparent);
+    }
+  }
+}
+
+/* Columns under one heavy rule, divided by hairlines. The first cell of a row
+   has no divider; its left edge is the edge of the page. The clip hides the
+   divider that would fall there, so it holds at any number of columns. */
+@utility feature-columns {
+  display: grid;
+  overflow: hidden;
+  border-top: 2px solid var(--color-brand-band);
+
+  & > * {
+    margin-left: -1px;
+    padding: 1.75rem 1.625rem 1.875rem;
+    border-left: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+    margin-bottom: -1px;
+  }
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(var(--feature-sm, 2), minmax(0, 1fr));
+  }
+  @media (width < 40rem) {
+    & > * {
+      padding-inline: 1px 0;
+    }
+  }
+  [data-theme="inverse"] & {
+    border-top-color: var(--color-sun);
+  }
+  [data-theme="inverse"] & > * {
+    border-color: color-mix(in srgb, var(--color-paper) 20%, transparent);
+  }
+}
+
+@utility feature-icon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+  [data-theme="inverse"] & {
+    color: var(--color-sun);
   }
 }
 

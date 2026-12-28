@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { SectionRenderer } from "@/sections/SectionRenderer";
 import { content, readOptions } from "@/content";
+import { homeSections } from "@/content/fixtures/home";
 import { sectionRegistry, sectionTypes } from "@/sections/registry";
 import { sectionSchema, type Section } from "@/sections/section";
 import type { SectionContext } from "@/sections/context";
@@ -35,7 +36,12 @@ function sample(type: Section["type"], variant: string): Section | null {
       title: `${definition.label} — ${variant}`,
       align: "start",
     },
-    data: definition.defaults,
+    // The slider is the exception: one default quote has nothing to slide, so
+    // it takes the six the home page keeps (hidden there, D-167).
+    data:
+      type === "testimonials"
+        ? homeSections.find((section) => section.type === type)?.data
+        : definition.defaults,
   });
 
   // A sample that will not parse is a bug in the defaults, and the unit tests

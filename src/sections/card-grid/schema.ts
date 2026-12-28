@@ -24,6 +24,8 @@ export const cardSchema = z.object({
 export const cardGridSchema = z.object({
   columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(3),
   cards: z.array(cardSchema).min(2).max(8),
+  /** Buttons under the grid, such as "View all". */
+  actions: z.array(linkValueSchema).max(2).default([]),
 });
 
 export type CardGridData = z.infer<typeof cardGridSchema>;

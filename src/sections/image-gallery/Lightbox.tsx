@@ -95,7 +95,7 @@ export function Lightbox({
       <div
         ref={gridRef}
         className={cx(
-          "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_img]:cursor-zoom-in [&_img]:focus-visible:outline-2 [&_img]:focus-visible:outline-offset-2 [&_img]:focus-visible:outline-brand",
+          "[&_img]:cursor-zoom-in [&_img]:focus-visible:outline-2 [&_img]:focus-visible:-outline-offset-4 [&_img]:focus-visible:outline-sun",
           className,
         )}
       >
@@ -109,36 +109,55 @@ export function Lightbox({
           if (event.key === "ArrowRight") move(1);
           if (event.key === "ArrowLeft") move(-1);
         }}
-        className="m-auto max-h-[90dvh] w-[min(92vw,70rem)] rounded-lg bg-paper p-0 backdrop:bg-ink/80"
+        aria-label="Photo viewer"
+        // A click on the ground around the photograph closes it.
+        onClick={(event) => {
+          const target = event.target as HTMLElement;
+          if (!target.closest("img, button, figcaption")) close();
+        }}
+        className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-footer/93 open:grid open:place-items-center"
       >
         {current ? (
-          <figure className="flex flex-col">
+          <figure className="grid justify-items-center gap-3.5 px-4 pt-16 pb-5">
             {/* eslint-disable-next-line @next/next/no-img-element -- plain file
                 until the media library lands in Phase 4. */}
             <img
               {...mediaImgProps(current.src)}
-              sizes="min(92vw, 70rem)"
+              sizes="min(100vw, 1100px)"
               alt={current.alt}
-              className="max-h-[70dvh] w-full bg-ink object-contain"
+              className="max-h-[calc(100dvh-9.5rem)] max-w-[min(1100px,calc(100vw-2rem))] rounded-sm object-contain"
             />
-            <figcaption className="flex items-center justify-between gap-4 p-4">
-              <span className="text-sm text-ink-2">{current.caption ?? current.alt}</span>
-              <span className="tabular shrink-0 text-code text-ink-3">
+            <figcaption className="flex gap-[1.375rem] text-[1.08rem] font-semibold text-paper">
+              <span>{current.caption ?? current.alt}</span>
+              <span className="tabular shrink-0 font-normal text-paper/75">
                 {(index ?? 0) + 1} / {images.length}
               </span>
             </figcaption>
           </figure>
         ) : null}
 
-        <div className="absolute top-3 right-3 flex items-center gap-1">
-          {images.length > 1 ? (
-            <>
-              <Control onClick={() => move(-1)} icon="caretLeft" label="Previous image" />
-              <Control onClick={() => move(1)} icon="caretRight" label="Next image" />
-            </>
-          ) : null}
-          <Control onClick={close} icon="close" label="Close" />
-        </div>
+        {images.length > 1 ? (
+          <>
+            <Control
+              onClick={() => move(-1)}
+              icon="caretLeft"
+              label="Previous image"
+              className="top-[calc(50%-1.625rem)] left-4 size-13"
+            />
+            <Control
+              onClick={() => move(1)}
+              icon="caretRight"
+              label="Next image"
+              className="top-[calc(50%-1.625rem)] right-4 size-13"
+            />
+          </>
+        ) : null}
+        <Control
+          onClick={close}
+          icon="close"
+          label="Close"
+          className="top-3 right-4 size-[2.875rem]"
+        />
       </dialog>
     </>
   );
@@ -148,18 +167,23 @@ function Control({
   onClick,
   icon,
   label,
+  className,
 }: {
   onClick: () => void;
   icon: "caretLeft" | "caretRight" | "close";
   label: string;
+  className: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="rounded-sm bg-paper/90 p-2 text-ink transition-colors duration-(--dur-fast) hover:bg-paper-2"
+      className={cx(
+        "absolute grid place-items-center rounded-full bg-paper text-brand-band transition-colors duration-(--dur-fast) hover:bg-sun focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun",
+        className,
+      )}
     >
-      <Icon name={icon} size="sm" label={label} />
+      <Icon name={icon} size="md" label={label} />
     </button>
   );
 }

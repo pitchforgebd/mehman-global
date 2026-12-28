@@ -1568,3 +1568,17 @@ Decision, Phase 1 (design system and shared layout):
 - **Page hero** is always petrol, carries the breadcrumb, fills its right half with the photograph, and shows the route map when there is none. A page hero with no photograph no longer prints "Photo required".
 - **Form control borders** are `#7f9a98`, darker than the design's `#a8bfbd`, which is 1.9:1 on white; controls need 3:1.
 - **Hero shade** is stronger below 1024 px. The contrast test had been hiding the photograph along with the text, so it measured the plain band; with the photograph in place the route code and heading came out at 2.7 to 3.8:1. The test now keeps the picture and waits for the outgoing slide.
+
+## D-167 -- Redesign Phase 2: every existing page in the new design, same data
+
+Context: Phase 2 of the task in D-166. No database change; sections keep their types, variants and stored data.
+
+- **Home order** follows the approved page: hero, facts strip, who we are, what we do, job seekers, employers, how a demand is filled, how we work, where we deploy, gallery, trusted by, consultation, closing band. The films and the placeholder quotes stay in the fixture, hidden. This is the fixture, which seeds a new database only. **The live home is stored in its own database and does not change order until a separate, non-overwriting script is run at release.**
+- **Hero** drops the airport codes and badges. Their fields left the editor; the schema still reads them, so saved pages parse. The counter is "1 / 3" with previous, next and pause, plus swipe.
+- **`stats` band** is a yellow strip, credentials first. Unconfirmed figures keep their "to confirm" mark where an editor shows them; the home fixture no longer has any.
+- **`card-grid` `icon`** becomes photograph tiles once every card has a picture, otherwise icon columns. New optional `actions` (buttons under the cards), and `cta` on `image-gallery` (button beside the heading).
+- **`route-network` `cards`** is the map (`public/img/deploy-map.svg`, a file rather than inline markup because 90 KB would be sent twice with each page) over flag cards that open the CV form. Flags are matched by country name (`src/lib/flags.ts`); a country without a flag uses the editor's picture.
+- **Service cards** use the photograph from the top of the service's own page, read from what is published. Nothing new to fill in.
+- **Empty photo slots print nothing.** `MediaFrame` and `PhotoCaption` are deleted. The managing director's block shows no portrait or name until both are real.
+- **Not copied from the design:** the "Trade test record TT-2026-0418, Verified" card. No such record exists. The same invented reference is gone from the fixture's photo caption.
+- **"View more categories" and "View all solutions"** wait for Phase 3, when their pages exist. Category cards open the CV form until then.

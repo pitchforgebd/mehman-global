@@ -2,10 +2,15 @@ import { z } from "zod";
 
 import { linkValueSchema } from "@/sections/link";
 
-/** One slide: a photograph, a claim, and up to two ways to act on it. */
+/**
+ * One slide: a photograph, a claim, and up to two ways to act on it.
+ *
+ * The route codes and badges left the design in D-167. They stay readable so
+ * that pages saved with them still parse.
+ */
 export const heroSlideSchema = z.object({
-  routeFrom: z.string().length(3),
-  routeTo: z.string().length(3),
+  routeFrom: z.string().length(3).optional(),
+  routeTo: z.string().length(3).optional(),
   title: z.string().min(1).max(90),
   intro: z.string().min(1).max(260),
   /** Full-bleed photograph, changing with the slide. */

@@ -1,5 +1,5 @@
+import { ButtonLink } from "@/components/ui/Button";
 import { Heading } from "@/components/ui/Heading";
-import { Icon } from "@/icons/Icon";
 import { Section } from "@/components/ui/Section";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { officeById } from "@/sections/context";
@@ -26,39 +26,37 @@ export function MapEmbedSection({ section, ctx, headingId }: SectionProps<"map-e
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
-      <Heading id={headingId} {...headingProps(section.heading)} />
-
-      <div className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+      <div
+        data-theme="inverse"
+        className="grid overflow-hidden rounded-sm bg-brand-band text-paper md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      >
+        <div className="flex flex-col items-start gap-4 p-[clamp(1.75rem,4vw,3.25rem)]">
+          <Heading id={headingId} {...headingProps(section.heading)} />
+          <address className="text-[1.1rem] not-italic">
+            <span className="block text-base text-paper/75">
+              {office.isHeadOffice ? "Head office" : office.city}
+            </span>
+            {office.address}
+          </address>
+          <ButtonLink
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="lg"
+            icon="arrowRight"
+            className="mt-3"
+          >
+            Open in Google Maps
+          </ButtonLink>
+        </div>
         <iframe
           src={embed}
           title={`Map showing ${office.address}`}
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
-          className="w-full rounded-lg border border-rule"
-          style={{ height: section.data.height }}
+          className="block w-full"
+          style={{ height: "100%", minHeight: section.data.height }}
         />
-
-        <div className="flex flex-col justify-between gap-6 rounded-lg border border-rule bg-paper-2 p-6">
-          <div className="flex flex-col gap-4">
-            <span className="text-label text-ink-3">
-              {office.isHeadOffice ? "Head office" : office.city}
-            </span>
-            <address className="flex items-start gap-2.5 text-ink not-italic">
-              <Icon name="location" size="md" decorative className="mt-0.5 shrink-0 text-brand" />
-              <span className="leading-relaxed">{office.address}</span>
-            </address>
-          </div>
-
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-2 border-b border-brand/40 pb-0.5 text-sm font-medium text-brand-deep transition-colors duration-(--dur-fast) hover:border-brand"
-          >
-            Open in Google Maps
-            <Icon name="arrowRight" size="sm" decorative />
-          </a>
-        </div>
       </div>
     </Section>
   );

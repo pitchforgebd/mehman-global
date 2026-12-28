@@ -1,16 +1,18 @@
 import NextLink from "next/link";
 
-import { Container } from "@/components/ui/Container";
-import { DataLabel } from "@/components/ui/DataLabel";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Icon } from "@/icons/Icon";
 import { Reveal } from "@/components/motion/Reveal";
-import { PhotoCaption } from "@/components/site/PhotoCaption";
+import { CARD, CARD_LINK } from "@/components/site/PhotoCard";
+import { MediaImage } from "@/components/site/MediaImage";
+import { chip } from "@/components/site/chip";
 import { Eyebrow } from "@/components/ui/Heading";
 import { cx } from "@/lib/cx";
 import { revealDelay } from "@/lib/reveal-delay";
 import type { Category, PostSummary } from "@/content/contract";
 import type { TocEntry } from "@/lib/rich-text-toc";
-import { mediaImgProps } from "@/lib/media-url";
+
+type BreadcrumbItems = React.ComponentProps<typeof Breadcrumbs>["items"];
 
 /**
  * The blog's own furniture — docs/03 section 3.8.
@@ -20,54 +22,82 @@ import { mediaImgProps } from "@/lib/media-url";
  * read rather than easier.
  */
 
-/** A post card. The whole tile is the link, not a "read more" stub inside it. */
-export function PostCard({ post, featured = false }: { post: PostSummary; featured?: boolean }) {
-  // The feature card keeps the split layout: it is the one post the index is
-  // leading with, and it needs the room. Everything else is the site's photo
-  // caption (D-078), so a post card, a corridor and a category are one shape.
-  if (!featured) {
-    return (
-      <PhotoCaption
-        brief={post.title}
-        ratio="16/9"
-        {...(post.cover ? { src: post.cover, alt: post.coverAlt ?? "" } : {})}
-        tone="paper"
-        eyebrow={post.categoryName}
-        title={post.title}
-        href={`/blog/${post.slug}`}
-      >
-        <p className="text-sm text-ink-2">{post.excerpt}</p>
-        <PostMeta post={post} className="mt-auto pt-2" />
-      </PhotoCaption>
-    );
-  }
-
+/**
+ * A post card. The whole tile is the link, not a "read more" stub inside it.
+ *
+ * The one the index leads with runs the full width, photograph beside words.
+ * Titles are h2 on the index, where the page's own heading is the h1, and h3
+ * under a section heading.
+ */
+export function PostCard({
+  post,
+  featured = false,
+  level = 3,
+}: {
+  post: PostSummary;
+  featured?: boolean;
+  level?: 2 | 3;
+}) {
+  const Title = `h${level}` as const;
   return (
     <NextLink
       href={`/blog/${post.slug}`}
-      className={cx(
-        "group/card flex h-full flex-col overflow-hidden rounded-lg border border-rule bg-paper shadow-(--shadow-card)",
-        "transition-[border-color,box-shadow] duration-(--dur-fast)",
-        "hover:border-brand hover:shadow-(--shadow-card-hover)",
-        "md:grid md:grid-cols-2 md:items-stretch",
-      )}
+      className={cx(CARD, CARD_LINK, featured && "md:grid md:grid-cols-2")}
     >
       {post.cover ? (
-        // eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose
-        <img
-          {...mediaImgProps(post.cover)}
-          alt={post.coverAlt ?? ""}
-          aria-hidden={post.coverAlt ? undefined : "true"}
-          loading="eager"
-          className="h-full min-h-64 w-full object-cover"
-        />
+        <div
+          className={cx(
+            "relative aspect-3/2 shrink-0 overflow-hidden",
+            featured && "md:aspect-auto md:min-h-80",
+          )}
+        >
+          <MediaImage
+            media={post.cover}
+            alt={post.coverAlt ?? ""}
+            priority={featured}
+            className="absolute inset-0"
+            sizes={
+              featured ? "(min-width: 768px) 40rem, 100vw" : "(min-width: 1024px) 25rem, 100vw"
+            }
+          />
+        </div>
       ) : null}
 
-      <div className="flex flex-1 flex-col gap-2 p-7 md:p-8">
-        <DataLabel className="text-brand-deep">{post.categoryName}</DataLabel>
-        <h3 className="text-h2 text-balance text-ink">{post.title}</h3>
-        <p className="measure text-ink-2">{post.excerpt}</p>
-        <PostMeta post={post} className="mt-auto pt-4" />
+      <div
+        className={cx(
+          "flex flex-1 flex-col items-start gap-2 px-[1.375rem] pt-5 pb-6",
+          featured && "md:justify-center md:p-[clamp(1.5rem,4vw,3rem)]",
+        )}
+      >
+        <span className="rounded-xs bg-sun px-2.5 py-0.5 text-[0.88rem] font-semibold text-ink">
+          {post.categoryName}
+        </span>
+        <Title
+          className={cx(
+            "text-ink",
+            featured
+              ? "text-[clamp(1.5rem,2.6vw,2.1rem)] leading-tight font-[650] [font-stretch:108%]"
+              : "text-h3",
+          )}
+        >
+          {post.title}
+        </Title>
+        <p className="text-base text-ink-2">{post.excerpt}</p>
+        <PostMeta post={post} className="text-ink-2" />
+        <span
+          className={cx(
+            "inline-flex items-center gap-2 pt-2 font-semibold text-brand-deep",
+            !featured && "mt-auto",
+          )}
+        >
+          Read
+          <Icon
+            name="arrowRight"
+            size="sm"
+            decorative
+            className="transition-transform duration-(--dur-fast) group-hover/card:translate-x-1"
+          />
+        </span>
       </div>
     </NextLink>
   );
@@ -75,7 +105,7 @@ export function PostCard({ post, featured = false }: { post: PostSummary; featur
 
 export function PostMeta({ post, className }: { post: PostSummary; className?: string }) {
   return (
-    <p className={cx("flex flex-wrap items-center gap-2 text-xs text-ink-3", className)}>
+    <p className={cx("flex flex-wrap items-center gap-2 text-[0.95rem]", className)}>
       <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
       <span aria-hidden="true">·</span>
       <span>{post.readingMinutes} min read</span>
@@ -104,17 +134,9 @@ export function CategoryChips({
 }) {
   if (categories.length === 0) return null;
 
-  const chip = (active: boolean) =>
-    cx(
-      "inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-sm transition-colors duration-(--dur-fast)",
-      active
-        ? "border-brand bg-brand text-brand-ink"
-        : "border-rule bg-paper text-ink-2 hover:border-brand hover:text-ink",
-    );
-
   return (
     <nav aria-label="Post categories">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap gap-2.5">
         <li>
           <NextLink
             href="/blog"
@@ -132,7 +154,7 @@ export function CategoryChips({
               {...(activeSlug === category.slug ? { "aria-current": "page" as const } : {})}
             >
               {category.name}
-              <span className="tabular text-xs opacity-70">{category.count}</span>
+              <span className="tabular font-normal">({category.count})</span>
             </NextLink>
           </li>
         ))}
@@ -141,15 +163,39 @@ export function CategoryChips({
   );
 }
 
-export function PostGrid({ posts }: { posts: PostSummary[] }) {
+export function PostGrid({ posts, level = 3 }: { posts: PostSummary[]; level?: 2 | 3 }) {
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((post, index) => (
         <Reveal as="li" key={post.id} delay={revealDelay(index)}>
-          <PostCard post={post} />
+          <PostCard post={post} level={level} />
         </Reveal>
       ))}
     </ul>
+  );
+}
+
+const ASIDE = "rounded-sm border-t-[5px] border-sun bg-paper-2 p-[1.625rem]";
+
+/** Other posts to read next, beside the article. */
+export function MorePosts({ posts }: { posts: PostSummary[] }) {
+  if (posts.length === 0) return null;
+  return (
+    <nav aria-label="More from the desk" className={ASIDE}>
+      <p className="font-bold">More from the desk</p>
+      <ul className="mt-2 divide-y divide-rule">
+        {posts.map((post) => (
+          <li key={post.id}>
+            <NextLink
+              href={`/blog/${post.slug}`}
+              className="block py-3 leading-[1.35] font-semibold hover:text-brand-deep"
+            >
+              {post.title}
+            </NextLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -158,14 +204,14 @@ export function TableOfContents({ entries }: { entries: TocEntry[] }) {
   if (entries.length < 2) return null;
 
   return (
-    <nav aria-label="On this page" className="rounded-lg border border-rule bg-paper-2 p-5">
-      <DataLabel className="text-ink-3">On this page</DataLabel>
-      <ul className="mt-3 flex flex-col gap-2">
+    <nav aria-label="On this page" className={ASIDE}>
+      <p className="font-bold">On this page</p>
+      <ul className="mt-2">
         {entries.map((entry) => (
           <li key={entry.id} className={entry.level === 3 ? "pl-4" : undefined}>
             <a
               href={`#${entry.id}`}
-              className="text-sm text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+              className="block py-1.5 text-base leading-[1.35] text-ink-2 hover:text-brand-deep"
             >
               {entry.text}
             </a>
@@ -212,42 +258,79 @@ export function ShareLinks({ url, title }: { url: string; title: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-label text-ink-3">Share</span>
+      <span className="text-base text-ink-2">Share</span>
       {targets.map((target) => (
         <a
           key={target.label}
           href={target.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-sm border border-rule p-2 text-ink-2 transition-colors duration-(--dur-fast) hover:border-brand hover:text-brand-deep"
+          className="grid size-11 place-items-center rounded-sm border border-rule text-ink-2 transition-colors duration-(--dur-fast) hover:border-brand hover:text-brand-deep"
         >
-          <Icon name={target.icon} size="sm" label={target.label} />
+          <Icon name={target.icon} size="md" label={target.label} />
         </a>
       ))}
     </div>
   );
 }
 
-/** The heading block the three blog routes share. */
+/**
+ * The petrol opening of a blog route: the same block as `page-hero`, for pages
+ * that are not built from sections. With a cover the photograph fills the
+ * right half; without one the route map stands behind the words.
+ */
 export function BlogHeader({
+  crumbs,
   eyebrow,
   title,
   intro,
+  cover,
   children,
 }: {
+  crumbs: BreadcrumbItems;
   eyebrow: string;
   title: string;
   intro?: string;
+  cover?: { src: string; alt: string } | undefined;
   children?: React.ReactNode;
 }) {
   return (
-    <Container className="flex flex-col gap-6 pt-10 pb-12">
-      <div className="flex flex-col gap-3">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 className="max-w-[20ch] text-display-lg text-balance">{title}</h1>
-        {intro ? <p className="measure text-body-lg text-ink-2">{intro}</p> : null}
+    <section
+      data-theme="inverse"
+      className={cx(
+        "relative isolate overflow-hidden bg-brand-band text-paper",
+        cover && "grid lg:min-h-[28.75rem] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]",
+      )}
+    >
+      {cover ? null : (
+        <span
+          aria-hidden="true"
+          className="absolute -top-[10%] -right-[6%] -z-1 aspect-[1140/560] w-[150%] bg-[url(/img/hero-map.svg)] [mask-image:linear-gradient(90deg,transparent_8%,black_60%)] bg-contain bg-no-repeat lg:w-[78%]"
+        />
+      )}
+      <div className="flex flex-col items-start pt-[2.125rem] pr-[clamp(1.25rem,4vw,4rem)] pb-[clamp(2.75rem,5vw,4.25rem)] pl-(--container-inset)">
+        <Breadcrumbs items={crumbs} className="mb-[clamp(1.75rem,4vw,3.375rem)]" />
+        <Eyebrow className="mb-3">{eyebrow}</Eyebrow>
+        <h1
+          className={cx(
+            "text-balance",
+            cover
+              ? "max-w-[24ch] text-[clamp(1.9rem,3.6vw,2.9rem)] leading-[1.1] font-bold [font-stretch:108%]"
+              : "max-w-[22ch] text-display-lg",
+          )}
+        >
+          {title}
+        </h1>
+        {intro ? <p className="mt-5 max-w-[37rem] text-[1.18rem] text-paper/85">{intro}</p> : null}
+        {children}
       </div>
-      {children}
-    </Container>
+      {cover ? (
+        <div className="relative h-[16.875rem] lg:h-auto">
+          <div className="absolute inset-0">
+            <MediaImage media={cover.src} alt={cover.alt} priority />
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

@@ -63,7 +63,11 @@ describe("an uploaded photograph in every section that takes one", () => {
   for (const { where, section } of everySection) {
     if (!JSON.stringify(swapImages(section)).includes(BARE)) continue;
     it(`${where}: ${section.type} (${section.variant}) never asks the browser for the bare path`, () => {
-      const swapped = sectionSchema.parse(swapImages(section));
+      const swapped = sectionSchema.parse({
+        ...(swapImages(section) as object),
+        // A section an editor has hidden still has to work once it is shown.
+        isVisible: true,
+      });
       const html = renderToStaticMarkup(<SectionRenderer sections={[swapped]} ctx={ctx} />);
       expect(html).toContain("abcdef-upload");
       // Followed by `-480.webp`-style suffixes everywhere it is used; a quote,

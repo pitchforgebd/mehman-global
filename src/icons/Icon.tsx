@@ -2,8 +2,8 @@ import type { IconName } from "@/icons/registry";
 import { iconRegistry } from "@/icons/registry";
 import { cx } from "@/lib/cx";
 
-/** One scale, one stroke (unslop). 16 inline, 20 UI, 24 section. */
-const SIZES = { sm: 16, md: 20, lg: 24 } as const;
+/** One scale, one stroke (unslop). 16 inline, 20 UI, 24 section, 36 where the icon leads a column. */
+const SIZES = { sm: 16, md: 20, lg: 24, xl: 36 } as const;
 
 type IconProps = {
   name: IconName;

@@ -1,24 +1,22 @@
+import { ActionLink } from "@/components/site/ActionLink";
 import { albumFilter } from "@/sections/image-gallery/albums";
 import { Heading } from "@/components/ui/Heading";
 import { Lightbox } from "@/sections/image-gallery/Lightbox";
-import { Reveal } from "@/components/motion/Reveal";
+import { MediaImage } from "@/components/site/MediaImage";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
-import { mediaImgProps } from "@/lib/media-url";
 import { envelopeProps, headingProps } from "@/sections/render-props";
-import { revealDelay } from "@/lib/reveal-delay";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
- * A set of photographs — docs/03 section 3.3.
+ * A set of photographs — docs/03 section 3.3, D-167.
  *
  * Alt text is required by the schema, not optional: this section exists to
  * show pictures, and a gallery of unlabelled images is unusable with a screen
  * reader.
  *
- * `masonry` uses CSS columns, so the images keep their own proportions instead
- * of being cropped to a grid; `grid` crops to a consistent ratio where the set
- * is mixed and tidiness matters more.
+ * `masonry` is the mosaic: one large tile and some wide ones among the rest.
+ * `grid` gives every photograph the same frame.
  */
 type GalleryImage = { src: string; alt: string; caption?: string | undefined };
 type ImageSet = { key: string; title?: string; images: GalleryImage[] };
@@ -49,22 +47,61 @@ export function ImageGallerySection({ section, ctx, headingId }: SectionProps<"i
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
-      <Reveal>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <Heading id={headingId} {...headingProps(section.heading)} />
-      </Reveal>
+        {data.cta ? <ActionLink link={data.cta} index={ctx.linkIndex} size="lg" /> : null}
+      </div>
 
-      <div className="mt-10 flex flex-col gap-12">
-        {sets.map((set) => (
-          <div key={set.key} className="flex flex-col gap-5">
-            {set.title && sets.length > 1 ? (
-              <h3 className="text-h3 text-ink">{set.title}</h3>
-            ) : null}
-            <ImageSetGrid images={set.images} variant={variant} lightbox={data.lightbox} />
-          </div>
-        ))}
+      <div className="mt-[clamp(1.75rem,4vw,3.25rem)] flex flex-col gap-12">
+        {sets.map((set) =>
+          set.images.length > 0 ? (
+            <div key={set.key} className="flex flex-col gap-5">
+              {set.title && sets.length > 1 ? <h3 className="text-h3">{set.title}</h3> : null}
+              <ImageSetGrid images={set.images} variant={variant} lightbox={data.lightbox} />
+            </div>
+          ) : null,
+        )}
       </div>
     </Section>
   );
+}
+
+/**
+ * Tile sizes that fill a four-column mosaic without a hole, by how many
+ * photographs there are left to place. Seven make one full pattern: a large
+ * tile with two small ones and a wide one beside it, then two small and a wide.
+ */
+const PATTERN: readonly ("large" | "wide" | "normal")[] = [
+  "large",
+  "normal",
+  "normal",
+  "wide",
+  "normal",
+  "normal",
+  "wide",
+];
+
+export function tileSize(index: number, count: number): "large" | "wide" | "normal" {
+  const whole = Math.floor(count / PATTERN.length) * PATTERN.length;
+  if (index < whole) return PATTERN[index % PATTERN.length] ?? "normal";
+  // What is left over: a last row of one to four plus, for more, the opening
+  // block of the pattern (a large tile and what stands beside it).
+  const rest = count - whole;
+  const at = index - whole;
+  switch (rest) {
+    case 1:
+      return "wide";
+    case 2:
+      return "wide";
+    case 3:
+      return at === 0 ? "wide" : "normal";
+    case 5:
+      return at === 0 ? "large" : "normal";
+    case 6:
+      return at < 2 ? "wide" : "normal";
+    default:
+      return "normal";
+  }
 }
 
 function ImageSetGrid({
@@ -76,39 +113,51 @@ function ImageSetGrid({
   variant: "grid" | "masonry";
   lightbox: boolean;
 }) {
-  const items = images.map((image, index) => (
-    <Reveal
-      key={image.src + index}
-      delay={revealDelay(index)}
-      distance={10}
-      className={cx(variant === "masonry" && "mb-4 break-inside-avoid")}
-    >
-      <figure className="overflow-hidden rounded-lg border border-rule">
-        {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
-        <img
-          {...mediaImgProps(image.src)}
+  const mosaic = variant === "masonry";
+  const className = mosaic
+    ? "grid grid-cols-2 auto-rows-[10rem] gap-3 lg:grid-cols-4 lg:auto-rows-[13.125rem]"
+    : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3";
+
+  const items = images.map((image, index) => {
+    const size = mosaic ? tileSize(index, images.length) : "normal";
+    return (
+      <figure
+        key={image.src + index}
+        className={cx(
+          "group/card relative overflow-hidden rounded-sm bg-brand-band",
+          !mosaic && "aspect-4/3",
+          size === "large" && "col-span-2 row-span-2",
+          size === "wide" && "col-span-2",
+        )}
+      >
+        <MediaImage
+          media={image.src}
           alt={image.alt}
-          loading="lazy"
-          className={cx("w-full", variant === "grid" ? "aspect-4/3 object-cover" : "h-auto")}
+          sizes={
+            size === "normal"
+              ? "(min-width: 1024px) 20rem, 50vw"
+              : "(min-width: 1024px) 40rem, 100vw"
+          }
         />
         {image.caption ? (
-          <figcaption className="bg-paper px-4 py-3 text-sm text-ink-2">{image.caption}</figcaption>
+          <figcaption
+            className={cx(
+              "pointer-events-none absolute inset-x-0 bottom-0 photo-caption px-4 pt-11 pb-3.5 leading-[1.3] font-semibold text-paper",
+              size === "large" ? "text-[1.1rem] lg:text-[1.25rem]" : "text-[0.95rem] lg:text-base",
+            )}
+          >
+            {image.caption}
+          </figcaption>
         ) : null}
       </figure>
-    </Reveal>
-  ));
+    );
+  });
 
   return lightbox ? (
-    <Lightbox images={images}>{items}</Lightbox>
-  ) : (
-    <div
-      className={cx(
-        variant === "masonry"
-          ? "columns-1 gap-4 sm:columns-2 lg:columns-3"
-          : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
-      )}
-    >
+    <Lightbox images={images} className={className}>
       {items}
-    </div>
+    </Lightbox>
+  ) : (
+    <div className={className}>{items}</div>
   );
 }

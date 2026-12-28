@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as m from "motion/react-m";
 
-import { SliderRail } from "@/components/motion/slider-controls";
+import { Container } from "@/components/ui/Container";
+import { SliderButton } from "@/components/motion/slider-controls";
 import { cx } from "@/lib/cx";
 
 /**
@@ -33,19 +34,18 @@ export function Carousel({
   slides,
   autoplaySeconds = 7,
   label = "Highlights",
-  tone = "inverse",
   className,
 }: {
   slides: React.ReactNode[];
   autoplaySeconds?: number;
   label?: string;
-  tone?: "inverse" | "default";
   className?: string | undefined;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(true);
   const regionRef = useRef<HTMLDivElement>(null);
+  const touchX = useRef<number | null>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -79,6 +79,17 @@ export function Carousel({
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
+      // Swipe, on a touch screen only: a mouse drag here is a text selection.
+      onTouchStart={(event) => {
+        touchX.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        const end = event.changedTouches[0]?.clientX;
+        if (touchX.current === null || end === undefined) return;
+        const moved = end - touchX.current;
+        touchX.current = null;
+        if (Math.abs(moved) > 48) go(moved < 0 ? 1 : -1);
+      }}
       onKeyDown={(event) => {
         if (event.key === "ArrowRight") go(1);
         if (event.key === "ArrowLeft") go(-1);
@@ -119,24 +130,32 @@ export function Carousel({
       </div>
 
       {slides.length > 1 ? (
-        <div className={tone === "inverse" ? "absolute inset-x-0 bottom-0 z-10" : "relative mt-10"}>
-          <SliderRail
-            position={index + 1}
-            count={slides.length}
-            progress={(index + 1) / slides.length}
-            tone={tone}
-            onPrev={() => go(-1)}
-            onNext={() => go(1)}
-            prevLabel="Previous slide"
-            nextLabel="Next slide"
-            {...(reduced ? {} : { pause: { paused, toggle: () => setPaused((p) => !p) } })}
-            className={cx(
-              // `lg:pb-20` lifts the rail clear of the stat cards that
-              // straddle the hero's foot from `lg` up (D-080).
-              tone === "inverse" &&
-                "mx-auto w-[calc(100%-2*max(5vw,1.25rem))] max-w-(--container-site) pb-10 lg:pb-28",
+        <div className="absolute inset-x-0 bottom-[2.125rem] z-10">
+          <Container className="flex items-center gap-2.5 font-semibold text-paper">
+            <SliderButton
+              onClick={() => go(-1)}
+              icon="caretLeft"
+              label="Previous slide"
+              tone="inverse"
+            />
+            <span className="tabular min-w-[3.25rem] text-center">
+              {index + 1} / {slides.length}
+            </span>
+            <SliderButton
+              onClick={() => go(1)}
+              icon="caretRight"
+              label="Next slide"
+              tone="inverse"
+            />
+            {reduced ? null : (
+              <SliderButton
+                onClick={() => setPaused((p) => !p)}
+                icon={paused ? "play" : "minus"}
+                label={paused ? "Resume slideshow" : "Pause slideshow"}
+                tone="inverse"
+              />
             )}
-          />
+          </Container>
         </div>
       ) : null}
     </div>

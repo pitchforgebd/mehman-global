@@ -1,11 +1,12 @@
 import NextLink from "next/link";
 
 import { Heading } from "@/components/ui/Heading";
-import { LogoFrame } from "@/components/site/MediaFrame";
 import { Marquee } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
+import { mediaImgProps } from "@/lib/media-url";
 import { resolveLink, type LinkIndex } from "@/sections/link";
 import type { LogoWallData } from "@/sections/logo-wall/schema";
 import type { SectionProps } from "@/sections/render-props";
@@ -47,43 +48,10 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
   if (logos.length === 0) return null;
 
   // A marquee needs enough logos to fill the row twice over; with a handful it
-  // is one logo sliding past again and again (the live home page with its
-  // first client). Below that it lays the same tiles out as a still row.
-  const scrolls = logos.length >= MARQUEE_MIN;
-
-  const body =
-    variant === "marquee" && !scrolls ? (
-      <ul className="mt-10 flex flex-wrap items-center gap-6">
-        {logos.map((logo) => (
-          <li key={logo.name}>
-            <LogoItem logo={logo} index={ctx.linkIndex} className="h-24 w-48" />
-          </li>
-        ))}
-      </ul>
-    ) : variant === "marquee" ? (
-      <Marquee className="mt-10" speedSeconds={60}>
-        {logos.map((logo) => (
-          <LogoItem
-            key={logo.name}
-            logo={logo}
-            index={ctx.linkIndex}
-            className="h-24 w-48 shrink-0"
-          />
-        ))}
-      </Marquee>
-    ) : variant === "single" ? (
-      <div className="mt-10 max-w-xs">
-        {logos[0] ? <LogoItem logo={logos[0]} index={ctx.linkIndex} /> : null}
-      </div>
-    ) : (
-      <ul className="mt-10 grid grid-cols-2 gap-px sm:grid-cols-3 lg:grid-cols-4">
-        {logos.map((logo) => (
-          <li key={logo.name}>
-            <LogoItem logo={logo} index={ctx.linkIndex} />
-          </li>
-        ))}
-      </ul>
-    );
+  // is one logo sliding past again and again. Below that they are the same
+  // cards in a still grid.
+  const scrolls = variant === "marquee" && logos.length >= MARQUEE_MIN;
+  const shown = variant === "single" ? logos.slice(0, 1) : logos;
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -91,9 +59,27 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
         <Heading id={headingId} {...headingProps(section.heading)} />
       </Reveal>
 
-      {body}
+      {scrolls ? (
+        <Marquee className="mt-8 py-3" speedSeconds={60}>
+          {shown.map((logo) => (
+            <LogoCard key={logo.name} logo={logo} index={ctx.linkIndex} className="w-56 shrink-0" />
+          ))}
+        </Marquee>
+      ) : (
+        <ul className="mt-[2.125rem] grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {shown.map((logo) => (
+            <li key={logo.name}>
+              <LogoCard logo={logo} index={ctx.linkIndex} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {data.note ? <p className="mt-6 text-sm text-ink-3">{data.note}</p> : null}
+      {data.note ? (
+        <p className="mt-6 text-[0.95rem] text-ink-2 [[data-theme='inverse']_&]:text-paper/80">
+          {data.note}
+        </p>
+      ) : null}
     </Section>
   );
 }
@@ -101,7 +87,7 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
 /** The fewest logos that read as a moving band rather than one logo repeating. */
 const MARQUEE_MIN = 6;
 
-function LogoItem({
+function LogoCard({
   logo,
   index,
   className,
@@ -110,19 +96,38 @@ function LogoItem({
   index: LinkIndex;
   className?: string;
 }) {
-  const frame = <LogoFrame name={logo.name} src={logo.src} className={className} />;
-  if (!logo.link) return frame;
+  const card = cx(
+    "grid h-full min-h-[9.5rem] place-items-center rounded-sm border border-rule bg-paper px-3 py-4 shadow-(--shadow-lift) sm:px-5 sm:py-6",
+    className,
+  );
+  const mark = logo.src ? (
+    // eslint-disable-next-line @next/next/no-img-element -- see MediaImage
+    <img
+      {...mediaImgProps(logo.src)}
+      sizes="240px"
+      alt={logo.name}
+      loading="lazy"
+      className="h-20 w-full object-contain sm:h-[6.75rem]"
+    />
+  ) : (
+    <span className="text-center font-[650] text-ink">{logo.name}</span>
+  );
 
-  const resolved = resolveLink(logo.link, index);
+  const resolved = logo.link ? resolveLink(logo.link, index) : null;
+  if (!resolved) return <div className={card}>{mark}</div>;
+
   return (
     <NextLink
       href={resolved.href}
       {...(resolved.target ? { target: resolved.target } : {})}
       {...(resolved.rel ? { rel: resolved.rel } : {})}
       {...(resolved.popup ? { "data-popup": resolved.popup } : {})}
-      className="block transition-colors duration-(--dur-fast) hover:border-brand"
+      className={cx(
+        card,
+        "transition-[transform,box-shadow] duration-(--dur-base) hover:-translate-y-1 hover:shadow-(--shadow-lift-hover)",
+      )}
     >
-      {frame}
+      {mark}
     </NextLink>
   );
 }

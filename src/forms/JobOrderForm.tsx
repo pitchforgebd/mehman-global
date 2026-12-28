@@ -229,406 +229,408 @@ export function JobOrderForm() {
         </p>
       ) : null}
 
-      <StepRail current={step} onSelect={setStep} />
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,3.4fr)_minmax(0,8.6fr)]">
+        <StepRail current={step} onSelect={setStep} />
 
-      <div className="flex flex-col gap-6 rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8">
-        <h2 className="text-h3">
-          <span className="tabular text-code text-brand-deep">
-            Step {String(step + 1).padStart(2, "0")}
-          </span>
-          <span className="mt-1 block">{STEPS[step]}</span>
-        </h2>
+        <div className="flex flex-col gap-6 rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)">
+          <h2 className="text-[1.6rem] leading-tight font-bold">
+            <span className="tabular block text-base font-semibold text-brand-deep">
+              Step {step + 1} of {STEPS.length}
+            </span>
+            {STEPS[step]}
+          </h2>
 
-        {step === 0 ? (
-          <div className="flex flex-col gap-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+          {step === 0 ? (
+            <div className="flex flex-col gap-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  id={`${prefix}-company`}
+                  label="Company name"
+                  required
+                  autoComplete="organization"
+                  error={errors.company}
+                  register={register("company")}
+                />
+                <TextField
+                  id={`${prefix}-reference`}
+                  label="Your job order reference"
+                  error={errors.reference}
+                  register={register("reference")}
+                />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  id={`${prefix}-date`}
+                  label="Date"
+                  type="date"
+                  required
+                  error={errors.date}
+                  register={register("date")}
+                />
+                <SelectField
+                  id={`${prefix}-country`}
+                  label="Country of deployment"
+                  required
+                  options={DEPLOYMENT_COUNTRIES}
+                  error={errors.country}
+                  register={register("country")}
+                />
+              </div>
+
               <TextField
-                id={`${prefix}-company`}
-                label="Company name"
-                required
-                autoComplete="organization"
-                error={errors.company}
-                register={register("company")}
+                id={`${prefix}-city`}
+                label="City or project location"
+                error={errors.city}
+                register={register("city")}
               />
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <TextField
+                  id={`${prefix}-contact`}
+                  label="Contact person"
+                  required
+                  autoComplete="name"
+                  error={errors.contactPerson}
+                  register={register("contactPerson")}
+                />
+                <TextField
+                  id={`${prefix}-email`}
+                  label="Business email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  error={errors.email}
+                  register={register("email")}
+                />
+              </div>
+
               <TextField
-                id={`${prefix}-reference`}
-                label="Your job order reference"
-                error={errors.reference}
-                register={register("reference")}
+                id={`${prefix}-phone`}
+                label="Phone or WhatsApp"
+                type="tel"
+                required
+                autoComplete="tel"
+                error={errors.phone}
+                register={register("phone")}
               />
             </div>
+          ) : null}
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                id={`${prefix}-date`}
-                label="Date"
-                type="date"
-                required
-                error={errors.date}
-                register={register("date")}
-              />
-              <SelectField
-                id={`${prefix}-country`}
-                label="Country of deployment"
-                required
-                options={DEPLOYMENT_COUNTRIES}
-                error={errors.country}
-                register={register("country")}
-              />
-            </div>
+          {step === 1 ? (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-paper-2 px-4 py-3">
+                <span className="text-label text-ink-3">Total headcount</span>
+                <span className="tabular text-h3 text-ink" data-testid="job-order-total">
+                  {total}
+                </span>
+              </div>
 
-            <TextField
-              id={`${prefix}-city`}
-              label="City or project location"
-              error={errors.city}
-              register={register("city")}
-            />
+              {errors.rows?.message ? (
+                <p className="text-sm text-danger" role="alert">
+                  {errors.rows.message}
+                </p>
+              ) : null}
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                id={`${prefix}-contact`}
-                label="Contact person"
-                required
-                autoComplete="name"
-                error={errors.contactPerson}
-                register={register("contactPerson")}
-              />
-              <TextField
-                id={`${prefix}-email`}
-                label="Business email"
-                type="email"
-                required
-                autoComplete="email"
-                error={errors.email}
-                register={register("email")}
-              />
-            </div>
+              <ul className="flex flex-col gap-5">
+                {rows.fields.map((field, index) => (
+                  <li
+                    key={field.id}
+                    className="flex flex-col gap-5 rounded-lg border border-rule p-5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="tabular text-code text-ink-3">
+                        Profession {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <IconButton
+                          label="Duplicate this row"
+                          icon="copy"
+                          onClick={() => rows.insert(index + 1, { ...watched.rows[index]! })}
+                        />
+                        <IconButton
+                          label="Remove this row"
+                          icon="close"
+                          disabled={rows.fields.length === 1}
+                          onClick={() => rows.remove(index)}
+                        />
+                      </div>
+                    </div>
 
-            <TextField
-              id={`${prefix}-phone`}
-              label="Phone or WhatsApp"
-              type="tel"
-              required
-              autoComplete="tel"
-              error={errors.phone}
-              register={register("phone")}
-            />
-          </div>
-        ) : null}
-
-        {step === 1 ? (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-paper-2 px-4 py-3">
-              <span className="text-label text-ink-3">Total headcount</span>
-              <span className="tabular text-h3 text-ink" data-testid="job-order-total">
-                {total}
-              </span>
-            </div>
-
-            {errors.rows?.message ? (
-              <p className="text-sm text-danger" role="alert">
-                {errors.rows.message}
-              </p>
-            ) : null}
-
-            <ul className="flex flex-col gap-5">
-              {rows.fields.map((field, index) => (
-                <li
-                  key={field.id}
-                  className="flex flex-col gap-5 rounded-lg border border-rule p-5"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="tabular text-code text-ink-3">
-                      Profession {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <IconButton
-                        label="Duplicate this row"
-                        icon="copy"
-                        onClick={() => rows.insert(index + 1, { ...watched.rows[index]! })}
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <SelectField
+                        id={`${prefix}-rows-${index}-category`}
+                        label="Category"
+                        required
+                        options={CATEGORIES}
+                        error={errors.rows?.[index]?.category}
+                        register={register(`rows.${index}.category`)}
                       />
-                      <IconButton
-                        label="Remove this row"
-                        icon="close"
-                        disabled={rows.fields.length === 1}
-                        onClick={() => rows.remove(index)}
+                      <TextField
+                        id={`${prefix}-rows-${index}-profession`}
+                        label="Profession or designation"
+                        required
+                        error={errors.rows?.[index]?.profession}
+                        register={register(`rows.${index}.profession`)}
                       />
                     </div>
-                  </div>
 
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <SelectField
-                      id={`${prefix}-rows-${index}-category`}
-                      label="Category"
-                      required
-                      options={CATEGORIES}
-                      error={errors.rows?.[index]?.category}
-                      register={register(`rows.${index}.category`)}
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <TextField
+                        id={`${prefix}-rows-${index}-quantity`}
+                        label="Quantity"
+                        type="number"
+                        required
+                        error={errors.rows?.[index]?.quantity}
+                        register={register(`rows.${index}.quantity`, { valueAsNumber: true })}
+                      />
+                      <TextField
+                        id={`${prefix}-rows-${index}-salary`}
+                        label="Salary and allowances"
+                        required
+                        error={errors.rows?.[index]?.salary}
+                        register={register(`rows.${index}.salary`)}
+                      />
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <SelectField
+                        id={`${prefix}-rows-${index}-experience`}
+                        label="Experience"
+                        options={EXPERIENCE}
+                        error={errors.rows?.[index]?.experience}
+                        register={register(`rows.${index}.experience`)}
+                      />
+                      <SelectField
+                        id={`${prefix}-rows-${index}-age`}
+                        label="Age requirement"
+                        options={AGE_RANGES}
+                        error={errors.rows?.[index]?.age}
+                        register={register(`rows.${index}.age`)}
+                      />
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <SelectField
+                        id={`${prefix}-rows-${index}-visa`}
+                        label="Visa or work permit"
+                        options={VISA_ARRANGEMENTS}
+                        error={errors.rows?.[index]?.visaArrangement}
+                        register={register(`rows.${index}.visaArrangement`)}
+                      />
+                      <SelectField
+                        id={`${prefix}-rows-${index}-period`}
+                        label="Deployment period"
+                        options={DEPLOYMENT_PERIODS}
+                        error={errors.rows?.[index]?.deploymentPeriod}
+                        register={register(`rows.${index}.deploymentPeriod`)}
+                      />
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-3">
+                      <TextField
+                        id={`${prefix}-rows-${index}-visa-profession`}
+                        label="Visa profession"
+                        error={errors.rows?.[index]?.visaProfession}
+                        register={register(`rows.${index}.visaProfession`)}
+                      />
+                      <TextField
+                        id={`${prefix}-rows-${index}-project`}
+                        label="Project reference"
+                        error={errors.rows?.[index]?.projectReference}
+                        register={register(`rows.${index}.projectReference`)}
+                      />
+                      <TextField
+                        id={`${prefix}-rows-${index}-centre`}
+                        label="Trade test centre"
+                        error={errors.rows?.[index]?.testCentre}
+                        register={register(`rows.${index}.testCentre`)}
+                      />
+                    </div>
+
+                    <TextareaField
+                      id={`${prefix}-rows-${index}-description`}
+                      label="Job description"
+                      rows={3}
+                      error={errors.rows?.[index]?.description}
+                      register={register(`rows.${index}.description`)}
                     />
-                    <TextField
-                      id={`${prefix}-rows-${index}-profession`}
-                      label="Profession or designation"
-                      required
-                      error={errors.rows?.[index]?.profession}
-                      register={register(`rows.${index}.profession`)}
-                    />
-                  </div>
-
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <TextField
-                      id={`${prefix}-rows-${index}-quantity`}
-                      label="Quantity"
-                      type="number"
-                      required
-                      error={errors.rows?.[index]?.quantity}
-                      register={register(`rows.${index}.quantity`, { valueAsNumber: true })}
-                    />
-                    <TextField
-                      id={`${prefix}-rows-${index}-salary`}
-                      label="Salary and allowances"
-                      required
-                      error={errors.rows?.[index]?.salary}
-                      register={register(`rows.${index}.salary`)}
-                    />
-                  </div>
-
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <SelectField
-                      id={`${prefix}-rows-${index}-experience`}
-                      label="Experience"
-                      options={EXPERIENCE}
-                      error={errors.rows?.[index]?.experience}
-                      register={register(`rows.${index}.experience`)}
-                    />
-                    <SelectField
-                      id={`${prefix}-rows-${index}-age`}
-                      label="Age requirement"
-                      options={AGE_RANGES}
-                      error={errors.rows?.[index]?.age}
-                      register={register(`rows.${index}.age`)}
-                    />
-                  </div>
-
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <SelectField
-                      id={`${prefix}-rows-${index}-visa`}
-                      label="Visa or work permit"
-                      options={VISA_ARRANGEMENTS}
-                      error={errors.rows?.[index]?.visaArrangement}
-                      register={register(`rows.${index}.visaArrangement`)}
-                    />
-                    <SelectField
-                      id={`${prefix}-rows-${index}-period`}
-                      label="Deployment period"
-                      options={DEPLOYMENT_PERIODS}
-                      error={errors.rows?.[index]?.deploymentPeriod}
-                      register={register(`rows.${index}.deploymentPeriod`)}
-                    />
-                  </div>
-
-                  <div className="grid gap-5 sm:grid-cols-3">
-                    <TextField
-                      id={`${prefix}-rows-${index}-visa-profession`}
-                      label="Visa profession"
-                      error={errors.rows?.[index]?.visaProfession}
-                      register={register(`rows.${index}.visaProfession`)}
-                    />
-                    <TextField
-                      id={`${prefix}-rows-${index}-project`}
-                      label="Project reference"
-                      error={errors.rows?.[index]?.projectReference}
-                      register={register(`rows.${index}.projectReference`)}
-                    />
-                    <TextField
-                      id={`${prefix}-rows-${index}-centre`}
-                      label="Trade test centre"
-                      error={errors.rows?.[index]?.testCentre}
-                      register={register(`rows.${index}.testCentre`)}
-                    />
-                  </div>
-
-                  <TextareaField
-                    id={`${prefix}-rows-${index}-description`}
-                    label="Job description"
-                    rows={3}
-                    error={errors.rows?.[index]?.description}
-                    register={register(`rows.${index}.description`)}
-                  />
-                </li>
-              ))}
-            </ul>
-
-            <Button
-              type="button"
-              variant="secondary"
-              icon="plus"
-              iconPosition="start"
-              className="w-fit"
-              disabled={rows.fields.length >= 30}
-              onClick={() => rows.append({ ...emptyRow })}
-            >
-              Add another profession
-            </Button>
-          </div>
-        ) : null}
-
-        {step === 2 ? (
-          <div className="grid gap-5 sm:grid-cols-2">
-            {CONDITION_FIELDS.map((field) => (
-              <SelectField
-                key={field}
-                id={`${prefix}-${field}`}
-                label={CONDITION_LABELS[field]}
-                options={CONDITIONS[field]}
-                error={errors[field]}
-                register={register(field)}
-              />
-            ))}
-
-            <TextareaField
-              id={`${prefix}-benefits`}
-              label="Holidays and other benefits"
-              rows={3}
-              error={errors.benefits}
-              register={register("benefits")}
-            />
-            <TextareaField
-              id={`${prefix}-sponsor`}
-              label="Visa sponsor details"
-              rows={3}
-              error={errors.sponsor}
-              register={register("sponsor")}
-            />
-
-            <div className="sm:col-span-2">
-              <TextareaField
-                id={`${prefix}-description`}
-                label="General description"
-                rows={4}
-                error={errors.description}
-                register={register("description")}
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <TextareaField
-                id={`${prefix}-notes`}
-                label="Additional terms"
-                rows={4}
-                help="Anything that should appear in the demand letter but is not covered above."
-                error={errors.notes}
-                register={register("notes")}
-              />
-            </div>
-          </div>
-        ) : null}
-
-        {step === 3 ? (
-          <div className="flex flex-col gap-4">
-            <p className="measure text-ink-2">
-              Attach the demand letter, the power of attorney or anything else that should travel
-              with this order. PDF, JPG or PNG, up to 5&nbsp;MB each.
-            </p>
-
-            <label
-              htmlFor={`${prefix}-files`}
-              className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-rule bg-paper-2 p-6 transition-colors duration-(--dur-fast) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand hover:border-brand"
-            >
-              <Icon name="upload" size="lg" decorative className="text-brand-deep" />
-              <span className="font-medium text-ink">Choose up to three files</span>
-              <input
-                id={`${prefix}-files`}
-                type="file"
-                multiple
-                accept="application/pdf,image/jpeg,image/png"
-                className="sr-only"
-                aria-describedby={filesError ? `${prefix}-files-error` : undefined}
-                onChange={(event) => chooseFiles(Array.from(event.target.files ?? []))}
-              />
-            </label>
-
-            {filesError ? (
-              <p id={`${prefix}-files-error`} role="alert" className="text-sm text-danger">
-                {filesError}
-              </p>
-            ) : null}
-
-            {files.length > 0 ? (
-              <ul className="flex flex-col gap-2">
-                {files.map((file) => (
-                  <li key={file.name} className="flex items-center gap-2 text-sm text-ink-2">
-                    <Icon name="pdf" size="sm" decorative className="text-ink-3" />
-                    {file.name}
                   </li>
                 ))}
               </ul>
+
+              <Button
+                type="button"
+                variant="secondary"
+                icon="plus"
+                iconPosition="start"
+                className="w-fit"
+                disabled={rows.fields.length >= 30}
+                onClick={() => rows.append({ ...emptyRow })}
+              >
+                Add another profession
+              </Button>
+            </div>
+          ) : null}
+
+          {step === 2 ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              {CONDITION_FIELDS.map((field) => (
+                <SelectField
+                  key={field}
+                  id={`${prefix}-${field}`}
+                  label={CONDITION_LABELS[field]}
+                  options={CONDITIONS[field]}
+                  error={errors[field]}
+                  register={register(field)}
+                />
+              ))}
+
+              <TextareaField
+                id={`${prefix}-benefits`}
+                label="Holidays and other benefits"
+                rows={3}
+                error={errors.benefits}
+                register={register("benefits")}
+              />
+              <TextareaField
+                id={`${prefix}-sponsor`}
+                label="Visa sponsor details"
+                rows={3}
+                error={errors.sponsor}
+                register={register("sponsor")}
+              />
+
+              <div className="sm:col-span-2">
+                <TextareaField
+                  id={`${prefix}-description`}
+                  label="General description"
+                  rows={4}
+                  error={errors.description}
+                  register={register("description")}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <TextareaField
+                  id={`${prefix}-notes`}
+                  label="Additional terms"
+                  rows={4}
+                  help="Anything that should appear in the demand letter but is not covered above."
+                  error={errors.notes}
+                  register={register("notes")}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {step === 3 ? (
+            <div className="flex flex-col gap-4">
+              <p className="measure text-ink-2">
+                Attach the demand letter, the power of attorney or anything else that should travel
+                with this order. PDF, JPG or PNG, up to 5&nbsp;MB each.
+              </p>
+
+              <label
+                htmlFor={`${prefix}-files`}
+                className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-rule bg-paper-2 p-6 transition-colors duration-(--dur-fast) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand hover:border-brand"
+              >
+                <Icon name="upload" size="lg" decorative className="text-brand-deep" />
+                <span className="font-medium text-ink">Choose up to three files</span>
+                <input
+                  id={`${prefix}-files`}
+                  type="file"
+                  multiple
+                  accept="application/pdf,image/jpeg,image/png"
+                  className="sr-only"
+                  aria-describedby={filesError ? `${prefix}-files-error` : undefined}
+                  onChange={(event) => chooseFiles(Array.from(event.target.files ?? []))}
+                />
+              </label>
+
+              {filesError ? (
+                <p id={`${prefix}-files-error`} role="alert" className="text-sm text-danger">
+                  {filesError}
+                </p>
+              ) : null}
+
+              {files.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                  {files.map((file) => (
+                    <li key={file.name} className="flex items-center gap-2 text-sm text-ink-2">
+                      <Icon name="pdf" size="sm" decorative className="text-ink-3" />
+                      {file.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
+          {step === 4 ? (
+            <div className="flex flex-col gap-6">
+              <Summary
+                files={files.map((file) => file.name)}
+                values={watched}
+                total={total}
+                onEdit={setStep}
+              />
+
+              <p className="measure text-sm text-ink-2">
+                By submitting this order you confirm that the terms above are the terms you will
+                offer, and that they comply with the labour law of the country of deployment.
+              </p>
+
+              <CaptchaField
+                id={`${prefix}-captcha`}
+                question={captcha.question}
+                failed={captcha.failed}
+                error={errors.captchaAnswer}
+                register={register("captchaAnswer")}
+              />
+
+              <ConsentField
+                id={`${prefix}-consent`}
+                error={errors.consent}
+                register={register("consent")}
+              />
+            </div>
+          ) : null}
+
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {step > 0 ? (
+              <Button type="button" variant="secondary" onClick={() => setStep(step - 1)}>
+                Back
+              </Button>
             ) : null}
-          </div>
-        ) : null}
 
-        {step === 4 ? (
-          <div className="flex flex-col gap-6">
-            <Summary
-              files={files.map((file) => file.name)}
-              values={watched}
-              total={total}
-              onEdit={setStep}
-            />
-
-            <p className="measure text-sm text-ink-2">
-              By submitting this order you confirm that the terms above are the terms you will
-              offer, and that they comply with the labour law of the country of deployment.
-            </p>
-
-            <CaptchaField
-              id={`${prefix}-captcha`}
-              question={captcha.question}
-              failed={captcha.failed}
-              error={errors.captchaAnswer}
-              register={register("captchaAnswer")}
-            />
-
-            <ConsentField
-              id={`${prefix}-consent`}
-              error={errors.consent}
-              register={register("consent")}
-            />
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        {step > 0 ? (
-          <Button type="button" variant="secondary" onClick={() => setStep(step - 1)}>
-            Back
-          </Button>
-        ) : null}
-
-        {step < STEPS.length - 1 ? (
-          /* Keyed apart: without it React reuses one DOM node and flips its
+            {step < STEPS.length - 1 ? (
+              /* Keyed apart: without it React reuses one DOM node and flips its
              type to "submit" during the click, which then submits. */
-          <Button key="continue" type="button" icon="arrowRight" onClick={() => void next()}>
-            Continue
-          </Button>
-        ) : (
-          <Button key="submit" type="submit" icon="arrowRight" disabled={isSubmitting}>
-            {isSubmitting ? "Submitting…" : "Submit job order"}
-          </Button>
-        )}
+              <Button key="continue" type="button" icon="arrowRight" onClick={() => void next()}>
+                Continue
+              </Button>
+            ) : (
+              <Button key="submit" type="submit" icon="arrowRight" disabled={isSubmitting}>
+                {isSubmitting ? "Submitting…" : "Submit job order"}
+              </Button>
+            )}
 
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm("Clear everything you have entered?")) {
-              clearDraft();
-              reset();
-              setStep(0);
-            }
-          }}
-          className="ml-auto text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline"
-        >
-          Reset form
-        </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Clear everything you have entered?")) {
+                  clearDraft();
+                  reset();
+                  setStep(0);
+                }
+              }}
+              className="ml-auto text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+            >
+              Reset form
+            </button>
+          </div>
+        </div>
       </div>
     </form>
   );
@@ -636,7 +638,10 @@ export function JobOrderForm() {
 
 function StepRail({ current, onSelect }: { current: number; onSelect: (step: number) => void }) {
   return (
-    <ol className="flex flex-wrap gap-2">
+    <ol
+      data-theme="inverse"
+      className="grid grid-cols-5 gap-1 rounded-sm bg-brand-band p-3.5 text-paper lg:grid-cols-1"
+    >
       {STEPS.map((label, index) => {
         const state = index === current ? "current" : index < current ? "done" : "todo";
         return (
@@ -651,14 +656,22 @@ function StepRail({ current, onSelect }: { current: number; onSelect: (step: num
               className={cx(
                 // No colour transition: the number inside inherits it, and WebKit
                 // can hold white text on the new pale ground part-way through.
-                "flex items-center gap-2 rounded-sm border px-3 py-2 text-sm",
-                state === "current" && "border-brand bg-brand text-brand-ink",
-                state === "done" && "border-rule bg-paper text-ink hover:border-brand",
-                state === "todo" && "border-rule bg-paper-2 text-ink-3",
+                "flex min-h-14 w-full items-center justify-center gap-3.5 rounded-sm p-2 text-left leading-[1.3] font-semibold lg:justify-start lg:p-3",
+                state === "current" ? "bg-sun text-ink" : "text-paper/85",
+                state === "done" && "hover:bg-paper/10",
               )}
             >
-              <span className="tabular text-code">{String(index + 1).padStart(2, "0")}</span>
-              <span className="hidden sm:inline">{label}</span>
+              <span
+                className={cx(
+                  "tabular grid size-8 shrink-0 place-items-center rounded-full border-2",
+                  state === "current" && "border-brand-band bg-brand-band text-paper",
+                  state === "done" && "border-brand bg-brand text-brand-ink",
+                  state === "todo" && "border-paper/35",
+                )}
+              >
+                {index + 1}
+              </span>
+              <span className="sr-only lg:not-sr-only">{label}</span>
             </button>
           </li>
         );

@@ -1,5 +1,5 @@
 import { ActionLink } from "@/components/site/ActionLink";
-import { MediaFrame } from "@/components/site/MediaFrame";
+import { MediaImage } from "@/components/site/MediaImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
@@ -61,12 +61,9 @@ export function CtaBandSection({ section, ctx, headingId }: SectionProps<"cta-ba
               {text}
               {buttons}
             </div>
-            <MediaFrame
-              brief={photo.brief}
-              ratio={photo.ratio}
-              {...(photo.src ? { src: photo.src, alt: photo.alt ?? "" } : {})}
-              className="rounded-sm"
-            />
+            <div className="aspect-3/2 overflow-hidden rounded-sm">
+              <MediaImage media={photo.src ?? ""} alt={photo.alt ?? ""} />
+            </div>
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6">

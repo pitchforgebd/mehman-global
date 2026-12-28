@@ -1,6 +1,5 @@
 import { Container } from "@/components/ui/Container";
-import { Icon } from "@/icons/Icon";
-import { cx } from "@/lib/cx";
+import { chip } from "@/components/site/chip";
 import type { SectionProps } from "@/sections/render-props";
 
 /**
@@ -18,25 +17,14 @@ export function AnchorNavSection({ section }: SectionProps<"anchor-nav">) {
     <nav
       aria-label="On this page"
       id={section.anchor}
-      className={cx(
-        "border-y",
-        inverse ? "border-paper/15 bg-brand-band" : "border-rule bg-paper-2",
-      )}
+      className={inverse ? "bg-brand-band" : "bg-paper-2"}
       {...(inverse ? { "data-theme": "inverse" } : {})}
     >
       <Container>
-        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
+        <ul className="flex flex-wrap gap-2.5 py-6">
           {section.data.links.map((item) => (
             <li key={item.anchor}>
-              <a
-                href={`#${item.anchor}`}
-                className={cx(
-                  "inline-flex items-center gap-1.5 text-sm font-medium",
-                  "underline-offset-4 hover:underline",
-                  inverse ? "text-paper" : "text-ink-2 hover:text-ink",
-                )}
-              >
-                <Icon name="caretDown" size="sm" decorative className="text-brand" />
+              <a href={`#${item.anchor}`} className={chip(false)}>
                 {item.label}
               </a>
             </li>

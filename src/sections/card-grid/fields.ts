@@ -22,13 +22,14 @@ export const cardGridFields: Fields = [
         name: "icon",
         label: "Icon",
         type: "icon",
-        showWhen: { variant: ["icon", "compact", "numbered"] },
+        showWhen: { variant: ["icon", "compact"] },
       },
       {
         name: "media",
         label: "Photograph",
         type: "image",
-        showWhen: { variant: ["image", "link-tile", "compact"] },
+        help: "In the icon layout, give every card one and they become photograph tiles.",
+        showWhen: { variant: ["icon", "image", "link-tile", "compact"] },
       },
       {
         name: "tag",
@@ -42,5 +43,12 @@ export const cardGridFields: Fields = [
       { name: "text", label: "Text", type: "textarea", maxLength: 220 },
       { name: "link", label: "Link", type: "link" },
     ],
+  },
+  {
+    name: "actions",
+    label: "Buttons under the cards",
+    type: "list",
+    max: 2,
+    of: [{ name: "link", label: "Button", type: "link" }],
   },
 ];

@@ -20,8 +20,8 @@ const JobOrderForm = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <p className="text-sm text-ink-3">Loading the form…</p>
-        <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+        <p className="text-base text-ink-2">Loading the form…</p>
+        <div className="h-64 animate-pulse rounded-sm border-t-[5px] border-sun bg-paper shadow-(--shadow-lift)" />
       </div>
     ),
   },

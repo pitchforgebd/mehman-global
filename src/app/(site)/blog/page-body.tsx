@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { BlogHeader, CategoryChips, PostCard, PostGrid } from "@/components/site/blog";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Pagination } from "@/components/ui/Pagination";
@@ -57,17 +56,15 @@ export default async function BlogIndexPage({
         ])}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Blog" }]} />
-      </Container>
-
       <BlogHeader
+        crumbs={[{ label: "Home", href: "/" }, { label: "Blog" }]}
         eyebrow="Insights and news"
         title="Notes from the desk that does the work"
         intro="What we have learned filling demands, testing trades and moving files through attestation."
-      >
+      />
+      <Container className="pt-[clamp(2.5rem,5vw,4rem)] pb-[1.875rem]">
         <CategoryChips categories={categories} />
-      </BlogHeader>
+      </Container>
 
       {/* The page number comes from the query string, which is runtime data:
           Cache Components will not prerender a component that reads it, so the
@@ -100,14 +97,14 @@ async function PostList({ page }: { page: number }) {
   const rest = featured ? paginated.items.slice(1) : paginated.items;
 
   return (
-    <Container className="flex flex-col gap-10 pb-24">
+    <Container className="flex flex-col gap-7 pb-[clamp(3.5rem,7.5vw,6.5rem)]">
       {featured ? (
         <Reveal>
-          <PostCard post={featured} featured />
+          <PostCard post={featured} featured level={2} />
         </Reveal>
       ) : null}
 
-      {rest.length > 0 ? <PostGrid posts={rest} /> : null}
+      {rest.length > 0 ? <PostGrid posts={rest} level={2} /> : null}
 
       {paginated.items.length === 0 ? <p className="text-ink-2">No posts yet.</p> : null}
 
@@ -128,8 +125,8 @@ function PostListSkeleton() {
           pushed down when the posts arrive (a 0.11 layout shift on a phone
           with the old 16rem block, D-162). */}
       <div className="flex min-h-svh flex-col gap-10">
-        <div className="aspect-video animate-pulse rounded-lg border border-rule bg-paper-2 md:aspect-[21/9]" />
-        <div className="h-64 animate-pulse rounded-lg border border-rule bg-paper-2" />
+        <div className="aspect-video animate-pulse rounded-sm bg-paper-2 md:aspect-[21/9]" />
+        <div className="h-64 animate-pulse rounded-sm bg-paper-2" />
       </div>
     </Container>
   );

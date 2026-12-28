@@ -2,6 +2,7 @@ import { CandidateCvFormLoader } from "@/forms/PanelFormLoader";
 import { Heading } from "@/components/ui/Heading";
 import { JobOrderFormLoader } from "@/forms/JobOrderFormLoader";
 import { Section } from "@/components/ui/Section";
+import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -19,9 +20,16 @@ export function FormEmbedSection({ section, headingId }: SectionProps<"form-embe
     <Section {...envelopeProps(section)} labelledBy={headingId}>
       <Heading id={headingId} {...headingProps(section.heading)} />
 
-      {data.intro ? <p className="mt-4 measure text-body-lg text-ink-2">{data.intro}</p> : null}
+      {data.intro ? (
+        <p className="mt-4 max-w-[46rem] text-[1.12rem] text-ink-2">{data.intro}</p>
+      ) : null}
 
-      <div className="mt-10 max-w-4xl">
+      <div
+        className={cx(
+          (section.heading?.title || data.intro) && "mt-10",
+          data.form === "candidate-cv" && "max-w-4xl",
+        )}
+      >
         {data.form === "job-order" ? <JobOrderFormLoader /> : <CandidateCvFormLoader />}
       </div>
     </Section>

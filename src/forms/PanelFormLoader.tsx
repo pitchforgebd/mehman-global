@@ -36,7 +36,10 @@ const forms = {
 
 function FormSkeleton() {
   return (
-    <div aria-busy="true" className="h-96 animate-pulse rounded-lg border border-rule bg-paper-2" />
+    <div
+      aria-busy="true"
+      className="h-96 animate-pulse rounded-sm border-t-[5px] border-sun bg-paper shadow-(--shadow-lift)"
+    />
   );
 }
 
@@ -44,7 +47,7 @@ export function PanelFormLoader({ kind }: { kind: keyof typeof forms }) {
   const Form = forms[kind];
   if (kind === "job-demand-quick") {
     return (
-      <div className="rounded-lg border border-rule bg-paper p-6 shadow-(--shadow-card) md:p-8">
+      <div className="rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)">
         <Form />
       </div>
     );
