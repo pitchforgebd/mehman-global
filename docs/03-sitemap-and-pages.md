@@ -64,6 +64,7 @@ Desktop: dropdowns open on hover + keyboard focus; Services dropdown may render 
 
 - **Services** (4 links in reference — editable): Local Recruitment, Overseas Recruitment, Construction Manpower Solutions, Hospitality & Facility Management.
 - **Quick Links**: Home, About Us, Blog, Contact Us (+ Privacy Policy, Terms — new).
+- **List pages** (D-171): `/for-employers` under For employers, `/job-categories` under For job seekers, `/countries` under Company.
 
 ### Global UI (all public pages)
 

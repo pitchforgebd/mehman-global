@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { content, readOptions } from "@/content";
 import { env } from "@/env";
+import { isIndexableSite } from "@/lib/indexable";
 
 /**
  * robots.txt — docs/08 section A5, extended by docs/08 section B6 (Phase
@@ -74,13 +75,11 @@ function extraRulesOf(text: string): { rules: Rule[]; sitemaps: string[] } {
 }
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const isProduction = env.NODE_ENV === "production" && !env.APP_URL.includes("localhost");
-
   const opts = await readOptions();
   const settings = await content.getSettings(opts);
   const discourage = settings.crawl.discourageIndexing;
 
-  if (!isProduction || discourage) {
+  if (!isIndexableSite || discourage) {
     return { rules: [{ userAgent: "*", disallow: "/" }] };
   }
 

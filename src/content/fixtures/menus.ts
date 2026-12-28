@@ -18,6 +18,15 @@ const page = (pageId: string, label: string): MenuItem["link"] => ({
   style: "link",
 });
 
+/** A list page the dashboard fills: an address of its own, but no Page record. */
+const list = (href: string, label: string): MenuItem["link"] => ({
+  kind: "url",
+  href,
+  label,
+  style: "link",
+  newTab: false,
+});
+
 const raw = {
   header: [
     {
@@ -67,11 +76,13 @@ const raw = {
         { label: "Legal Documents", link: page("legal-documents", "Legal Documents") },
         { label: "Success Records", link: page("success-records", "Success Records") },
         { label: "Blog", link: page("blog", "Blog") },
+        { label: "Where we deploy", link: list("/countries", "Where we deploy") },
       ],
     },
     {
       title: "For employers",
       items: [
+        { label: "Crews and solutions", link: list("/for-employers", "Crews and solutions") },
         {
           label: "Submit a job demand",
           link: { kind: "popup", popup: "job-order", label: "Submit a job demand", style: "link" },
@@ -87,10 +98,7 @@ const raw = {
           label: "Submit your CV",
           link: { kind: "popup", popup: "cv", label: "Submit your CV", style: "link" },
         },
-        {
-          label: "Open categories",
-          link: { kind: "anchor", anchor: "categories", label: "Open categories", style: "link" },
-        },
+        { label: "Open categories", link: list("/job-categories", "Open categories") },
         { label: "Gallery", link: page("gallery", "Gallery") },
       ],
     },

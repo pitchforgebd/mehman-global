@@ -5,13 +5,14 @@ import { homeSections } from "@/content/fixtures/home";
 import { pages as fixturePages } from "@/content/fixtures/pages";
 import type { Result } from "@/lib/result";
 import { richDocSchema, type RichDoc } from "@/lib/rich-doc";
-import type { LinkValue } from "@/sections/link";
+import { linkValueSchema, type LinkValue } from "@/sections/link";
 import type { Section } from "@/sections/section";
 import { db } from "@/server/db";
 import { proposalFrom } from "@/server/repositories/services";
 import { addClients, updateClient } from "@/server/services/clients";
 import { addImages, createAlbum, updateImage } from "@/server/services/gallery";
 import { uploadImage } from "@/server/services/media";
+import { createMenuItem, reorderMenuItems, updateMenuItem } from "@/server/services/menus";
 import { publishPage } from "@/server/services/pages";
 import { saveService } from "@/server/services/service-details";
 import { saveCountry, saveHeroSlide, saveOffering } from "@/server/services/site-modules";
@@ -263,6 +264,7 @@ export async function importContent(
 
   await services();
   await home();
+  await footer();
   return lines;
 
   /** Each service page gets the simple form's fields, filled from its own sections. */
@@ -293,6 +295,44 @@ export async function importContent(
           isVisible: page.status === "PUBLISHED",
         };
         take(await saveService(page.id, input, { create: false, publish: true }), page.title);
+      });
+    }
+  }
+
+  /**
+   * The footer's links to the new list pages. A page some footer menu already
+   * links to is left alone, wherever that link is and whatever it is called.
+   */
+  async function footer() {
+    const menus = await db.menu.findMany({
+      where: { key: { startsWith: "footer-" } },
+      include: { items: { where: { parentId: null }, orderBy: { sortOrder: "asc" } } },
+    });
+    const linked = new Set(menus.flatMap(({ items }) => items.map((item) => hrefOf(item.link))));
+
+    for (const { key, label, href, first, replacesAnchor } of FOOTER_LINKS) {
+      const menu = menus.find((entry) => entry.key === key);
+      if (!menu) {
+        lines.push({ screen: "Footer", item: label, outcome: "missing" });
+        continue;
+      }
+      await add("Footer", `${label} (${href})`, linked.has(href), async () => {
+        const link: LinkValue = { kind: "url", href, label, style: "link", newTab: false };
+        const old = menu.items.find(
+          (item) => replacesAnchor !== undefined && hrefOf(item.link) === `#${replacesAnchor}`,
+        );
+        if (old) {
+          // Same words, now to the page with all of them instead of a spot on Home.
+          const { label: words, description, icon, isVisible } = old;
+          const input = { label: words, description, icon, isVisible };
+          take(await updateMenuItem(old.id, { ...input, link: { ...link, label: words } }), label);
+          return;
+        }
+        const row = take(await createMenuItem(menu.id, { label, link, isVisible: true }), label);
+        if (first) {
+          const order = [row.id, ...menu.items.map((item) => item.id)];
+          take(await reorderMenuItems(menu.id, null, order), label);
+        }
       });
     }
   }
@@ -331,6 +371,32 @@ export async function importContent(
       );
     });
   }
+}
+
+/** The design's footer links to the list pages, in the columns the seed made. */
+const FOOTER_LINKS: readonly {
+  readonly key: string;
+  readonly label: string;
+  readonly href: string;
+  readonly first?: boolean;
+  readonly replacesAnchor?: string;
+}[] = [
+  { key: "footer-3", label: "Crews and solutions", href: "/for-employers", first: true },
+  {
+    key: "footer-4",
+    label: "Open categories",
+    href: "/job-categories",
+    replacesAnchor: "categories",
+  },
+  { key: "footer-2", label: "Where we deploy", href: "/countries" },
+];
+
+/** Where a stored link goes, for the two kinds the footer's list pages can have. */
+function hrefOf(link: Prisma.JsonValue): string | null {
+  const parsed = linkValueSchema.safeParse(link);
+  if (!parsed.success) return null;
+  if (parsed.data.kind === "url") return parsed.data.href;
+  return parsed.data.kind === "anchor" ? `#${parsed.data.anchor}` : null;
 }
 
 /** The fixtures' readable page ids, as the ids this database gave those pages. */

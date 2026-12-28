@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!item) notFound();
   return listingMetadata({
     path: `${offeringCopy["for-employers"].path}/${item.slug}`,
-    title: item.seoTitle ?? item.title,
+    title: item.seoTitle ?? offeringCopy["for-employers"].metaTitle(item.title),
     description: item.seoDescription ?? item.shortDescription,
     image: item.image,
     settings,

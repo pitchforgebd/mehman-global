@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import { env } from "@/env";
 import { fontVariables } from "@/lib/fonts";
+import { isIndexableSite } from "@/lib/indexable";
 
 import "@/styles/globals.css";
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   },
   description:
     "Licensed Bangladeshi recruitment agency (RL-2337) placing skilled and general workers with employers across the Gulf and Malaysia.",
-  robots: { index: false, follow: false }, // staging default — flipped in Phase 11
+  ...(isIndexableSite ? {} : { robots: { index: false, follow: false } }),
   // No `manifest` field here: `app/manifest.ts` (Phase 9a) is Next's
   // convention-matched route for this and is linked automatically. It
   // replaced a static `public/manifest.webmanifest` file once the manifest

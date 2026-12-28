@@ -288,7 +288,7 @@ export function BlogHeader({
   children,
 }: {
   crumbs: BreadcrumbItems;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   intro?: string;
   cover?: { src: string; alt: string } | undefined;
@@ -310,7 +310,7 @@ export function BlogHeader({
       )}
       <div className="flex flex-col items-start pt-[2.125rem] pr-[clamp(1.25rem,4vw,4rem)] pb-[clamp(2.75rem,5vw,4.25rem)] pl-(--container-inset)">
         <Breadcrumbs items={crumbs} className="mb-[clamp(1.75rem,4vw,3.375rem)]" />
-        <Eyebrow className="mb-3">{eyebrow}</Eyebrow>
+        {eyebrow ? <Eyebrow className="mb-3">{eyebrow}</Eyebrow> : null}
         <h1
           className={cx(
             "text-balance",

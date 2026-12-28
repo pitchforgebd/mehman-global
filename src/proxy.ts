@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { NextResponse, type NextRequest } from "next/server";
 
 import { categories, posts } from "@/content/fixtures/posts";
@@ -346,7 +349,27 @@ const PASSTHROUGH = [
  * but a scanner reading status codes was told every file it guessed exists,
  * and so was every crawler (docs/08 section A1).
  */
-const STATIC_FILE = /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|woff2?|mp4|webm)$/i;
+const STATIC_EXTENSION =
+  /\.(?:svg|png|jpe?g|webp|avif|ico|webmanifest|xml|txt|pdf|woff2?|mp4|webm)$/i;
+
+const PUBLIC_DIR = join(/* turbopackIgnore: true */ process.cwd(), "public");
+
+/**
+ * True for a file `public/` really holds. The extension alone used to be
+ * enough, so `/private/x.png` showed the "not found" page and answered 200
+ * (D-171). If the folder cannot be found the extension decides again: a wrong
+ * status is a smaller fault than a site without its pictures.
+ */
+function isStaticFile(pathname: string): boolean {
+  if (!STATIC_EXTENSION.test(pathname)) return false;
+  if (!existsSync(PUBLIC_DIR)) return true;
+  try {
+    const path = decodeURIComponent(pathname);
+    return !/\.\.|[\\\0]/.test(path) && existsSync(join(PUBLIC_DIR, path));
+  } catch {
+    return false; // Not valid percent-encoding, so not a file's address.
+  }
+}
 
 /**
  * Published pages', posts' and categories' paths, under
@@ -428,7 +451,7 @@ async function isKnownPath(pathname: string): Promise<boolean> {
   if (PASSTHROUGH.some((pattern) => pattern.test(pathname))) return true;
   // A dotfile is never a public asset, whatever it ends in.
   if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;
-  if (STATIC_FILE.test(pathname)) return true;
+  if (isStaticFile(pathname)) return true;
   if (env.CONTENT_SOURCE !== "database") return false;
   return (
     (await knownDynamicPaths()).has(pathname) ||

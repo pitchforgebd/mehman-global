@@ -31,7 +31,6 @@ Six devices, built once and inherited by every section:
 | Device | Where | Component |
 |---|---|---|
 | **Pill eyebrow** | above every section title | `PillEyebrow` in `Heading` |
-| **Icon chip** | service cards, feature rows, contact cards — and nowhere else | `IconChip` |
 | **Photo caption** | a photograph with a solid brand block across its lower-left corner and a round arrow opposite: corridors, categories, blog posts | `PhotoCaption` |
 | **Round controls** | slider arrows, back to top | `SliderRail`, `ScrollTop` |
 | **The step tag** | a solid brand `Step 01` across the top edge of a process card | `process-steps` |
@@ -183,7 +182,7 @@ Principles: motion explains hierarchy and state — it never delays reading.
 - **Parallax on photographs** — the hero's picture and any section background, through `ParallaxLayer` / `ParallaxFrame`. Transform only, oversized so no edge shows, nothing at all under reduced motion. `09` banned parallax outright; the owner asked for it, and the ban it keeps is the one that matters: **never on text**.
 - Banned: parallax on text, scroll-jacking, continuous floating/bobbing elements, rotating elements, animations > 700 ms, animating layout-affecting properties (only `transform`/`opacity`).
 - **No content is ever hidden waiting for a script.** `Reveal` arms itself after mount and only for elements still below the fold, so the server HTML carries no `opacity: 0`, nothing already on screen is touched, and reduced motion arms nothing at all (D-047). Two earlier attempts broke this and left whole sections blank; three e2e cases now hold it — reduced motion, scripts disabled, and a full scroll of the page.
-- Client islands only: `Reveal`, `Stagger`, `CountUp`, `Carousel`, `TrackCarousel`, `GrowRule`, `ParallaxLayer`, `ParallaxFrame`, `Marquee`, `Lightbox`, `MobileNav`. Section components stay Server Components and pass children into these islands.
+- Client islands only: `Reveal`, `Stagger`, `CountUp`, `Carousel`, `TrackCarousel`, `ParallaxLayer`, `ParallaxFrame`, `Marquee`, `Lightbox`, `MobileNav`. Section components stay Server Components and pass children into these islands.
 - Parallax is Motion's `useScroll`, not a CSS scroll timeline: `animation-timeline: view()` runs in Chromium only, which meant Safari and Firefox got no motion at all.
 
 ## 9. Accessibility (WCAG 2.2 AA)

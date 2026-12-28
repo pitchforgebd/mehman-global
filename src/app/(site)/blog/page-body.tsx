@@ -3,12 +3,11 @@ import type { Metadata } from "next";
 
 import { BlogHeader, CategoryChips, PostCard, PostGrid } from "@/components/site/blog";
 import { Container } from "@/components/ui/Container";
-import { JsonLd } from "@/components/site/JsonLd";
 import { Pagination } from "@/components/ui/Pagination";
 import { Reveal } from "@/components/motion/Reveal";
 import { content, readOptions } from "@/content";
-import { env } from "@/env";
-import { graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
+import { listingMetadata } from "@/lib/listing-metadata";
+import { ListingSchema } from "../listing-schema";
 
 /**
  * Blog index — docs/03 section 3.8.
@@ -17,12 +16,19 @@ import { graph, organizationSchema, websiteSchema } from "@/server/seo/schema";
  * reader expects and also the honest one: with four posts, three rows of equal
  * cards would pretend there is more here than there is.
  */
-export const metadata: Metadata = {
-  title: "Insights and news",
-  description:
-    "Notes on overseas recruitment from the desk that does it: demand letters, trade testing, documentation routes and the corridors we serve.",
-  alternates: { canonical: "/blog" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const opts = await readOptions();
+  return listingMetadata({
+    path: "/blog",
+    title: "Insights and news",
+    description:
+      "Notes on overseas recruitment from the desk that does it: demand letters, trade testing, documentation routes and the corridors we serve.",
+    settings: await content.getSettings(opts),
+    version: opts.version,
+  });
+}
+
+const CRUMBS = [{ label: "Home", href: "/" }, { label: "Blog" }];
 
 const PER_PAGE = 9;
 
@@ -49,15 +55,10 @@ export default async function BlogIndexPage({
 
   return (
     <>
-      <JsonLd
-        data={graph([
-          organizationSchema(settings, env.APP_URL),
-          websiteSchema(settings, env.APP_URL),
-        ])}
-      />
+      <ListingSchema settings={settings} crumbs={CRUMBS} />
 
       <BlogHeader
-        crumbs={[{ label: "Home", href: "/" }, { label: "Blog" }]}
+        crumbs={CRUMBS}
         eyebrow="Insights and news"
         title="Notes from the desk that does the work"
         intro="What we have learned filling demands, testing trades and moving files through attestation."

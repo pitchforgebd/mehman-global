@@ -697,14 +697,15 @@ async function loadBreadcrumbs(pageId: string, version: number): Promise<Crumb[]
 
 async function loadLinkIndex(version: number): Promise<LinkIndex> {
   "use cache";
-  cacheTag("pages", "posts", "media", `v:${version}`);
+  cacheTag("pages", "posts", "media", "settings", `v:${version}`);
   cacheLife("max");
 
   const db = await client();
-  const [pages, posts, media] = await Promise.all([
+  const [pages, posts, media, settings] = await Promise.all([
     db.page.findMany({ select: { id: true, slug: true } }),
     db.post.findMany({ select: { id: true, slug: true } }),
     db.media.findMany({ select: { id: true, fileName: true } }),
+    loadSettings(version),
   ]);
 
   return {
@@ -716,6 +717,7 @@ async function loadLinkIndex(version: number): Promise<LinkIndex> {
     },
     posts: Object.fromEntries(posts.map((post) => [post.id, `/blog/${post.slug}`])),
     files: Object.fromEntries(media.map((file) => [file.id, `/media/${file.fileName}`])),
+    phone: settings.contact.phone,
   };
 }
 

@@ -1,4 +1,5 @@
 import type { SectionInput } from "@/sections/section";
+import { OFFICE_PHONE_HREF } from "@/sections/link";
 
 /** Construction Manpower Solutions — docs/03 section 3.7. */
 export const constructionManpowerSections: SectionInput[] = [
@@ -149,7 +150,7 @@ export const constructionManpowerSections: SectionInput[] = [
       text: "Send the trades, the headcount and the programme dates.",
       ctas: [
         { kind: "popup", popup: "job-order", label: "Request a quote", style: "primary" },
-        { kind: "url", href: "tel:+8801700000000", label: "Call the desk", style: "secondary" },
+        { kind: "url", href: OFFICE_PHONE_HREF, label: "Call the desk", style: "secondary" },
       ],
     },
   },

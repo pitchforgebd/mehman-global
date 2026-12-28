@@ -195,7 +195,10 @@ test.describe("public routes", () => {
     // `public/` and let it through to the catch-all, which cannot set a 404
     // status — so every name a scanner guessed came back 200 with an error
     // page, and so did every URL a crawler had wrong (docs/08 section A1).
-    for (const path of ["/.env", "/db-backup.sql", "/wp-config.bak", "/.git/config"]) {
+    // A real extension is no better: `/private/x.png` answered 200 (D-171).
+    const guesses = ["/.env", "/db-backup.sql", "/wp-config.bak", "/.git/config"];
+    const pictures = ["/private/x.png", "/x.png", "/img/nope.jpg", "/docs/licence.pdf"];
+    for (const path of [...guesses, ...pictures]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(404);
     }
@@ -204,7 +207,12 @@ test.describe("public routes", () => {
   test("the files that are real still answer 200", async ({ page }) => {
     // The other half of the rule above: narrowing it must not take out the
     // assets `public/` actually serves, or the manifest and the icons 404.
-    for (const path of ["/manifest.webmanifest", "/robots.txt", "/sitemap.xml"]) {
+    for (const path of [
+      "/manifest.webmanifest",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/img/hero-map.svg",
+    ]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
     }

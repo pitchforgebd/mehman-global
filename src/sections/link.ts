@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isExternal, sanitizeUrl } from "@/lib/url";
+import { isExternal, sanitizeUrl, telHref } from "@/lib/url";
 
 /**
  * A link, stored by intent rather than as a bare href — docs/04 section 3.
@@ -76,7 +76,16 @@ export type LinkIndex = {
   posts: Readonly<Record<string, string>>;
   /** media id → file url */
   files: Readonly<Record<string, string>>;
+  /** The office phone from settings, for links that hold `OFFICE_PHONE_HREF`. */
+  phone?: string;
 };
+
+/**
+ * The stand-in number the first content was written with. It is stored in page
+ * sections already published, so it is read as "the office phone" and replaced
+ * by the one in settings, instead of being edited row by row (D-171).
+ */
+export const OFFICE_PHONE_HREF = "tel:+8801700000000";
 
 export const EMPTY_LINK_INDEX: LinkIndex = { pages: {}, posts: {}, files: {} };
 
@@ -146,7 +155,9 @@ export function resolveLink(link: LinkValue, index: LinkIndex = EMPTY_LINK_INDEX
       return { ...base, href: POPUP_FALLBACK[link.popup], popup: link.popup };
 
     case "url": {
-      const href = sanitizeUrl(link.href);
+      const stored =
+        link.href === OFFICE_PHONE_HREF && index.phone ? telHref(index.phone) : link.href;
+      const href = sanitizeUrl(stored);
       if (!href) {
         throw new UnresolvedLinkError(`Link "${link.label}" has an unsafe href: ${link.href}`);
       }

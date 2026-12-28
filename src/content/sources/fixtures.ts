@@ -176,6 +176,7 @@ export const fixtureSource: ContentSource = {
       // a file yet, and an index entry pointing at a file that does not exist
       // would be worse than an empty map.
       files: {},
+      phone: settings.contact.phone,
     });
   },
 };

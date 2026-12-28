@@ -34,6 +34,8 @@ export const offeringCopy = {
     empty:
       "No solutions are listed at the moment. Send your requirement and a coordinator replies.",
     cardLabel: "View skills",
+    /** Some solutions share their name with a job category; the page title says which it is. */
+    metaTitle: (title: string) => `${title} for employers`,
     othersTitle: "Other solutions",
     othersLabel: "View all solutions",
     closingTitle: "Have a requirement?",

@@ -8,6 +8,7 @@ import { Logo } from "@/components/site/Logo";
 import type { PublicSettings } from "@/content/contract";
 import type { SiteNav } from "@/components/site/nav-data";
 import { popupProps } from "@/lib/popup-props";
+import { telHref } from "@/lib/url";
 
 /**
  * docs/09 section 5, D-166 — a green call to action, then the petrol footer:
@@ -135,7 +136,7 @@ export async function Footer({
                 <address className="not-italic">{head.address}</address>
               </dd>
             </div>
-            <ContactRow label="Phone" value={phone} href={`tel:${phone.replace(/[^+\d]/g, "")}`} />
+            <ContactRow label="Phone" value={phone} href={telHref(phone)} />
             <ContactRow label="Email" value={email} href={`mailto:${email}`} />
             <ContactRow label="Office hours" value={settings.contact.hours} />
           </dl>

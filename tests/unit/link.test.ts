@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { isExternal, safeNextPath, sanitizeUrl } from "@/lib/url";
-import { linkValueSchema, resolveLink, UnresolvedLinkError, type LinkIndex } from "@/sections/link";
+import { resolveNav } from "@/components/site/nav-data";
+import {
+  linkValueSchema,
+  OFFICE_PHONE_HREF,
+  resolveLink,
+  UnresolvedLinkError,
+  type LinkIndex,
+} from "@/sections/link";
 
 const index: LinkIndex = {
   pages: { "about-us": "/about-us", home: "/" },
@@ -156,5 +163,29 @@ describe("resolveLink", () => {
   it("prefixes an anchor", () => {
     const link = linkValueSchema.parse({ kind: "anchor", anchor: "categories", label: "Jump" });
     expect(resolveLink(link, index).href).toBe("#categories");
+  });
+});
+
+describe("links that depend on the site", () => {
+  const call = (href: string) =>
+    linkValueSchema.parse({ kind: "url", href, label: "Call the desk", style: "primary" });
+
+  it("dials the office phone from settings in place of the stand-in number", () => {
+    const withPhone = { ...index, phone: "017 1481-9444" };
+    expect(resolveLink(call(OFFICE_PHONE_HREF), withPhone).href).toBe("tel:01714819444");
+    expect(resolveLink(call("tel:+8801999999999"), withPhone).href).toBe("tel:+8801999999999");
+  });
+
+  it("sends a menu's anchor to Home, where the anchor is", () => {
+    const link = linkValueSchema.parse({ kind: "anchor", anchor: "categories", label: "Open" });
+    const cta = call("/contact-us");
+    const menus = {
+      header: [{ label: "Open", link }],
+      footer: [],
+      legal: [],
+    } as unknown as Parameters<typeof resolveNav>[0];
+    expect(resolveNav(menus, { primary: cta, secondary: cta }, index).header[0]?.href).toBe(
+      "/#categories",
+    );
   });
 });

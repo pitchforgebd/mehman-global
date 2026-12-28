@@ -37,6 +37,11 @@ export function sanitizeUrl(value: string): string | null {
   return ALLOWED_PROTOCOLS.has(parsed.protocol) ? url : null;
 }
 
+/** A phone number as it is written for people, as a link that dials it. */
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^+\d]/g, "")}`;
+}
+
 /** True when a destination leaves this site and so needs `rel` and a new tab. */
 export function isExternal(href: string): boolean {
   return /^(https?:)?\/\//i.test(href);

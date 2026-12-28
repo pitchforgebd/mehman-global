@@ -11,4 +11,4 @@
  */
 export const instant = false;
 
-export { default, metadata } from "./page-body";
+export { default, generateMetadata } from "./page-body";

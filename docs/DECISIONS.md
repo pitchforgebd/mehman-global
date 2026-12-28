@@ -1629,3 +1629,16 @@ Context: the owner found the dashboard too complex and Home unlike the approved 
 - **Home is rewritten once by the import**, after its present version is kept as a revision ("Home page before the new design").
 - **Left out of the design on purpose:** the "Trade test record TT-2026-0418, Verified" card, which shows a record that does not exist; unconfirmed figures, stand-in logos and stand-in quotes. The slider keeps its pause control for WCAG 2.2.
 - **Lists can hold different text than the live site's.** An offering, country or client already on the live site is kept as it is, so the import there may add less than here.
+
+## D-171 -- Phase 6: footer links, search engines, real 404s and the office phone
+
+Date: 2026-12-29 · Phase: redesign 6 · Status: accepted
+Context: the new list pages were not in the footer, and a crawl of every address in the sitemap found gaps in what search engines read.
+
+- **Search engines were kept out of the live site.** The root layout still had the staging `noindex, nofollow` from before launch, on every page, while robots.txt allowed crawling. Both now ask `src/lib/indexable.ts`. The owner's "Discourage search engines" switch still works and is off by default.
+- **Footer:** "Crews and solutions", "Where we deploy" and "Open categories" (now the full list instead of a spot on Home). In the database `pnpm import:content` adds them; a page some footer menu already links to is left alone. An anchor in a menu now goes to Home from every page; before, it did nothing outside Home.
+- **Office phone:** the stand-in number in "Call the desk" links is read as "the phone in settings" when the page is drawn. Published sections were not edited.
+- **404:** an address ending in a file extension is let through only when `public/` holds that file.
+- **Every page has an h1, a description and a share picture.** A page with no hero gets a plain one with its title; an empty description falls back to the site's; the blog index gained a share picture and breadcrumbs. Solution pages are titled "... for employers", because one shares its name with a job category.
+- **Removed, nothing imported them:** `RouteMap`, `DeploymentLedger`, `TradeTestRecord` (kept until now by D-049), `IconChip`, `GrowRule`.
+- `tests/e2e/sitemap.spec.ts` checks every address in the sitemap.

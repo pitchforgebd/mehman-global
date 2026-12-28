@@ -54,6 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!page) notFound();
 
   const canonical = page.path;
+  const description = page.seo.description || settings.seo.defaultDescription;
   // The fallback chain, bottom rung last (docs/08 section A3): the page's
   // own image, then the site-wide default, then a branded generated card.
   const ogImage =
@@ -63,13 +64,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
   return {
     title: page.seo.title,
-    description: page.seo.description,
+    description,
     alternates: { canonical },
     openGraph: {
       type: "website",
       url: canonical,
       title: page.seo.title,
-      description: page.seo.description,
+      description,
       images: [mediaFileUrl(ogImage)],
     },
     ...(page.seo.noIndex || settings.crawl.discourageIndexing

@@ -1,5 +1,6 @@
 import { doc, li, p, ul } from "@/content/fixtures/richtext";
 import type { SectionInput } from "@/sections/section";
+import { OFFICE_PHONE_HREF } from "@/sections/link";
 
 /** Bulk Requirement — docs/03 section 3.7. */
 export const bulkRequirementSections: SectionInput[] = [
@@ -186,7 +187,7 @@ export const bulkRequirementSections: SectionInput[] = [
         alt: "An airport terminal at dusk",
       },
       ctas: [
-        { kind: "url", href: "tel:+8801700000000", label: "Call the desk", style: "primary" },
+        { kind: "url", href: OFFICE_PHONE_HREF, label: "Call the desk", style: "primary" },
         { kind: "popup", popup: "job-order", label: "Submit a demand", style: "secondary" },
       ],
     },

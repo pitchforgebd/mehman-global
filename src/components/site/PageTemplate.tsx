@@ -1,4 +1,5 @@
 import { ServiceDetailPage } from "@/components/site/ListingPages";
+import { BlogHeader } from "@/components/site/blog";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { SectionRenderer } from "@/sections/SectionRenderer";
@@ -17,7 +18,9 @@ import type { SectionContext } from "@/sections/context";
  *
  *  - `home`     nothing. The hero is the first thing on the page.
  *  - `standard` breadcrumbs, unless the page opens with a page hero, which
- *               prints the trail inside itself (D-166).
+ *               prints the trail inside itself (D-166). A page with no hero
+ *               at all gets a plain one with its own title, so that every page
+ *               has its h1 (D-171).
  *  - `service`  the same, plus an "other services" rail appended when the
  *               page has not already placed one itself. A service kept as the
  *               simple form (D-170) has no sections: its fields are drawn in
@@ -38,12 +41,17 @@ export function PageTemplate({ page, ctx }: { page: PublicPage; ctx: SectionCont
   }
 
   const sections = withServiceRail(page);
-  const opening = sections.find((section) => section.isVisible);
+  const visible = sections.filter((section) => section.isVisible);
+  const hasHero = visible.some(({ type }) => type === "page-hero" || type === "hero-slider");
   const showBreadcrumbs =
-    page.template !== "home" && page.template !== "form" && opening?.type !== "page-hero";
+    hasHero &&
+    page.template !== "home" &&
+    page.template !== "form" &&
+    visible[0]?.type !== "page-hero";
 
   return (
     <>
+      {hasHero ? null : <BlogHeader crumbs={ctx.breadcrumbs} title={page.title} />}
       {showBreadcrumbs && ctx.breadcrumbs.length > 0 ? (
         <Container className="pt-6">
           <Breadcrumbs items={ctx.breadcrumbs} />

@@ -41,10 +41,13 @@ export type SiteNav = {
 
 function toNavItem(item: MenuItem, index: LinkIndex): NavItem {
   const resolved = item.link ? resolveLink(item.link, index) : null;
+  // Menus are on every page and the anchors they name are on Home, so a bare
+  // `#categories` would go nowhere from anywhere else.
+  const href = resolved?.href.startsWith("#") ? `/${resolved.href}` : resolved?.href;
 
   return {
     label: item.label,
-    href: resolved?.href ?? null,
+    href: href ?? null,
     ...(item.description ? { description: item.description } : {}),
     ...(item.icon ? { icon: item.icon as IconName } : {}),
     ...(item.thumb ? { thumb: item.thumb } : {}),

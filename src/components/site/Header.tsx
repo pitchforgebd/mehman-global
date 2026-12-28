@@ -13,6 +13,7 @@ import type { NavItem, SiteNav } from "@/components/site/nav-data";
 import type { PublicSettings } from "@/content/contract";
 import { popupProps } from "@/lib/popup-props";
 import { cx } from "@/lib/cx";
+import { telHref } from "@/lib/url";
 
 /**
  * docs/09 section 5, D-166 — a petrol strip with the licence and direct
@@ -89,7 +90,7 @@ export function Header({
           </span>
           <div className="flex w-full justify-between gap-3 md:w-auto md:gap-6">
             <a
-              href={`tel:${settings.contact.phone.replace(/[^+\d]/g, "")}`}
+              href={telHref(settings.contact.phone)}
               className="flex min-h-[2.625rem] shrink-0 items-center gap-2 whitespace-nowrap transition-colors duration-(--dur-fast) hover:text-paper"
             >
               <Icon name="phone" size="sm" decorative />

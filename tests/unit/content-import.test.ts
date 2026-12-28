@@ -20,6 +20,7 @@ const store = vi.hoisted(() => ({
   page: [] as Row[],
   pageSection: [] as Row[],
   published: [] as string[],
+  menu: [] as { id: string; key: string; items: Row[] }[],
 }));
 
 const done = (data: unknown) => Promise.resolve({ ok: true, data });
@@ -54,6 +55,9 @@ vi.mock("@/server/db", () => ({
           },
         );
       },
+    },
+    menu: {
+      findMany: () => Promise.resolve(store.menu.map((m) => ({ ...m, items: [...m.items] }))),
     },
     pageSection: {
       deleteMany: ({ where }: { where: Row }) => {
@@ -97,6 +101,19 @@ vi.mock("@/server/services/service-details", () => ({
     return done({ id });
   },
 }));
+const items = (menuId: string) => store.menu.find((menu) => menu.id === menuId)?.items ?? [];
+vi.mock("@/server/services/menus", () => ({
+  createMenuItem: (menuId: string, input: Row) => push(items(menuId), input),
+  updateMenuItem: (id: string, input: Row) => {
+    const row = store.menu.flatMap((menu) => menu.items).find((item) => item["id"] === id);
+    Object.assign(row ?? {}, input);
+    return done({ id });
+  },
+  reorderMenuItems: (menuId: string, _parent: null, ids: string[]) => {
+    items(menuId).sort((a, b) => ids.indexOf(String(a["id"])) - ids.indexOf(String(b["id"])));
+    return done({});
+  },
+}));
 vi.mock("@/server/services/pages", () => ({
   publishPage: (_id: string, { note }: { note: string }) => {
     store.published.push(note);
@@ -123,6 +140,18 @@ beforeEach(() => {
     service: null,
     seo: null,
   }));
+  store.menu = ["footer-1", "footer-2", "footer-3", "footer-4"].map((key) => ({
+    id: key,
+    key,
+    items: [
+      { id: `${key}-cv`, label: "Mine", link: { kind: "popup", popup: "cv", label: "Mine" } },
+    ],
+  }));
+  store.menu[3]?.items.push({
+    id: "open",
+    label: "Jobs",
+    link: { kind: "anchor", anchor: "categories", label: "Jobs", style: "link" },
+  });
   store.pageSection = [
     { id: "old", pageId: HOME, type: "stats", variant: "band", data: { items: [] }, envelope: {} },
   ];
@@ -160,6 +189,31 @@ describe("the design content import", () => {
     expect(store.country[0]).toEqual(country);
     expect(store.country).toHaveLength(24);
     expect(store.page.find((row) => row["slug"] === "executive-search")?.["service"]).toBe(service);
+  });
+
+  it("adds the list pages to the footer once, and leaves a link that is there alone", async () => {
+    const own = {
+      id: "own",
+      label: "Places",
+      link: { kind: "url", href: "/countries", label: "P" },
+    };
+    store.menu[1]?.items.push(own);
+    await run();
+    const links = (at: number) =>
+      store.menu[at]?.items.map((item) => [item["label"], (item["link"] as Row)["href"]]);
+    expect(links(1)).toEqual([
+      ["Mine", undefined],
+      ["Places", "/countries"],
+    ]);
+    expect(links(2)).toEqual([
+      ["Crews and solutions", "/for-employers"],
+      ["Mine", undefined],
+    ]);
+    // The old link keeps its place and its words.
+    expect(links(3)).toEqual([
+      ["Mine", undefined],
+      ["Jobs", "/job-categories"],
+    ]);
   });
 
   it("writes nothing in a dry run", async () => {
