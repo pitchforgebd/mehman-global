@@ -105,6 +105,8 @@ last part of the `scp` line.
 
 ## 6. Check
 
+The sweep takes about 5 minutes.
+
 ```bash
 BASE_URL=https://mehmanglobalservice.com pnpm qa:live
 curl -s https://mehmanglobalservice.com/ | grep -c 'noindex'    # 0

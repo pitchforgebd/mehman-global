@@ -38,16 +38,13 @@ async function checkEndpoints() {
     const res = await fetch(BASE + path, { redirect: "manual", ...init });
     if (!ok.includes(res.status)) note(path, `answered ${res.status}, expected ${ok.join("/")}`);
   };
-  for (const path of [
-    "/api/health",
-    "/robots.txt",
-    "/sitemap.xml",
-    "/feed.xml",
-    "/api/og?title=QA",
-  ]) {
+  for (const path of ["/api/health", "/robots.txt", "/sitemap.xml", "/api/og?title=QA"]) {
     await expect(path, [200]);
   }
   await expect("/this-page-does-not-exist-qa", [404]);
+  // Made-up file names used to answer 200 with the "not found" page (D-171).
+  await expect("/feed.xml", [404]);
+  await expect("/private/qa.png", [404]);
   // Off until switched on under Settings, so 404 is a valid answer.
   await expect("/llms.txt", [200, 404]);
   // Protected: must refuse without a session or secret, and never crash.
@@ -220,7 +217,14 @@ for (const width of WIDTHS) {
         if (!entry.hadRecentInput) window.__qaCls += entry.value;
     }).observe({ type: "layout-shift", buffered: true });
   });
-  for (const url of urls) await sweepPage(context, url, width);
+  // Three at a time: enough to finish in a few minutes, light on a shared host.
+  const waiting = [...urls];
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      for (let url = waiting.shift(); url; url = waiting.shift())
+        await sweepPage(context, url, width);
+    }),
+  );
   await context.close();
 }
 await checkForms(browser);
