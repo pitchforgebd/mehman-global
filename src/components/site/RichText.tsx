@@ -2,7 +2,10 @@ import NextLink from "next/link";
 
 import { cx } from "@/lib/cx";
 import { isExternal, sanitizeUrl } from "@/lib/url";
+import { mediaImgProps } from "@/lib/media-url";
+import { ownMediaSrc } from "@/lib/rich-doc";
 import { headingsOf } from "@/lib/rich-text-toc";
+import { readVideoRef, videoEmbedUrl } from "@/lib/video-link";
 
 /**
  * Tiptap JSON, rendered through a whitelist — docs/04 section 6.
@@ -14,7 +17,8 @@ import { headingsOf } from "@/lib/rich-text-toc";
  * database, cannot reach the page.
  *
  * Allowed: paragraph, heading (h2-h4), bold, italic, link, bulletList,
- * orderedList, listItem, blockquote, hardBreak, horizontalRule. Links pass
+ * orderedList, listItem, blockquote, hardBreak, horizontalRule, table, image
+ * (our own uploads only) and video (YouTube and Vimeo only). Links pass
  * `sanitizeUrl` and external ones get `rel="noopener noreferrer"`.
  */
 type Mark = { type?: unknown; attrs?: Record<string, unknown> };
@@ -37,7 +41,7 @@ export function RichText({ doc, className }: { doc: unknown; className?: string 
   const headingIds = new Map(headingsOf(doc).map((entry) => [entry.text, entry.id]));
 
   return (
-    <div className={cx("flex flex-col gap-4", className)}>
+    <div className={cx("rich flex flex-col gap-4", className)}>
       {nodes.map((node, index) => (
         <Block key={index} node={node} headingIds={headingIds} />
       ))}
@@ -114,11 +118,77 @@ function Block({ node, headingIds }: { node: Node; headingIds?: Map<string, stri
         <hr className="my-2 border-t border-rule [[data-theme='inverse']_&]:border-paper/15" />
       );
 
+    case "table":
+      return (
+        // Scrolls by itself on a phone, and by keyboard, so the page never does.
+        <div className="max-w-full overflow-x-auto" tabIndex={0} role="group" aria-label="Table">
+          <table>
+            <tbody>
+              {childrenOf(node)
+                .filter((row) => row.type === "tableRow")
+                .map((row, index) => (
+                  <tr key={index}>
+                    {childrenOf(row).map((cell, cellIndex) => (
+                      <Cell key={cellIndex} cell={cell} />
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      );
+
+    case "image": {
+      const src = ownMediaSrc(node.attrs?.["src"]);
+      if (!src) return null;
+      const alt = node.attrs?.["alt"];
+      const width = Number(node.attrs?.["width"]);
+      const height = Number(node.attrs?.["height"]);
+      return (
+        // eslint-disable-next-line @next/next/no-img-element -- `mediaImgProps` is the loader here
+        <img
+          {...mediaImgProps(src)}
+          {...(width > 0 && height > 0 ? { width, height } : {})}
+          sizes="(min-width: 800px) 46rem, 100vw"
+          alt={typeof alt === "string" ? alt : ""}
+          loading="lazy"
+        />
+      );
+    }
+
+    case "video": {
+      const video = readVideoRef(node.attrs?.["provider"], node.attrs?.["videoId"]);
+      if (!video) return null;
+      const title = node.attrs?.["title"];
+      return (
+        <iframe
+          src={videoEmbedUrl(video)}
+          title={typeof title === "string" && title ? title : "Video"}
+          loading="lazy"
+          allow="fullscreen; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      );
+    }
+
     default:
       // Unknown node: dropped on purpose, silently. A warning here would be
       // noise in production and this is a whitelist, not an error path.
       return null;
   }
+}
+
+function Cell({ cell }: { cell: Node }) {
+  if (cell.type !== "tableCell" && cell.type !== "tableHeader") return null;
+  const Tag = cell.type === "tableHeader" ? "th" : "td";
+  const span = (name: string) => Math.max(1, Number(cell.attrs?.[name]) || 1);
+  return (
+    <Tag colSpan={span("colspan")} rowSpan={span("rowspan")}>
+      {childrenOf(cell).map((child, index) => (
+        <Block key={index} node={child} />
+      ))}
+    </Tag>
+  );
 }
 
 function ListItems({ nodes }: { nodes: Node[] }) {

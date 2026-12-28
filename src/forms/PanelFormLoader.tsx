@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import { FormFrame, type FormContact } from "@/forms/FormFrame";
+
 /**
  * Loads a contact panel's form on demand.
  *
@@ -17,8 +19,20 @@ const CandidateCv = dynamic(() => import("@/forms/ShortForms").then((m) => m.Can
   loading: FormSkeleton,
 });
 
-export function CandidateCvFormLoader() {
-  return <CandidateCv />;
+export function CandidateCvFormLoader({
+  contact,
+  trades,
+  countries,
+}: {
+  contact: FormContact;
+  trades: readonly string[];
+  countries: readonly string[];
+}) {
+  return (
+    <FormFrame contact={contact}>
+      <CandidateCv trades={trades} countries={countries} />
+    </FormFrame>
+  );
 }
 
 const forms = {
@@ -38,19 +52,27 @@ function FormSkeleton() {
   return (
     <div
       aria-busy="true"
+      data-needs-js
       className="h-96 animate-pulse rounded-sm border-t-[5px] border-sun bg-paper shadow-(--shadow-lift)"
     />
   );
 }
 
-export function PanelFormLoader({ kind }: { kind: keyof typeof forms }) {
+export function PanelFormLoader({
+  kind,
+  contact,
+}: {
+  kind: keyof typeof forms;
+  contact: FormContact;
+}) {
   const Form = forms[kind];
-  if (kind === "job-demand-quick") {
-    return (
+  const form =
+    kind === "job-demand-quick" ? (
       <div className="rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)">
         <Form />
       </div>
+    ) : (
+      <Form />
     );
-  }
-  return <Form />;
+  return <FormFrame contact={contact}>{form}</FormFrame>;
 }

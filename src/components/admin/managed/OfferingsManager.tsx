@@ -131,6 +131,7 @@ function OfferingForm({
         error={form.errorOf("imageAlt")}
       />
       <PageFields
+        canUpload={canUpload}
         id={`offering-${key}`}
         base={base}
         isNew={!row}

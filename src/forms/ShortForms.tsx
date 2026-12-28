@@ -8,7 +8,6 @@ import {
   submitCandidateCv,
   submitContact,
   submitConsultation,
-  submitQuickCv,
   submitQuickJobDemand,
 } from "@/actions/public-forms";
 import { Button } from "@/components/ui/Button";
@@ -27,24 +26,20 @@ import {
   useHydrated,
 } from "@/forms/FormShell";
 import {
-  COUNTRIES,
-  EXPERIENCE,
-  POSITIONS,
   SERVICE_TYPES,
   candidateCvSchema,
   consultationSchema,
   contactSchema,
-  quickCvSchema,
   quickJobDemandSchema,
   type CandidateCvValues,
   type ConsultationValues,
   type ContactValues,
-  type QuickCvValues,
   type QuickJobDemandValues,
 } from "@/forms/schemas";
+import { cx } from "@/lib/cx";
 
 /**
- * The four short forms and the full CV form — docs/10 section 2.
+ * The three short forms and the CV form — docs/10 section 2.
  *
  * They share a file because they share a shape: name, how to reach you, what
  * you want, consent. Splitting them into five files would mean five copies of
@@ -54,7 +49,7 @@ import {
  * `src/actions/public-forms.ts` re-validates with (each `.strict()`'d there),
  * so the browser and the server cannot disagree about what counts as valid.
  *
- * **`QuickJobDemandForm`, `QuickCvForm` and `CandidateCvForm` pass
+ * **`QuickJobDemandForm` and `CandidateCvForm` pass
  * `{ raw: true }` to the resolver.** Without it, a successful validation
  * replaces `values` in the submit callback with the *parsed* output —
  * reconstructed plain `{ name, size }` objects for the file field, with the
@@ -484,15 +479,21 @@ export function QuickJobDemandForm() {
 }
 
 /**
- * @param countries what "Preferred country" offers; without any it is left out
+ * The one CV form (D-169): on its own page and in the popup, sent to the same
+ * Server Action.
+ *
  * @param country the one already chosen, from a flag under "Where we deploy"
  */
-export function QuickCvForm({
-  countries = [],
+export function CandidateCvForm({
+  trades,
+  countries,
   country,
+  inPopup = false,
 }: {
-  countries?: readonly string[];
+  trades: readonly string[];
+  countries: readonly string[];
   country?: string | undefined;
+  inPopup?: boolean;
 }) {
   // A country chosen from a card is always offered, whatever the list says.
   const choices = country && !countries.includes(country) ? [country, ...countries] : countries;
@@ -507,166 +508,14 @@ export function QuickCvForm({
     reset: resetFields,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<QuickCvValues>({
-    resolver: standardSchemaResolver(quickCvSchema, undefined, { raw: true }),
-    defaultValues: { formToken: PENDING_FORM_TOKEN, preferredCountry: country ?? "" },
-  });
-
-  if (submitted) {
-    return (
-      <SubmittedNotice
-        onReset={() => {
-          resetFields();
-          setSubmitted(false);
-        }}
-      />
-    );
-  }
-
-  async function onValid(values: QuickCvValues) {
-    const file = values.cv[0] as unknown as File;
-
-    const result = await submitQuickCv(
-      { ...values, cv: [{ name: file.name, size: file.size }], formToken: captcha.token ?? "" },
-      { name: file.name, blob: file },
-    );
-
-    if (!result.ok) {
-      setError("root", { type: "server", message: result.error });
-      if (result.fieldErrors?.cv?.[0]) {
-        setError("cv", { type: "server", message: result.fieldErrors.cv[0] });
-      }
-      return;
-    }
-    setSubmitted(true);
-  }
-
-  return (
-    <form
-      noValidate
-      onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="relative flex flex-col gap-5"
-    >
-      <Honeypot register={register("website")} />
-
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
-
-      <TextField
-        id={`${prefix}-name`}
-        label="Full name"
-        required
-        autoComplete="name"
-        error={errors.name}
-        register={register("name")}
-      />
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField
-          id={`${prefix}-phone`}
-          label="Phone"
-          type="tel"
-          required
-          autoComplete="tel"
-          error={errors.phone}
-          register={register("phone")}
-        />
-        <TextField
-          id={`${prefix}-email`}
-          label="Email"
-          type="email"
-          required
-          autoComplete="email"
-          error={errors.email}
-          register={register("email")}
-        />
-      </div>
-
-      <SelectField
-        id={`${prefix}-position`}
-        label="Position"
-        required
-        options={POSITIONS}
-        error={errors.position}
-        register={register("position")}
-      />
-
-      {choices.length > 0 ? (
-        <SelectField
-          id={`${prefix}-country`}
-          label="Preferred country"
-          options={choices}
-          placeholder="Any country"
-          error={errors.preferredCountry}
-          register={register("preferredCountry")}
-        />
-      ) : null}
-
-      <TextareaField
-        id={`${prefix}-message`}
-        label="Skills and availability"
-        rows={3}
-        help="Do not include passport or ID numbers here."
-        error={errors.message}
-        register={register("message")}
-      />
-
-      <Controller
-        control={control}
-        name="cv"
-        render={({ field }) => (
-          <FileField
-            id={`${prefix}-cv`}
-            label="Your CV"
-            kind="cv"
-            required
-            help="Do not attach passport or ID copies."
-            inputRef={field.ref}
-            onChange={field.onChange}
-            error={fileError(errors.cv)}
-          />
-        )}
-      />
-
-      <CaptchaField
-        id={captcha.id}
-        question={captcha.question}
-        failed={captcha.failed}
-        error={errors.captchaAnswer}
-        register={register("captchaAnswer")}
-      />
-
-      <ConsentField
-        id={`${prefix}-consent`}
-        error={errors.consent}
-        register={register("consent")}
-      />
-
-      <Button type="submit" disabled={!hydrated || isSubmitting} icon="arrowRight" block>
-        {isSubmitting ? "Sending…" : "Submit CV"}
-      </Button>
-    </form>
-  );
-}
-
-export function CandidateCvForm() {
-  const prefix = useId();
-  const [submitted, setSubmitted] = useState(false);
-  const hydrated = useHydrated();
-  const captcha = useCaptchaField(prefix);
-  const {
-    control,
-    register,
-    handleSubmit,
-    reset: resetFields,
-    setError,
-    formState: { errors, isSubmitting },
   } = useForm<CandidateCvValues>({
     resolver: standardSchemaResolver(candidateCvSchema, undefined, { raw: true }),
-    defaultValues: { formToken: PENDING_FORM_TOKEN },
+    defaultValues: {
+      formToken: PENDING_FORM_TOKEN,
+      position: "",
+      preferredCountry: country ?? "",
+      source: inPopup ? "cv-popup" : "cv-form",
+    },
   });
 
   if (submitted) {
@@ -690,8 +539,9 @@ export function CandidateCvForm() {
 
     if (!result.ok) {
       setError("root", { type: "server", message: result.error });
-      if (result.fieldErrors?.cv?.[0]) {
-        setError("cv", { type: "server", message: result.fieldErrors.cv[0] });
+      for (const field of ["cv", "position", "preferredCountry"] as const) {
+        const message = result.fieldErrors?.[field]?.[0];
+        if (message) setError(field, { type: "server", message });
       }
       return;
     }
@@ -702,7 +552,11 @@ export function CandidateCvForm() {
     <form
       noValidate
       onSubmit={(event) => void handleSubmit(onValid)(event)}
-      className="relative flex flex-col gap-5 rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)"
+      className={cx(
+        "relative flex flex-col gap-5",
+        !inPopup &&
+          "rounded-sm border-t-[5px] border-sun bg-paper p-[clamp(1.375rem,3vw,2.375rem)] shadow-(--shadow-lift)",
+      )}
     >
       <Honeypot register={register("website")} />
 
@@ -730,54 +584,39 @@ export function CandidateCvForm() {
           error={errors.phone}
           register={register("phone")}
         />
-      </div>
-
-      <TextField
-        id={`${prefix}-email`}
-        label="Email"
-        type="email"
-        required
-        autoComplete="email"
-        error={errors.email}
-        register={register("email")}
-      />
-
-      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          id={`${prefix}-email`}
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          error={errors.email}
+          register={register("email")}
+        />
         <SelectField
           id={`${prefix}-position`}
-          label="Position"
+          label="Trade"
           required
-          options={POSITIONS}
+          options={trades}
           error={errors.position}
           register={register("position")}
         />
+        <TextField
+          id={`${prefix}-years`}
+          label="Years of experience"
+          type="number"
+          error={errors.years}
+          register={register("years")}
+        />
         <SelectField
           id={`${prefix}-country`}
-          label="Where are you now?"
-          required
-          options={COUNTRIES}
-          error={errors.country}
-          register={register("country")}
+          label="Preferred country"
+          options={choices}
+          placeholder="Any country"
+          error={errors.preferredCountry}
+          register={register("preferredCountry")}
         />
       </div>
-
-      <SelectField
-        id={`${prefix}-experience`}
-        label="Experience"
-        required
-        options={EXPERIENCE}
-        error={errors.experience}
-        register={register("experience")}
-      />
-
-      <TextareaField
-        id={`${prefix}-message`}
-        label="Skills and availability"
-        rows={4}
-        help="Do not upload or type passport or ID numbers."
-        error={errors.message}
-        register={register("message")}
-      />
 
       <Controller
         control={control}
@@ -788,12 +627,22 @@ export function CandidateCvForm() {
             label="Your CV"
             kind="cv"
             required
-            help="Do not upload passport or ID copies here."
+            help="Do not attach passport or ID copies."
             inputRef={field.ref}
             onChange={field.onChange}
             error={fileError(errors.cv)}
           />
         )}
+      />
+
+      <TextareaField
+        id={`${prefix}-message`}
+        label="Anything else we should know"
+        rows={3}
+        placeholder="Certificates, countries you have worked in, when you can start"
+        help="Do not type passport or ID numbers here."
+        error={errors.message}
+        register={register("message")}
       />
 
       <CaptchaField
@@ -814,7 +663,7 @@ export function CandidateCvForm() {
         type="submit"
         disabled={!hydrated || isSubmitting}
         icon="arrowRight"
-        className="w-fit"
+        {...(inPopup ? { block: true } : { className: "w-fit" })}
       >
         {isSubmitting ? "Sending…" : "Submit CV"}
       </Button>

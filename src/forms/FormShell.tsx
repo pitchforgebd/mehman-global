@@ -170,7 +170,8 @@ export function SelectField({
     >
       {(props) => (
         <Select {...props} defaultValue="" {...register}>
-          <option value="" disabled>
+          {/* One that may be left out can also be put back to nothing. */}
+          <option value="" disabled={required === true}>
             {placeholder}
           </option>
           {options.map((option) => (

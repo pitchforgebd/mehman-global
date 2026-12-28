@@ -1,8 +1,10 @@
 import { CandidateCvFormLoader } from "@/forms/PanelFormLoader";
 import { Heading } from "@/components/ui/Heading";
+import { deploymentCountryChoices, preferredCountryChoices, tradeChoices } from "@/forms/choices";
 import { JobOrderFormLoader } from "@/forms/JobOrderFormLoader";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
+import { contactOf } from "@/sections/context";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -10,11 +12,13 @@ import type { SectionProps } from "@/sections/render-props";
  * A full form as a section — docs/03 section 3.10.
  *
  * The multi-step job order and the candidate CV form are pages of their own;
- * this is how they are placed on one. The forms validate; sending starts in
- * Phase 8, and each one says so on screen rather than pretending.
+ * this is how they are placed on one. Their trade and country lists come from
+ * the dashboard (D-169).
  */
-export function FormEmbedSection({ section, headingId }: SectionProps<"form-embed">) {
+export function FormEmbedSection({ section, headingId, ctx }: SectionProps<"form-embed">) {
   const { data } = section;
+  const countries = ctx.managed.countries.map((country) => country.name);
+  const contact = contactOf(ctx);
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -30,7 +34,15 @@ export function FormEmbedSection({ section, headingId }: SectionProps<"form-embe
           data.form === "candidate-cv" && "max-w-4xl",
         )}
       >
-        {data.form === "job-order" ? <JobOrderFormLoader /> : <CandidateCvFormLoader />}
+        {data.form === "job-order" ? (
+          <JobOrderFormLoader contact={contact} countries={deploymentCountryChoices(countries)} />
+        ) : (
+          <CandidateCvFormLoader
+            contact={contact}
+            trades={tradeChoices(ctx.managed.jobCategories.map((category) => category.title))}
+            countries={preferredCountryChoices(countries)}
+          />
+        )}
       </div>
     </Section>
   );

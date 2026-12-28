@@ -6,6 +6,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 
 import { submitJobOrder } from "@/actions/public-forms";
 import { Button } from "@/components/ui/Button";
+import { DocumentPicker } from "@/forms/DocumentPicker";
 import {
   CaptchaField,
   ConsentField,
@@ -23,18 +24,19 @@ import {
   AGE_RANGES,
   CATEGORIES,
   CONDITIONS,
-  DEPLOYMENT_COUNTRIES,
   DEPLOYMENT_PERIODS,
   EXPERIENCE,
+  STAGED_DEPARTURES,
   VISA_ARRANGEMENTS,
-  fileProblem,
   jobOrderSchema,
   totalQuantity,
   type JobOrderValues,
 } from "@/forms/schemas";
 
 /**
- * The full job order — docs/10 section 2.
+ * The full job order — docs/10 section 2. A trade asks for its name, a
+ * headcount and a salary; everything else about it is behind "More about this
+ * trade" (D-169).
  *
  * Five steps, because the form is long and an employer filling it in has to be
  * able to put it down. What that costs us:
@@ -64,8 +66,8 @@ const STEPS = [
 
 const STEP_FIELDS: FieldPath<JobOrderValues>[][] = [
   ["company", "reference", "date", "country", "city", "contactPerson", "email", "phone"],
-  ["rows"],
-  [],
+  ["rows", "testCriteria", "stagedDepartures", "neededBy"],
+  ["overtime"],
   [],
   ["consent"],
 ];
@@ -89,14 +91,9 @@ const CONDITION_FIELDS = Object.keys(CONDITIONS) as (keyof typeof CONDITIONS)[];
 
 const STORAGE_KEY = "mgs.job-order.draft";
 
-const emptyRow = {
-  category: undefined as unknown as JobOrderValues["rows"][number]["category"],
-  profession: "",
-  quantity: 1,
-  salary: "",
-};
+const emptyRow = { profession: "", quantity: 1, salary: "" };
 
-export function JobOrderForm() {
+export function JobOrderForm({ countries }: { countries: readonly string[] }) {
   const prefix = useId();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
@@ -104,8 +101,9 @@ export function JobOrderForm() {
   // The real `File` objects, not just their names — step 5's submit needs
   // the bytes, and these never go through RHF or `sessionStorage` (a demand
   // letter left in a shared browser's storage for a week is a data problem).
-  const [files, setFiles] = useState<File[]>([]);
-  const [filesError, setFilesError] = useState<string | null>(null);
+  const [letter, setLetter] = useState<File[]>([]);
+  const [others, setOthers] = useState<File[]>([]);
+  const files = [...letter, ...others];
   const restored = useRef(false);
   const captcha = useFormToken();
 
@@ -158,17 +156,6 @@ export function JobOrderForm() {
     }
   }, [watched]);
 
-  // Held outside the form values on purpose: the draft in sessionStorage must
-  // never contain files.
-  function chooseFiles(chosen: File[]) {
-    const problem =
-      chosen.length > MAX_FILES
-        ? "Attach up to three files"
-        : (chosen.map((file) => fileProblem(file, "jobOrder")).find(Boolean) ?? null);
-    setFilesError(problem);
-    setFiles(problem ? [] : chosen);
-  }
-
   async function next() {
     const fields = STEP_FIELDS[step] ?? [];
     const valid = fields.length === 0 ? true : await trigger(fields, { shouldFocus: true });
@@ -190,7 +177,8 @@ export function JobOrderForm() {
         onReset={() => {
           clearDraft();
           reset();
-          setFiles([]);
+          setLetter([]);
+          setOthers([]);
           setStep(0);
           setSubmitted(false);
           setReference(undefined);
@@ -207,6 +195,11 @@ export function JobOrderForm() {
 
     if (!result.ok) {
       setError("root", { type: "server", message: result.error });
+      const country = result.fieldErrors?.country?.[0];
+      if (country) {
+        setError("country", { type: "server", message: country });
+        setStep(0);
+      }
       return;
     }
 
@@ -272,7 +265,7 @@ export function JobOrderForm() {
                   id={`${prefix}-country`}
                   label="Country of deployment"
                   required
-                  options={DEPLOYMENT_COUNTRIES}
+                  options={countries}
                   error={errors.country}
                   register={register("country")}
                 />
@@ -340,16 +333,16 @@ export function JobOrderForm() {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <span className="tabular text-code text-ink-3">
-                        Profession {String(index + 1).padStart(2, "0")}
+                        Trade {String(index + 1).padStart(2, "0")}
                       </span>
                       <div className="flex items-center gap-1">
                         <IconButton
-                          label="Duplicate this row"
+                          label="Duplicate this trade"
                           icon="copy"
                           onClick={() => rows.insert(index + 1, { ...watched.rows[index]! })}
                         />
                         <IconButton
-                          label="Remove this row"
+                          label="Remove this trade"
                           icon="close"
                           disabled={rows.fields.length === 1}
                           onClick={() => rows.remove(index)}
@@ -357,28 +350,18 @@ export function JobOrderForm() {
                       </div>
                     </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <SelectField
-                        id={`${prefix}-rows-${index}-category`}
-                        label="Category"
-                        required
-                        options={CATEGORIES}
-                        error={errors.rows?.[index]?.category}
-                        register={register(`rows.${index}.category`)}
-                      />
+                    <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
                       <TextField
                         id={`${prefix}-rows-${index}-profession`}
-                        label="Profession or designation"
+                        label="Trade and grade"
                         required
+                        placeholder="Welder, 6G"
                         error={errors.rows?.[index]?.profession}
                         register={register(`rows.${index}.profession`)}
                       />
-                    </div>
-
-                    <div className="grid gap-5 sm:grid-cols-2">
                       <TextField
                         id={`${prefix}-rows-${index}-quantity`}
-                        label="Quantity"
+                        label="Headcount"
                         type="number"
                         required
                         error={errors.rows?.[index]?.quantity}
@@ -386,75 +369,89 @@ export function JobOrderForm() {
                       />
                       <TextField
                         id={`${prefix}-rows-${index}-salary`}
-                        label="Salary and allowances"
-                        required
+                        label="Monthly salary"
+                        placeholder="SAR 1,800"
                         error={errors.rows?.[index]?.salary}
                         register={register(`rows.${index}.salary`)}
                       />
                     </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <SelectField
-                        id={`${prefix}-rows-${index}-experience`}
-                        label="Experience"
-                        options={EXPERIENCE}
-                        error={errors.rows?.[index]?.experience}
-                        register={register(`rows.${index}.experience`)}
-                      />
-                      <SelectField
-                        id={`${prefix}-rows-${index}-age`}
-                        label="Age requirement"
-                        options={AGE_RANGES}
-                        error={errors.rows?.[index]?.age}
-                        register={register(`rows.${index}.age`)}
-                      />
-                    </div>
+                    <details>
+                      <summary className="w-fit cursor-pointer font-semibold text-brand-deep underline-offset-4 hover:underline">
+                        More about this trade
+                      </summary>
+                      <div className="mt-5 flex flex-col gap-5">
+                        <SelectField
+                          id={`${prefix}-rows-${index}-category`}
+                          label="Category"
+                          options={CATEGORIES}
+                          error={errors.rows?.[index]?.category}
+                          register={register(`rows.${index}.category`)}
+                        />
+                        <div className="grid gap-5 sm:grid-cols-2">
+                          <SelectField
+                            id={`${prefix}-rows-${index}-experience`}
+                            label="Experience"
+                            options={EXPERIENCE}
+                            error={errors.rows?.[index]?.experience}
+                            register={register(`rows.${index}.experience`)}
+                          />
+                          <SelectField
+                            id={`${prefix}-rows-${index}-age`}
+                            label="Age requirement"
+                            options={AGE_RANGES}
+                            error={errors.rows?.[index]?.age}
+                            register={register(`rows.${index}.age`)}
+                          />
+                        </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <SelectField
-                        id={`${prefix}-rows-${index}-visa`}
-                        label="Visa or work permit"
-                        options={VISA_ARRANGEMENTS}
-                        error={errors.rows?.[index]?.visaArrangement}
-                        register={register(`rows.${index}.visaArrangement`)}
-                      />
-                      <SelectField
-                        id={`${prefix}-rows-${index}-period`}
-                        label="Deployment period"
-                        options={DEPLOYMENT_PERIODS}
-                        error={errors.rows?.[index]?.deploymentPeriod}
-                        register={register(`rows.${index}.deploymentPeriod`)}
-                      />
-                    </div>
+                        <div className="grid gap-5 sm:grid-cols-2">
+                          <SelectField
+                            id={`${prefix}-rows-${index}-visa`}
+                            label="Visa or work permit"
+                            options={VISA_ARRANGEMENTS}
+                            error={errors.rows?.[index]?.visaArrangement}
+                            register={register(`rows.${index}.visaArrangement`)}
+                          />
+                          <SelectField
+                            id={`${prefix}-rows-${index}-period`}
+                            label="Deployment period"
+                            options={DEPLOYMENT_PERIODS}
+                            error={errors.rows?.[index]?.deploymentPeriod}
+                            register={register(`rows.${index}.deploymentPeriod`)}
+                          />
+                        </div>
 
-                    <div className="grid gap-5 sm:grid-cols-3">
-                      <TextField
-                        id={`${prefix}-rows-${index}-visa-profession`}
-                        label="Visa profession"
-                        error={errors.rows?.[index]?.visaProfession}
-                        register={register(`rows.${index}.visaProfession`)}
-                      />
-                      <TextField
-                        id={`${prefix}-rows-${index}-project`}
-                        label="Project reference"
-                        error={errors.rows?.[index]?.projectReference}
-                        register={register(`rows.${index}.projectReference`)}
-                      />
-                      <TextField
-                        id={`${prefix}-rows-${index}-centre`}
-                        label="Trade test centre"
-                        error={errors.rows?.[index]?.testCentre}
-                        register={register(`rows.${index}.testCentre`)}
-                      />
-                    </div>
+                        <div className="grid gap-5 sm:grid-cols-3">
+                          <TextField
+                            id={`${prefix}-rows-${index}-visa-profession`}
+                            label="Visa profession"
+                            error={errors.rows?.[index]?.visaProfession}
+                            register={register(`rows.${index}.visaProfession`)}
+                          />
+                          <TextField
+                            id={`${prefix}-rows-${index}-project`}
+                            label="Project reference"
+                            error={errors.rows?.[index]?.projectReference}
+                            register={register(`rows.${index}.projectReference`)}
+                          />
+                          <TextField
+                            id={`${prefix}-rows-${index}-centre`}
+                            label="Trade test centre"
+                            error={errors.rows?.[index]?.testCentre}
+                            register={register(`rows.${index}.testCentre`)}
+                          />
+                        </div>
 
-                    <TextareaField
-                      id={`${prefix}-rows-${index}-description`}
-                      label="Job description"
-                      rows={3}
-                      error={errors.rows?.[index]?.description}
-                      register={register(`rows.${index}.description`)}
-                    />
+                        <TextareaField
+                          id={`${prefix}-rows-${index}-description`}
+                          label="Job description"
+                          rows={3}
+                          error={errors.rows?.[index]?.description}
+                          register={register(`rows.${index}.description`)}
+                        />
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -468,8 +465,32 @@ export function JobOrderForm() {
                 disabled={rows.fields.length >= 30}
                 onClick={() => rows.append({ ...emptyRow })}
               >
-                Add another profession
+                Add another trade
               </Button>
+
+              <TextareaField
+                id={`${prefix}-criteria`}
+                label="Test criteria you will accept"
+                rows={3}
+                error={errors.testCriteria}
+                register={register("testCriteria")}
+              />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <SelectField
+                  id={`${prefix}-staged`}
+                  label="Staged departures"
+                  options={STAGED_DEPARTURES}
+                  error={errors.stagedDepartures}
+                  register={register("stagedDepartures")}
+                />
+                <TextField
+                  id={`${prefix}-needed`}
+                  label="Needed on site by"
+                  type="date"
+                  error={errors.neededBy}
+                  register={register("neededBy")}
+                />
+              </div>
             </div>
           ) : null}
 
@@ -486,6 +507,12 @@ export function JobOrderForm() {
                 />
               ))}
 
+              <TextField
+                id={`${prefix}-overtime`}
+                label="Overtime basis"
+                error={errors.overtime}
+                register={register("overtime")}
+              />
               <TextareaField
                 id={`${prefix}-benefits`}
                 label="Holidays and other benefits"
@@ -525,45 +552,23 @@ export function JobOrderForm() {
           ) : null}
 
           {step === 3 ? (
-            <div className="flex flex-col gap-4">
-              <p className="measure text-ink-2">
-                Attach the demand letter, the power of attorney or anything else that should travel
-                with this order. PDF, JPG or PNG, up to 5&nbsp;MB each.
-              </p>
-
-              <label
-                htmlFor={`${prefix}-files`}
-                className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-rule bg-paper-2 p-6 transition-colors duration-(--dur-fast) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand hover:border-brand"
-              >
-                <Icon name="upload" size="lg" decorative className="text-brand-deep" />
-                <span className="font-medium text-ink">Choose up to three files</span>
-                <input
-                  id={`${prefix}-files`}
-                  type="file"
-                  multiple
-                  accept="application/pdf,image/jpeg,image/png"
-                  className="sr-only"
-                  aria-describedby={filesError ? `${prefix}-files-error` : undefined}
-                  onChange={(event) => chooseFiles(Array.from(event.target.files ?? []))}
-                />
-              </label>
-
-              {filesError ? (
-                <p id={`${prefix}-files-error`} role="alert" className="text-sm text-danger">
-                  {filesError}
-                </p>
-              ) : null}
-
-              {files.length > 0 ? (
-                <ul className="flex flex-col gap-2">
-                  {files.map((file) => (
-                    <li key={file.name} className="flex items-center gap-2 text-sm text-ink-2">
-                      <Icon name="pdf" size="sm" decorative className="text-ink-3" />
-                      {file.name}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+            <div className="flex flex-col gap-6">
+              <DocumentPicker
+                id={`${prefix}-letter`}
+                label="Demand letter"
+                help="Signed copy if you have it. A draft is fine to start."
+                max={1}
+                files={letter}
+                onChange={setLetter}
+              />
+              <DocumentPicker
+                id={`${prefix}-others`}
+                label="Other documents"
+                help="Power of attorney, agreement, sample contract. Up to two files."
+                max={MAX_FILES - 1}
+                files={others}
+                onChange={setOthers}
+              />
             </div>
           ) : null}
 
@@ -622,6 +627,8 @@ export function JobOrderForm() {
                 if (window.confirm("Clear everything you have entered?")) {
                   clearDraft();
                   reset();
+                  setLetter([]);
+                  setOthers([]);
                   setStep(0);
                 }
               }}
@@ -722,6 +729,7 @@ function Summary({
         <SummaryRow label="Email" value={values.email} />
         <SummaryRow label="Phone" value={values.phone} />
         <SummaryRow label="Country" value={values.country} />
+        <SummaryRow label="City" value={values.city} />
         <SummaryRow label="Date" value={values.date} />
       </SummaryBlock>
 
@@ -729,16 +737,20 @@ function Summary({
         {(values.rows ?? []).map((row, index) => (
           <SummaryRow
             key={index}
-            label={row.profession || `Profession ${index + 1}`}
-            value={`${row.quantity ?? 0} × ${row.category ?? "category not set"}`}
+            label={row.profession || `Trade ${index + 1}`}
+            value={[row.quantity || 0, row.salary].filter(Boolean).join(", ")}
           />
         ))}
+        <SummaryRow label="Test criteria" value={values.testCriteria} />
+        <SummaryRow label="Staged departures" value={values.stagedDepartures} />
+        <SummaryRow label="Needed on site by" value={values.neededBy} />
       </SummaryBlock>
 
       <SummaryBlock title="Conditions" step={2} onEdit={onEdit}>
         {CONDITION_FIELDS.map((field) => (
           <SummaryRow key={field} label={CONDITION_LABELS[field]} value={values[field]} />
         ))}
+        <SummaryRow label="Overtime basis" value={values.overtime} />
         <SummaryRow label="Description" value={values.description} />
         <SummaryRow label="Additional terms" value={values.notes} />
       </SummaryBlock>

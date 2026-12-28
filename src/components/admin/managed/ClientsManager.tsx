@@ -193,6 +193,7 @@ function ClientForm({
       </Field>
 
       <PageFields
+        canUpload={canUpload}
         id={`client-${row.id}`}
         base="/clients/"
         values={page}

@@ -19,6 +19,9 @@ import {
 import { datePrefix, deleteStored, writeStored } from "@/server/storage/files";
 import type { ReceivedFile } from "@/server/storage/private-files";
 
+/** A trade needs only its name and a headcount (D-169); these two columns always hold text. */
+export const NOT_GIVEN = "Not given";
+
 /** The step-3 answers, stored as the `JobOrder.conditions` Json blob verbatim. */
 export type JobOrderConditions = {
   readonly contractPeriod: string | null;
@@ -35,6 +38,11 @@ export type JobOrderConditions = {
   readonly sponsor: string | null;
   readonly description: string | null;
   readonly notes: string | null;
+  // Asked since D-169; an older order has none of these.
+  readonly overtime?: string | null;
+  readonly testCriteria?: string | null;
+  readonly stagedDepartures?: string | null;
+  readonly neededBy?: string | null;
 };
 
 export type CreateJobOrderInput = {
@@ -119,10 +127,10 @@ export async function createJobOrder(input: CreateJobOrderInput): Promise<Result
           tx,
           jobOrder.id,
           input.rows.map((row, index) => ({
-            category: row.category,
+            category: row.category || NOT_GIVEN,
             profession: row.profession,
             quantity: row.quantity,
-            salary: row.salary,
+            salary: row.salary || NOT_GIVEN,
             ageRequirement: orNull(row.age),
             visaProfession: orNull(row.visaProfession),
             projectReference: orNull(row.projectReference),
@@ -350,6 +358,10 @@ export async function regenerateJobOrderPdf(input: {
       sponsorDetails: conditions.sponsor,
       description: conditions.description,
       notes: conditions.notes,
+      overtime: conditions.overtime,
+      testCriteria: conditions.testCriteria,
+      stagedDepartures: conditions.stagedDepartures,
+      neededBy: conditions.neededBy,
     },
   };
 

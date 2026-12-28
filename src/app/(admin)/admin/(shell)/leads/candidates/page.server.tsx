@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { PageHeader, RelativeTime, StatusPill } from "@/components/admin/Shell";
 import { Field, Input, Select } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
+import { CANDIDATE_STATUSES, CANDIDATE_STATUS_LABEL } from "@/lib/candidate-status";
 import { can } from "@/server/rbac/roles";
 import { requireScreen } from "@/server/auth/guards";
-import { listCandidates, type CandidateRow } from "@/server/repositories/candidates";
+import {
+  listCandidateChoices,
+  listCandidates,
+  type CandidateRow,
+} from "@/server/repositories/candidates";
 import type { CandidateStatus } from "@/generated/prisma/client";
 
 export const instant = false;
@@ -21,17 +26,6 @@ export const metadata: Metadata = { title: "Candidates" };
  * client JavaScript at all.
  */
 const PER_PAGE = 25;
-const STATUSES: readonly CandidateStatus[] = [
-  "NEW",
-  "SCREENING",
-  "SHORTLISTED",
-  "INTERVIEW",
-  "SELECTED",
-  "DEPLOYED",
-  "REJECTED",
-  "ON_HOLD",
-  "SPAM",
-];
 
 function statusTone(status: CandidateStatus): "neutral" | "success" | "warning" | "danger" {
   switch (status) {
@@ -49,19 +43,12 @@ function statusTone(status: CandidateStatus): "neutral" | "success" | "warning" 
   }
 }
 
-function statusLabel(status: CandidateStatus): string {
-  return status
-    .toLowerCase()
-    .split("_")
-    .map((word) => word[0]?.toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 type Search = {
   page?: string;
   q?: string;
   status?: string;
   position?: string;
+  country?: string;
 };
 
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -70,17 +57,22 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
 
   const canExport = can(actor, "leads:export");
   const page = Number.parseInt(params.page ?? "1", 10);
-  const status = STATUSES.find((candidate) => candidate === params.status);
+  const status = CANDIDATE_STATUSES.find((candidate) => candidate === params.status);
   const q = params.q?.trim();
   const position = params.position?.trim();
+  const country = params.country?.trim();
 
-  const result = await listCandidates({
-    page: Number.isNaN(page) ? 1 : page,
-    perPage: PER_PAGE,
-    ...(q ? { q } : {}),
-    ...(status ? { status } : {}),
-    ...(position ? { position } : {}),
-  });
+  const [choices, result] = await Promise.all([
+    listCandidateChoices(),
+    listCandidates({
+      page: Number.isNaN(page) ? 1 : page,
+      perPage: PER_PAGE,
+      ...(q ? { q } : {}),
+      ...(status ? { status } : {}),
+      ...(position ? { position } : {}),
+      ...(country ? { country } : {}),
+    }),
+  ]);
 
   const columns: Column<CandidateRow>[] = [
     {
@@ -97,14 +89,14 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
     },
     {
       id: "position",
-      header: "Position",
+      header: "Trade",
       cell: (row) => <span className="text-ink-2">{row.position}</span>,
     },
     {
       id: "country",
-      header: "Country",
+      header: "Preferred country",
       secondary: true,
-      cell: (row) => <span className="text-ink-2">{row.country ?? "—"}</span>,
+      cell: (row) => <span className="text-ink-2">{row.preferredCountry ?? "—"}</span>,
     },
     {
       id: "assignedTo",
@@ -125,7 +117,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
       header: "Status",
       width: "9rem",
       cell: (row) => (
-        <StatusPill tone={statusTone(row.status)}>{statusLabel(row.status)}</StatusPill>
+        <StatusPill tone={statusTone(row.status)}>{CANDIDATE_STATUS_LABEL[row.status]}</StatusPill>
       ),
     },
     {
@@ -162,7 +154,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
         description={`${result.total.toLocaleString("en-GB")} ${result.total === 1 ? "application" : "applications"}.`}
         actions={
           canExport ? (
-            <ButtonLink href={exportHref} variant="secondary" size="sm">
+            <ButtonLink href={exportHref} prefetch={false} variant="secondary" size="sm">
               Export CSV
             </ButtonLink>
           ) : null
@@ -182,14 +174,29 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
           )}
         </Field>
 
-        <Field id="position" label="Position" className="w-48">
+        <Field id="position" label="Trade" className="w-56">
           {(props) => (
-            <Input
-              {...props}
-              name="position"
-              placeholder="Electrician"
-              defaultValue={position ?? ""}
-            />
+            <Select {...props} name="position" defaultValue={position ?? ""}>
+              <option value="">Any trade</option>
+              {choices.trades.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+
+        <Field id="country" label="Preferred country" className="w-56">
+          {(props) => (
+            <Select {...props} name="country" defaultValue={country ?? ""}>
+              <option value="">Any country</option>
+              {choices.countries.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </Select>
           )}
         </Field>
 
@@ -197,15 +204,18 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
           {(props) => (
             <Select {...props} name="status" defaultValue={params.status ?? ""}>
               <option value="">Any status</option>
-              {STATUSES.map((value) => (
+              {CANDIDATE_STATUSES.map((value) => (
                 <option key={value} value={value}>
-                  {statusLabel(value)}
+                  {CANDIDATE_STATUS_LABEL[value]}
                 </option>
               ))}
             </Select>
           )}
         </Field>
 
+        <Button type="submit" variant="secondary" size="sm">
+          Filter
+        </Button>
         <ButtonLink href="/admin/leads/candidates" variant="ghost" size="sm">
           Clear
         </ButtonLink>

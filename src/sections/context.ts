@@ -33,3 +33,8 @@ export type SectionContext = {
 export function officeById(ctx: SectionContext, id: string): Office | undefined {
   return ctx.settings.offices.find((office) => office.id === id);
 }
+
+/** What a form that cannot load shows instead. */
+export function contactOf({ settings }: SectionContext): { phone: string; email: string } {
+  return { phone: settings.contact.phone, email: settings.contact.email };
+}

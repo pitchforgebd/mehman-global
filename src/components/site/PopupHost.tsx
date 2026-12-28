@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import { Dialog } from "@/components/ui/Dialog";
+import { FormFrame, type FormContact } from "@/forms/FormFrame";
 
 /**
  * The two conversion popups — docs/10 section 7.
@@ -25,8 +26,8 @@ import { Dialog } from "@/components/ui/Dialog";
 const QuickJobDemandForm = lazy(() =>
   import("@/forms/ShortForms").then((module) => ({ default: module.QuickJobDemandForm })),
 );
-const QuickCvForm = lazy(() =>
-  import("@/forms/ShortForms").then((module) => ({ default: module.QuickCvForm })),
+const CandidateCvForm = lazy(() =>
+  import("@/forms/ShortForms").then((module) => ({ default: module.CandidateCvForm })),
 );
 
 type Popup = "job-order" | "cv";
@@ -46,11 +47,15 @@ export type PopupCopy = {
 
 export function PopupHost({
   popups,
-  countries = [],
+  trades,
+  countries,
+  contact,
 }: {
   popups: PopupCopy;
-  /** What the CV form offers under "Preferred country". */
-  countries?: readonly string[];
+  /** What the CV form offers under "Trade" and "Preferred country". */
+  trades: readonly string[];
+  countries: readonly string[];
+  contact: FormContact;
 }) {
   const [country, setCountry] = useState<ChosenCountry | null>(null);
   const [open, setOpen] = useState<Popup | null>(null);
@@ -107,13 +112,20 @@ export function PopupHost({
   return (
     <Dialog open onClose={close} title={copy[open].title} description={copy[open].description}>
       {open === "cv" && country ? <CountryNote country={country} /> : null}
-      <Suspense fallback={<p className="py-6 text-sm text-ink-3">Loading the form…</p>}>
-        {open === "job-order" ? (
-          <QuickJobDemandForm />
-        ) : (
-          <QuickCvForm countries={countries} country={country?.name} />
-        )}
-      </Suspense>
+      <FormFrame contact={contact}>
+        <Suspense fallback={<p className="py-6 text-sm text-ink-3">Loading the form…</p>}>
+          {open === "job-order" ? (
+            <QuickJobDemandForm />
+          ) : (
+            <CandidateCvForm
+              inPopup
+              trades={trades}
+              countries={countries}
+              country={country?.name}
+            />
+          )}
+        </Suspense>
+      </FormFrame>
     </Dialog>
   );
 }

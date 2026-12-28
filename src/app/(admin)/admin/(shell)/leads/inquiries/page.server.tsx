@@ -156,7 +156,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
         description={`${result.total.toLocaleString("en-GB")} ${result.total === 1 ? "inquiry" : "inquiries"}.`}
         actions={
           canExport ? (
-            <ButtonLink href={exportHref} variant="secondary" size="sm">
+            <ButtonLink href={exportHref} prefetch={false} variant="secondary" size="sm">
               Export CSV
             </ButtonLink>
           ) : null

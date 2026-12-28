@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { deploymentCountryChoices, preferredCountryChoices, tradeChoices } from "@/forms/choices";
 import {
   candidateCvSchema,
   consultationSchema,
@@ -8,7 +9,7 @@ import {
   fileProblem,
   jobOrderSchema,
   jobOrderStep2Schema,
-  quickCvSchema,
+  experienceText,
   quickJobDemandSchema,
   totalQuantity,
 } from "@/forms/schemas";
@@ -43,12 +44,11 @@ const good = {
     message: "Two electricians needed.",
     consent: true,
   },
-  quickCv: { ...person, position: "Welding and fabrication", cv, consent: true },
   candidate: {
     ...person,
     position: "Plumbing",
-    country: "Bangladesh",
-    experience: "3 to 5 years",
+    years: "4",
+    preferredCountry: "Oman",
     cv,
     consent: true,
   },
@@ -70,12 +70,7 @@ const cases = [
   ["contact", contactSchema, ["name", "email", "subject", "message", "consent"]],
   ["consultation", consultationSchema, ["name", "email", "phone", "service", "message", "consent"]],
   ["quickJob", quickJobDemandSchema, ["name", "phone", "email", "service", "message", "consent"]],
-  ["quickCv", quickCvSchema, ["name", "phone", "email", "position", "cv", "consent"]],
-  [
-    "candidate",
-    candidateCvSchema,
-    ["name", "phone", "email", "position", "country", "experience", "cv", "consent"],
-  ],
+  ["candidate", candidateCvSchema, ["name", "phone", "email", "position", "cv", "consent"]],
   [
     "jobOrder",
     jobOrderSchema,
@@ -122,9 +117,12 @@ describe("shared rules", () => {
 describe("attachments", () => {
   const file = (name: string, size = 1000) => ({ name, size });
 
-  it.each(["cv.pdf", "CV.DOCX", "my.old.cv.doc"])("accepts %s as a CV", (name) => {
-    expect(fileProblem(file(name), "cv")).toBeNull();
-  });
+  it.each(["cv.pdf", "CV.DOCX", "my.old.cv.doc", "scan.JPG", "cv.png"])(
+    "accepts %s as a CV",
+    (name) => {
+      expect(fileProblem(file(name), "cv")).toBeNull();
+    },
+  );
 
   it.each([
     ["cv.exe", 1000],
@@ -138,8 +136,8 @@ describe("attachments", () => {
 
   it("takes exactly one CV", () => {
     const two = [file("a.pdf"), file("b.pdf")];
-    expect(quickCvSchema.safeParse({ ...good.quickCv, cv: two }).success).toBe(false);
-    expect(quickCvSchema.safeParse({ ...good.quickCv, cv: [] }).success).toBe(false);
+    expect(candidateCvSchema.safeParse({ ...good.candidate, cv: two }).success).toBe(false);
+    expect(candidateCvSchema.safeParse({ ...good.candidate, cv: [] }).success).toBe(false);
   });
 
   it("makes the job demand attachment optional but PDF only", () => {
@@ -171,5 +169,61 @@ describe("job order rows", () => {
 
   it("totals the headcount, treating a blank row as zero", () => {
     expect(totalQuantity([{ quantity: 4 }, { quantity: 6 }, { quantity: Number.NaN }])).toBe(10);
+  });
+});
+
+describe("the CV form's optional answers", () => {
+  it("takes an application with neither years nor a country", () => {
+    const rest: Record<string, unknown> = { ...good.candidate };
+    delete rest["years"];
+    delete rest["preferredCountry"];
+    expect(candidateCvSchema.safeParse(rest).success).toBe(true);
+    expect(candidateCvSchema.safeParse({ ...rest, years: "" }).success).toBe(true);
+  });
+
+  it.each(["-1", "61", "2.5", "ten"])("refuses %s years", (years) => {
+    expect(candidateCvSchema.safeParse({ ...good.candidate, years }).success).toBe(false);
+  });
+
+  it("stores the years as words", () => {
+    expect([experienceText("1"), experienceText("07"), experienceText("0")]).toEqual([
+      "1 year",
+      "7 years",
+      "0 years",
+    ]);
+    expect(experienceText("")).toBeNull();
+  });
+});
+
+describe("a job demand", () => {
+  it("needs only a trade and a headcount in each row", () => {
+    const rows = [{ profession: "Welder, 6G", quantity: 40 }];
+    expect(jobOrderSchema.safeParse({ ...good.jobOrder, rows }).success).toBe(true);
+    expect(
+      jobOrderSchema.safeParse({ ...good.jobOrder, rows: [{ profession: "Welder", quantity: 0 }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("takes the added answers, and an order without them", () => {
+    const added = {
+      testCriteria: "6G plate",
+      stagedDepartures: "Acceptable",
+      neededBy: "2027-03-01",
+      overtime: "1.5 times",
+    };
+    expect(jobOrderSchema.safeParse({ ...good.jobOrder, ...added }).success).toBe(true);
+    expect(jobOrderSchema.safeParse({ ...good.jobOrder, neededBy: "" }).success).toBe(true);
+    expect(jobOrderSchema.safeParse({ ...good.jobOrder, neededBy: "soon" }).success).toBe(false);
+  });
+});
+
+describe("the lists a form offers", () => {
+  it("come from the dashboard, always with a way out", () => {
+    expect(tradeChoices(["Welding", "Drivers"])).toEqual(["Welding", "Drivers", "Other"]);
+    expect(tradeChoices([])).toContain("Plumbing");
+    expect(deploymentCountryChoices(["Oman"])).toEqual(["Oman", "Other"]);
+    expect(preferredCountryChoices(["Oman"])).toEqual(["Oman"]);
+    expect(preferredCountryChoices([])).toContain("Malaysia");
   });
 });

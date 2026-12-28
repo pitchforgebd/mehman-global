@@ -8,8 +8,7 @@
 | Free consultation | Home, service pages | `Inquiry(CONSULTATION)` | admin + auto-reply |
 | Quick job demand (popup + `contact-panel` form variant) | Header "Job Demand Submit" popup, service pages | `Inquiry(QUICK_JOB_DEMAND)` (+ optional attachment) | admin + auto-reply with link to full Job Order form |
 | **Job Order (full)** | `/job-order-form` | `JobOrder` + `JobOrderItem[]` + PDF + attachments | admin (PDF attached) + client copy (PDF attached) |
-| Quick CV (popup) | "Candidate CV Submit" popup | `CandidateApplication(source=cv-popup)` | admin + candidate confirmation |
-| **Candidate CV (full)** | `/candidate-cv-form` | `CandidateApplication(source=cv-form)` | admin + candidate confirmation |
+| **Candidate CV** (one form, D-169) | `/candidate-cv-form` and the popup | `CandidateApplication(source=cv-form \| cv-popup)` | admin + candidate confirmation |
 
 Recipient addresses per form, auto-reply on/off and texts are editable in **Settings → Forms**. Dropdown option lists (service types, positions, countries, categories, experience levels…) are also editable there and validated server-side against the current lists.
 
@@ -23,30 +22,31 @@ Name* (2–120), Email* (email), Phone (E.164-ish, 6–20 digits with +, spaces,
 
 Full name*, Phone/WhatsApp*, Email*, Company (optional), Service type* (select: Local Recruitment, Overseas Recruitment, Construction Manpower Solutions, Hospitality & Facility Management, Others), Message*, optional attachment (PDF ≤ 5 MB), Consent*.
 
-### Quick CV (popup)
-
-Full name*, Phone*, Email*, Position* (select), Message (optional), CV* (PDF/DOC/DOCX ≤ 5 MB), Consent*.
-
 ### Job Order (full) — multi-step, same fields as reference
 
 **Step 1 — Employer details**: Company name*, Client job order reference, Date* (default today), Country / deployment sector* (Saudi Arabia, UAE, Qatar, Kuwait, Oman, Bahrain, Other), City / project location, Contact person*, Business email*, Phone/WhatsApp*.
 
-**Step 2 — Manpower requirements** (repeatable rows, 1–30, "+ Add another profession", remove row, duplicate row):
-Category* (Construction, Technical/Engineering, Oil & Gas, Facility Management/Cleaning, Hospitality & Catering, Logistics & Warehouse, Security Services, Healthcare, IT & Computer, Other), Profession/Designation*, Quantity* (1–5000), Salary & allowances*, Age requirement (select), Visa profession, Project reference, Trade test centre, Experience (select), Visa/work-permit arrangement (select), Deployment period (select), Job description.
+**Step 2 — Manpower requirements** (repeatable rows, 1–30, "Add another trade", remove row, duplicate row):
+Trade and grade*, Headcount* (1–5000), Monthly salary. Under "More about this trade", all optional: Category (Construction, Technical/Engineering, Oil & Gas, Facility Management/Cleaning, Hospitality & Catering, Logistics & Warehouse, Security Services, Healthcare, IT & Computer, Other), Age requirement (select), Visa profession, Project reference, Trade test centre, Experience (select), Visa/work-permit arrangement (select), Deployment period (select), Job description.
+For the whole order, optional: Test criteria, Staged departures, Needed on site by.
 **Total quantity** computed live and re-computed on the server.
 
-**Step 3 — Employment conditions** (all optional selects + "other/see notes"): Contract period, Working hours/weekly off, Food, Transportation, Accommodation, Insurance/Medical/Iqama, Joining air ticket, Return air ticket, Service charges/fee terms, Holidays/other benefits (text), Mode of recruitment, Visa sponsor details (text), General description (textarea), Additional terms (textarea).
+**Step 3 — Employment conditions** (all optional selects + "other/see notes"): Contract period, Working hours/weekly off, Overtime basis, Food, Transportation, Accommodation, Insurance/Medical/Iqama, Joining air ticket, Return air ticket, Service charges/fee terms, Holidays/other benefits (text), Mode of recruitment, Visa sponsor details (text), General description (textarea), Additional terms (textarea).
 Select options copy the reference wording that is legally careful ("Borne by candidate only where lawful", "As per applicable law and written agreement").
 
-**Step 4 — Documents**: up to 3 files (PDF/JPG/PNG, ≤ 5 MB each).
+**Step 4 — Documents**: the demand letter (1 file) and other documents (2 files), PDF/DOC/DOCX/JPG/PNG, ≤ 5 MB each.
 
 **Step 5 — Review & submit**: read-only summary with "edit" links per step, declaration text, captcha (if enabled), consent*. Button: **Submit job order**.
 
+Country options are the visible Countries + Other, or the built-in list while that screen is empty.
+
 UX: step rail, validation per step, progress kept in `sessionStorage` (no files) so a refresh doesn't lose data, "Reset form" with confirm. Success screen shows reference number (`JO-2026-000123`) and "PDF sent to your email".
 
-### Candidate CV (full)
+### Candidate CV (page and popup, one form, D-169)
 
-Full name*, Phone/WhatsApp*, Email*, Position* (Construction & Civil, Welding & Fabrication, Electrical & MEP, HVAC & Refrigeration, Plumbing, Scaffolding, Steel Fixing / Masonry / Carpentry, Facility Management / Cleaning, Hospitality & Catering, Security Services, Driver / Logistics / Warehouse, IT & Computer, Healthcare, Other), Current country (select), Experience (select), Message/skills/availability, CV* (PDF/DOC/DOCX ≤ 5 MB), consent*. Help text: "Do not upload passport or ID copies here."
+Full name*, Phone or WhatsApp*, Email*, Trade* (visible Job categories + Other; built-in list while that screen is empty), Years of experience (0-60), Preferred country (visible Countries), Message, CV* (PDF/DOC/DOCX/JPG/PNG ≤ 5 MB), consent*. Trade and country are checked on the server against the same lists. `source` records page or popup.
+
+A form whose code cannot run (JavaScript off, or the file did not load) shows the phone number and email instead (`FormFrame`).
 
 ## 3. Submission pipeline (Server Action)
 

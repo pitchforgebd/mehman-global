@@ -7,10 +7,11 @@ import {
   contactSchema,
   consultationSchema,
   jobOrderSchema,
-  quickCvSchema,
   quickJobDemandSchema,
+  experienceText,
   type FileKind,
 } from "@/forms/schemas";
+import { deploymentCountryChoices, preferredCountryChoices, tradeChoices } from "@/forms/choices";
 import { fail, ok, type Result } from "@/lib/result";
 import { db } from "@/server/db";
 import { createAction } from "@/server/actions/create-action";
@@ -19,6 +20,7 @@ import { createInquiry } from "@/server/services/inquiries";
 import {
   attachJobOrderPdf,
   createJobOrder,
+  NOT_GIVEN,
   type JobOrderConditions,
 } from "@/server/services/job-orders";
 import {
@@ -41,7 +43,7 @@ import { datePrefix, writeStored } from "@/server/storage/files";
 import { receiveUpload, uploadProblem, type ReceivedFile } from "@/server/storage/private-files";
 
 /**
- * The six public form submissions — docs/10 section 3.
+ * The five public form submissions — docs/10 section 3.
  *
  * The mail templates (`@/server/mail/templates/leads`) and the PDF generator
  * (`@/server/pdf/job-order`) are Agent B's files, written in parallel with
@@ -352,73 +354,30 @@ async function notifyInquiry(lead: {
   );
 }
 
-/* ── quick cv (popup) ──────────────────────────────────────────────────── */
+/* ── candidate cv (its page and the popup) ─────────────────────────────── */
 
-const quickCvSchemaStrict = quickCvSchema.strict();
+/** The trades and countries the forms offer right now. */
+async function offeredTrades(): Promise<string[]> {
+  const rows = await db.offering.findMany({
+    where: { kind: "JOB_CATEGORY", isVisible: true },
+    select: { title: true },
+  });
+  return tradeChoices(rows.map((row) => row.title));
+}
+
+async function visibleCountries(): Promise<string[]> {
+  const rows = await db.country.findMany({ where: { isVisible: true }, select: { name: true } });
+  return rows.map((row) => row.name);
+}
 
 /**
- * A country the site offers. Until the Countries screen has an entry the flags
- * are the ones typed into the page, which this has no list of, so any passes.
+ * Until the Countries screen has an entry, the flags on a page are the ones
+ * typed into it, which this has no list of, so any country passes.
  */
-async function isOfferedCountry(name: string): Promise<boolean> {
-  const rows = await db.country.findMany({ where: { isVisible: true }, select: { name: true } });
-  return rows.length === 0 || rows.some((row) => row.name === name);
+async function isPreferredCountry(name: string): Promise<boolean> {
+  const countries = await visibleCountries();
+  return countries.length === 0 || preferredCountryChoices(countries).includes(name);
 }
-
-export async function submitQuickCv(input: unknown, cv: UploadedFile): Promise<Result<null>> {
-  if (honeypotTripped(input)) return fail(GENERIC_SPAM_FAIL);
-
-  const action = createAction<typeof quickCvSchemaStrict, null>({
-    access: "public",
-    schema: quickCvSchemaStrict,
-    handler: async ({ input: data }) => {
-      if (!(await spamCheckOk(data))) return fail(GENERIC_SPAM_FAIL);
-
-      const limited = await withinRateLimit("form:candidate:ip", await ipOrUnknown());
-      if (limited) return fail(limited);
-
-      const preferredCountry = data.preferredCountry || null;
-      if (preferredCountry && !(await isOfferedCountry(preferredCountry))) {
-        const message = "Choose a country from the list";
-        return fail(message, { preferredCountry: [message] });
-      }
-
-      const uploaded = await uploadBlob(cv, "cv");
-      if (!isReceivedFile(uploaded)) return fail(uploaded, { cv: [uploaded] });
-
-      const created = await createCandidateApplication({
-        fullName: data.name,
-        phone: data.phone,
-        email: data.email,
-        position: data.position,
-        country: null,
-        preferredCountry,
-        experience: null,
-        message: data.message || null,
-        cv: uploaded,
-        ipHash: await clientIpHash(),
-        source: "cv-popup",
-      });
-      if (!created.ok) return created;
-
-      await notifyCandidate({
-        id: created.data.id,
-        fullName: data.name,
-        phone: data.phone,
-        email: data.email,
-        position: data.position,
-        country: null,
-        experience: null,
-      });
-
-      return ok(null);
-    },
-  });
-
-  return action(input);
-}
-
-/* ── candidate cv (full form) ──────────────────────────────────────────── */
 
 const candidateCvSchemaStrict = candidateCvSchema.strict();
 
@@ -434,6 +393,16 @@ export async function submitCandidateCv(input: unknown, cv: UploadedFile): Promi
       const limited = await withinRateLimit("form:candidate:ip", await ipOrUnknown());
       if (limited) return fail(limited);
 
+      if (!(await offeredTrades()).includes(data.position)) {
+        const message = "Choose a trade from the list";
+        return fail(message, { position: [message] });
+      }
+      const preferredCountry = data.preferredCountry || null;
+      if (preferredCountry && !(await isPreferredCountry(preferredCountry))) {
+        const message = "Choose a country from the list";
+        return fail(message, { preferredCountry: [message] });
+      }
+
       const uploaded = await uploadBlob(cv, "cv");
       if (!isReceivedFile(uploaded)) return fail(uploaded, { cv: [uploaded] });
 
@@ -442,12 +411,13 @@ export async function submitCandidateCv(input: unknown, cv: UploadedFile): Promi
         phone: data.phone,
         email: data.email,
         position: data.position,
-        country: data.country,
-        experience: data.experience,
+        country: null,
+        preferredCountry,
+        experience: experienceText(data.years),
         message: data.message || null,
         cv: uploaded,
         ipHash: await clientIpHash(),
-        source: "cv-form",
+        source: data.source ?? "cv-form",
       });
       if (!created.ok) return created;
 
@@ -457,8 +427,8 @@ export async function submitCandidateCv(input: unknown, cv: UploadedFile): Promi
         phone: data.phone,
         email: data.email,
         position: data.position,
-        country: data.country,
-        experience: data.experience,
+        preferredCountry,
+        experience: experienceText(data.years),
       });
 
       return ok(null);
@@ -474,7 +444,7 @@ async function notifyCandidate(lead: {
   readonly phone: string;
   readonly email: string;
   readonly position: string;
-  readonly country: string | null;
+  readonly preferredCountry: string | null;
   readonly experience: string | null;
 }): Promise<void> {
   const adminTo = await adminEmailAddress();
@@ -487,7 +457,7 @@ async function notifyCandidate(lead: {
         phone: lead.phone,
         email: lead.email,
         position: lead.position,
-        currentCountry: lead.country,
+        preferredCountry: lead.preferredCountry,
         experience: lead.experience,
       }),
       replyTo: lead.email,
@@ -520,6 +490,12 @@ export async function submitJobOrder(
       const limited = await withinRateLimit("form:job_order:ip", await ipOrUnknown());
       if (limited) return fail(limited);
 
+      const countries = await visibleCountries();
+      if (countries.length > 0 && !deploymentCountryChoices(countries).includes(data.country)) {
+        const message = "Choose a country from the list";
+        return fail(message, { country: [message] });
+      }
+
       const uploadedDocuments: ReceivedFile[] = [];
       for (const document of documents) {
         const result = await uploadBlob(document, "jobOrder");
@@ -542,6 +518,10 @@ export async function submitJobOrder(
         sponsor: data.sponsor || null,
         description: data.description || null,
         notes: data.notes || null,
+        overtime: data.overtime || null,
+        testCriteria: data.testCriteria || null,
+        stagedDepartures: data.stagedDepartures || null,
+        neededBy: data.neededBy || null,
       };
 
       const orderDate = new Date(data.date);
@@ -567,10 +547,10 @@ export async function submitJobOrder(
       // reported back to the submitter as their problem (docs/10 section 3).
       try {
         const pdfItems: JobOrderPdfManpowerItem[] = data.rows.map((row) => ({
-          category: row.category,
+          category: row.category || NOT_GIVEN,
           profession: row.profession,
           quantity: row.quantity,
-          salary: row.salary,
+          salary: row.salary || NOT_GIVEN,
           ageRequirement: row.age || null,
           visaProfession: row.visaProfession || null,
           projectReference: row.projectReference || null,
@@ -607,6 +587,10 @@ export async function submitJobOrder(
             sponsorDetails: conditions.sponsor,
             description: conditions.description,
             notes: conditions.notes,
+            overtime: conditions.overtime,
+            testCriteria: conditions.testCriteria,
+            stagedDepartures: conditions.stagedDepartures,
+            neededBy: conditions.neededBy,
           },
         });
 

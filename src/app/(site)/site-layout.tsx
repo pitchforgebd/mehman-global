@@ -7,6 +7,7 @@ import { SkipLink } from "@/components/site/SkipLink";
 import { Analytics } from "@/components/site/Analytics";
 import { MaintenancePage } from "@/components/site/MaintenancePage";
 import { content, readOptions } from "@/content";
+import { preferredCountryChoices, tradeChoices } from "@/forms/choices";
 import { resolveNav } from "@/components/site/nav-data";
 import { env } from "@/env";
 
@@ -93,7 +94,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <FloatingActions whatsapp={settings.contact.whatsapp ?? settings.contact.phone} />
         <PopupHost
           popups={settings.popups}
-          countries={managed.countries.map((country) => country.name)}
+          trades={tradeChoices(managed.jobCategories.map((category) => category.title))}
+          countries={preferredCountryChoices(managed.countries.map((country) => country.name))}
+          contact={{ phone: settings.contact.phone, email: settings.contact.email }}
         />
         <Analytics integrations={settings.integrations} />
       </div>

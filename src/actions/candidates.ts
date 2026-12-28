@@ -1,7 +1,9 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 
+import { CANDIDATE_STATUSES, CANDIDATE_STATUS_LABEL } from "@/lib/candidate-status";
 import type { Result } from "@/lib/result";
 import { createAction } from "@/server/actions/create-action";
 import {
@@ -26,18 +28,6 @@ import type { FormState } from "@/actions/auth";
 export type { FormState } from "@/actions/auth";
 
 const id = z.string().trim().min(1).max(30);
-
-const CANDIDATE_STATUSES = [
-  "NEW",
-  "SCREENING",
-  "SHORTLISTED",
-  "INTERVIEW",
-  "SELECTED",
-  "DEPLOYED",
-  "REJECTED",
-  "ON_HOLD",
-  "SPAM",
-] as const;
 
 /* ── status ─────────────────────────────────────────────────────────────── */
 
@@ -148,7 +138,11 @@ function text(form: FormData, key: string): string {
 }
 
 function stateFrom(result: Result<unknown>, notice?: string): FormState {
-  if (result.ok) return notice ? { notice } : null;
+  if (result.ok) {
+    // The page that sent this shows what changed: the status, the note, the log.
+    refresh();
+    return notice ? { notice } : null;
+  }
   return {
     error: result.error,
     ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
@@ -168,7 +162,10 @@ export async function candidateFormAction(
         id: candidateId,
         status: text(form, "status"),
       });
-      return stateFrom(result, result.ok ? `Status changed to ${result.data.status}.` : undefined);
+      return stateFrom(
+        result,
+        result.ok ? `Status changed to ${CANDIDATE_STATUS_LABEL[result.data.status]}.` : undefined,
+      );
     }
     case "assign": {
       const assignee = text(form, "userId");

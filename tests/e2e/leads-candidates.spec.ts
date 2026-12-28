@@ -59,6 +59,7 @@ test.describe("the candidates admin", () => {
     await page.getByLabel("Search").press("Enter");
     await expect(page.getByRole("link", { name: "E2E List Candidate" })).toBeVisible();
 
+    await expect(page).toHaveURL(/q=E2E/);
     await page.getByLabel("Search").fill("Nobody matches this");
     await page.getByLabel("Search").press("Enter");
     await expect(page.getByText("No application matches that")).toBeVisible();
@@ -85,7 +86,7 @@ test.describe("the candidates admin", () => {
 
     await formFor(page, "status").getByLabel("Status").selectOption("SHORTLISTED");
     await formFor(page, "status").getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Status changed to SHORTLISTED.")).toBeVisible();
+    await expect(page.getByText("Status changed to Shortlisted.")).toBeVisible();
 
     await formFor(page, "assign").getByLabel("Assigned to").selectOption({ label: "E2E Super" });
     await formFor(page, "assign").getByRole("button", { name: "Save" }).click();

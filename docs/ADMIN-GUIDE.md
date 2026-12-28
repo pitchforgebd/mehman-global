@@ -127,6 +127,8 @@ These four sidebar screens (under Library) hold the pictures, videos, client log
 - **Welcome popup:** one picture for computers (1600 x 960) and one for phones (960 x 1200). It shows while it is on and between its dates. A start or end time can take up to five minutes to apply.
 - **Job categories** and **Employer solutions:** each entry gets its own page as soon as it is saved. Home shows the first four ticked **Show on the home page**; if none is ticked, that part of Home is hidden.
 - **Countries:** once you add one, the list replaces the built-in countries, so add all of them. *Active* shows at once; *More* appears after "View all countries".
+- **Long description:** besides text it takes pictures (uploaded there; click one to describe it), YouTube or Vimeo links, and tables. Pictures copied from another website are not pasted; upload them instead.
+- The names in **Job categories** and **Countries** are also the choices in the CV form, and Countries those in the job demand form.
 - A change reaches the website within about five seconds.
 - **Showing them on a page:** in the page editor, open the section and set **Where the items come from** to the matching screen. A new Image gallery, Videos or Documents section starts on its screen already; an older one that holds typed-in items keeps them until you switch it. The home page's logo wall and video section currently hold placeholder items typed into them; switch them over once real logos and videos are added.
 - **"Not on the website yet":** each of the four screens says at the top which published pages show its list. If it says *Not on the website yet*, nothing will appear until a page has the matching section set to that screen. Example, the Gallery page: Pages → Gallery → Content → Add section → Image gallery → Where the items come from: *The Gallery screen* → Publish (delete the old typed-in photo sections if they are no longer wanted).
@@ -153,7 +155,8 @@ candidate's CV) lands in one of three lists:
 - **Leads → Inquiries** — general contact-form messages.
 - **Leads → Job Orders** — employer requests for workers, including any
   attached documents and, once reviewed, a generated PDF summary.
-- **Leads → Candidates** — CVs submitted by job seekers.
+- **Leads → Candidates** — CVs submitted by job seekers. Filter by trade and by
+  the country they want to work in. A CV opens only for signed-in staff.
 
 Opening any lead lets you: change its status (e.g. New → In progress →
 Closed), assign it to a staff member, add an internal note (visible only to

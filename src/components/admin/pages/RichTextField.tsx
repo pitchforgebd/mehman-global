@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
+import { uploadMediaFile, acceptFor } from "@/components/admin/media/uploadMediaFile";
+import { richMediaExtensions } from "@/components/admin/pages/rich-media";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
 import { sanitizeUrl } from "@/lib/url";
+import { parseVideoLink } from "@/lib/video-link";
 
 /**
  * The one Tiptap editor every `richtext` field uses — docs/04 sections 4 and
@@ -20,6 +23,10 @@ import { sanitizeUrl } from "@/lib/url";
  * that renderer silently drops is a worse experience than a smaller toolbar —
  * `code`, `codeBlock`, `strike` and `underline` are turned off on `StarterKit`
  * itself so there is no button to wire up for them in the first place.
+ *
+ * `media` adds pictures, videos and tables, for the long descriptions of a
+ * category, a solution and a client (D-169). Page sections and blog posts keep
+ * the smaller set.
  *
  * `immediatelyRender: false` is not a performance knob, it is correctness:
  * this field renders inside `ContentTab`, which Next renders on the server
@@ -43,10 +50,12 @@ export function RichTextField({
   id,
   value,
   onChange,
+  media,
 }: {
   id: string;
   value: unknown;
   onChange: (next: RichTextDoc) => void;
+  media?: { readonly canUpload: boolean };
 }) {
   const editor = useEditor({
     extensions: [
@@ -57,10 +66,18 @@ export function RichTextField({
         strike: false,
         underline: false,
       }),
+      ...(media ? richMediaExtensions : []),
     ],
     content: isDoc(value) ? value : EMPTY_DOC,
     immediatelyRender: false,
-    onUpdate: ({ editor: instance }) => onChange(instance.getJSON() as RichTextDoc),
+    // Off by default in Tiptap 3, which leaves the toolbar showing the state of
+    // wherever the cursor was at the last edit.
+    shouldRerenderOnTransaction: true,
+    // Copied through JSON because ProseMirror's `attrs` have no prototype, and
+    // React sends such an object to a Server Action as nothing at all: a link
+    // lost its address, a heading its level and a picture its file.
+    onUpdate: ({ editor: instance }) =>
+      onChange(JSON.parse(JSON.stringify(instance.getJSON())) as RichTextDoc),
     editorProps: {
       attributes: {
         id,
@@ -68,6 +85,7 @@ export function RichTextField({
           "min-h-32 rounded-b-sm border border-t-0 border-ink/20 bg-paper px-3 py-3",
           "text-base text-ink focus:outline-none",
           "prose-headings:font-medium prose-headings:text-ink",
+          "rich-editor",
         ),
       },
     },
@@ -83,7 +101,7 @@ export function RichTextField({
 
   return (
     <div className="flex flex-col">
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} media={media} />
       <EditorContent editor={editor} />
     </div>
   );
@@ -91,9 +109,16 @@ export function RichTextField({
 
 const HEADING_LEVELS = [2, 3, 4] as const;
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({
+  editor,
+  media,
+}: {
+  editor: Editor;
+  media: { readonly canUpload: boolean } | undefined;
+}) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [videoOpen, setVideoOpen] = useState(false);
 
   function openLink() {
     const attributes: Record<string, unknown> = editor.getAttributes("link");
@@ -170,7 +195,31 @@ function Toolbar({ editor }: { editor: Editor }) {
           icon="minus"
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
         />
+        {media ? (
+          <>
+            <Divider />
+            {media.canUpload ? <PictureButton editor={editor} /> : null}
+            <ToolbarButton
+              label="Video"
+              icon="play"
+              active={videoOpen}
+              onClick={() => setVideoOpen(true)}
+            />
+            <ToolbarButton
+              label="Table"
+              glyph="Table"
+              active={editor.isActive("table")}
+              onClick={() =>
+                editor.chain().focus().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()
+              }
+            />
+          </>
+        ) : null}
       </div>
+
+      {media && editor.isActive("table") ? <TableButtons editor={editor} /> : null}
+      {media && editor.isActive("image") ? <PictureText editor={editor} /> : null}
+      {videoOpen ? <VideoForm editor={editor} close={() => setVideoOpen(false)} /> : null}
 
       {linkOpen ? (
         <div className="flex items-center gap-2">
@@ -197,6 +246,154 @@ function Toolbar({ editor }: { editor: Editor }) {
           </Button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Adds after a selected picture or video. `insertContent` would put the new one
+ * in its place, and one is still selected right after it was added.
+ */
+function insertBlock(editor: Editor, block: JSONContent) {
+  const { selection } = editor.state;
+  const chain = editor.chain().focus();
+  if ("node" in selection) chain.insertContentAt(selection.to, block).run();
+  else chain.insertContent(block).run();
+}
+
+/** Sends a picture through the same upload as every other one in the dashboard. */
+function PictureButton({ editor }: { editor: Editor }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const result = await uploadMediaFile(file, { kind: "image", folder: "descriptions" });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const { id: mediaId, src, width, height, alt } = result.data;
+    insertBlock(editor, {
+      type: "image",
+      attrs: { src, mediaId, width, height, alt: alt ?? "" },
+    });
+  }
+
+  return (
+    <>
+      <ToolbarButton
+        label={busy ? "Sending the picture" : "Picture"}
+        glyph={busy ? "Sending…" : "Picture"}
+        onClick={() => input.current?.click()}
+      />
+      <input
+        ref={input}
+        type="file"
+        hidden
+        data-rich-picture
+        accept={acceptFor({ kind: "image" })}
+        onChange={(event) => {
+          void send(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      {error ? (
+        <span role="alert" className="text-sm text-danger">
+          {error}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+/** The description of the picture that is selected, for people who cannot see it. */
+function PictureText({ editor }: { editor: Editor }) {
+  const alt: unknown = editor.getAttributes("image")["alt"];
+  return (
+    <label className="flex items-center gap-2 text-sm text-ink-2">
+      Describe this picture
+      <input
+        type="text"
+        maxLength={300}
+        value={typeof alt === "string" ? alt : ""}
+        onChange={(event) => editor.commands.updateAttributes("image", { alt: event.target.value })}
+        className="h-9 flex-1 rounded-sm border border-ink/20 bg-paper px-2 text-sm text-ink"
+      />
+    </label>
+  );
+}
+
+function VideoForm({ editor, close }: { editor: Editor; close: () => void }) {
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState(false);
+
+  function add() {
+    const video = parseVideoLink(url);
+    if (!video) {
+      setError(true);
+      return;
+    }
+    insertBlock(editor, { type: "video", attrs: video });
+    close();
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        autoFocus
+        type="text"
+        value={url}
+        aria-label="YouTube or Vimeo link"
+        aria-invalid={error}
+        placeholder="YouTube or Vimeo link"
+        onChange={(event) => setUrl(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            add();
+          }
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            close();
+          }
+        }}
+        className="h-9 flex-1 rounded-sm border border-ink/20 bg-paper px-2 text-sm text-ink"
+      />
+      <Button type="button" size="sm" onClick={add}>
+        Add video
+      </Button>
+      <Button type="button" size="sm" variant="ghost" onClick={close}>
+        Cancel
+      </Button>
+      {error ? (
+        <p role="alert" className="w-full text-sm text-danger">
+          That is not a YouTube or Vimeo link.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function TableButtons({ editor }: { editor: Editor }) {
+  const actions = [
+    ["Add row", () => editor.chain().focus().addRowAfter().run()],
+    ["Add column", () => editor.chain().focus().addColumnAfter().run()],
+    ["Delete row", () => editor.chain().focus().deleteRow().run()],
+    ["Delete column", () => editor.chain().focus().deleteColumn().run()],
+    ["Delete table", () => editor.chain().focus().deleteTable().run()],
+  ] as const;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {actions.map(([label, run]) => (
+        <Button key={label} type="button" size="sm" variant="ghost" onClick={() => run()}>
+          {label}
+        </Button>
+      ))}
     </div>
   );
 }

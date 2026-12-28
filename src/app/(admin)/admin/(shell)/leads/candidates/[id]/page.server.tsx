@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { CandidateDetailPanel } from "@/components/admin/leads/CandidateDetailPanel";
 import { PageHeader, RelativeTime, StatusPill } from "@/components/admin/Shell";
+import { CANDIDATE_STATUS_LABEL } from "@/lib/candidate-status";
 import { requireScreen } from "@/server/auth/guards";
 import { getCandidate } from "@/server/repositories/candidates";
 import { listAssignableUsers } from "@/server/repositories/users";
@@ -52,7 +53,11 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
       <PageHeader
         title={candidate.fullName}
         description={`${candidate.position} · submitted ${candidate.createdAt.toISOString().slice(0, 10)}`}
-        actions={<StatusPill tone={statusTone(candidate.status)}>{candidate.status}</StatusPill>}
+        actions={
+          <StatusPill tone={statusTone(candidate.status)}>
+            {CANDIDATE_STATUS_LABEL[candidate.status]}
+          </StatusPill>
+        }
       />
 
       <div className="grid gap-8 lg:grid-cols-[2fr_1fr]">
@@ -64,8 +69,13 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
               <dd className="text-ink-2">{candidate.email}</dd>
               <dt className="text-ink-3">Phone</dt>
               <dd className="text-ink-2">{candidate.phone}</dd>
-              <dt className="text-ink-3">Country now</dt>
-              <dd className="text-ink-2">{candidate.country ?? "—"}</dd>
+              {/* Asked until D-169; older applications still have it. */}
+              {candidate.country ? (
+                <>
+                  <dt className="text-ink-3">Country now</dt>
+                  <dd className="text-ink-2">{candidate.country}</dd>
+                </>
+              ) : null}
               <dt className="text-ink-3">Wants to work in</dt>
               <dd className="text-ink-2">{candidate.preferredCountry ?? "—"}</dd>
               <dt className="text-ink-3">Experience</dt>

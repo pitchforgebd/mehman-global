@@ -42,11 +42,16 @@ type Conditions = {
   readonly sponsor?: string | null;
   readonly description?: string | null;
   readonly notes?: string | null;
+  readonly overtime?: string | null;
+  readonly testCriteria?: string | null;
+  readonly stagedDepartures?: string | null;
+  readonly neededBy?: string | null;
 };
 
 const CONDITION_LABELS: readonly [keyof Conditions, string][] = [
   ["contractPeriod", "Contract period"],
   ["workingHours", "Working hours"],
+  ["overtime", "Overtime basis"],
   ["food", "Food"],
   ["transport", "Transport"],
   ["accommodation", "Accommodation"],
@@ -55,6 +60,9 @@ const CONDITION_LABELS: readonly [keyof Conditions, string][] = [
   ["returnTicket", "Return ticket"],
   ["serviceCharges", "Service charges"],
   ["recruitmentMode", "Recruitment mode"],
+  ["testCriteria", "Test criteria accepted"],
+  ["stagedDepartures", "Staged departures"],
+  ["neededBy", "Needed on site by"],
   ["benefits", "Holidays / other benefits"],
   ["sponsor", "Visa sponsor details"],
   ["description", "General description"],

@@ -2,6 +2,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import {
   TEST_PASSWORD,
+  applicationOf,
+  conditionsOf,
+  deleteJobOrdersFor,
   deleteCandidatesFrom,
   deleteSiteModulesLike,
   disconnect,
@@ -129,8 +132,9 @@ for (const kind of [
     await dialog.getByRole("button", { name: `Save ${kind.noun}` }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
 
-    await openWith(page, address, page.getByRole("heading", { level: 1, name: first }));
-    await expect(page.getByText("What the work involves")).toBeVisible();
+    // The heading is on the version from before the save too, so wait for the text.
+    await openWith(page, address, page.getByText("What the work involves"));
+    await expect(page.getByRole("heading", { level: 1, name: first })).toBeVisible();
     const picture = page.getByRole("img", { name: "A tested crew" });
     await expect
       .poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth))
@@ -230,7 +234,7 @@ test("a country opens the CV form with itself chosen, and the choice is saved", 
     await dialog.getByLabel(/Full name/).fill("Jahanara Begum");
     await dialog.getByLabel(/^Phone/).fill("+880 1700 000000");
     await dialog.getByLabel(/^Email/).fill(email);
-    await dialog.getByLabel(/^Position/).selectOption("Plumbing");
+    await dialog.getByRole("combobox", { name: /^Trade/ }).selectOption("Other");
     await dialog.getByLabel(/Your CV/).setInputFiles({
       name: "cv.pdf",
       mimeType: "application/pdf",
@@ -400,6 +404,223 @@ test("a client gets a page with and without a description", async ({ page }) => 
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText("Moves sea cargo")).toBeVisible();
   await expect(page.getByText("They have shipped with us")).toBeVisible();
+});
+
+test("a long description takes a picture, a table and a video, and nothing harmful", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const title = `${prefix} Rich`;
+  await signIn(page);
+  await page.goto("/admin/job-categories");
+  await addOffering(page, "category", title, false);
+  await page.getByRole("button", { name: `Edit ${title}` }).click();
+  const dialog = page.getByRole("dialog");
+  const editor = dialog.locator(".ProseMirror");
+
+  // Pasted the way a browser hands over copied web content.
+  await editor.click();
+  await editor.evaluate((node) => {
+    const data = new DataTransfer();
+    data.setData(
+      "text/html",
+      `<p onclick="window.hacked=1">Pasted words</p><script>window.hacked=1</script>
+       <h3>A smaller heading</h3><p><a href="/contact-us">good link</a></p>
+       <img src="x" onerror="window.hacked=1"><img src="data:image/png;base64,AAAA">
+       <a href="javascript:window.hacked=1">bad link</a>
+       <iframe src="https://evil.example/"></iframe>
+       <iframe src="https://player.vimeo.com/video/123456789"></iframe>`,
+    );
+    node.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+  });
+  await expect(editor.getByText("Pasted words")).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Video", exact: true }).click();
+  await dialog.getByLabel("YouTube or Vimeo link").fill("https://evil.example/video");
+  await dialog.getByRole("button", { name: "Add video" }).click();
+  await expect(dialog.getByText("That is not a YouTube or Vimeo link.")).toBeVisible();
+  await dialog.getByLabel("YouTube or Vimeo link").fill("https://youtu.be/dQw4w9WgXcQ");
+  await dialog.getByRole("button", { name: "Add video" }).click();
+
+  await dialog
+    .locator("input[data-rich-picture]")
+    .setInputFiles({ name: "body.png", mimeType: "image/png", buffer: pngOf(800, 500) });
+  await expect(editor.locator("img")).toHaveCount(1, { timeout: 45_000 });
+  await editor.locator("img").click();
+  await dialog.getByLabel("Describe this picture").fill("Inside the text");
+
+  await editor.getByText("Pasted words").click();
+  await page.keyboard.press("End");
+  await dialog.getByRole("button", { name: "Table", exact: true }).click();
+  // The editor takes the focus back on the next frame.
+  await expect(editor).toBeFocused();
+  await page.keyboard.type("Trade tested");
+  await dialog.getByRole("button", { name: "Add row" }).click();
+  await dialog.getByRole("button", { name: "Save category" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await openWith(page, `/job-categories/${slugOf(title)}`, page.getByText("Pasted words"));
+  const main = page.locator("main");
+  await expect(main.getByRole("columnheader", { name: "Trade tested" })).toBeVisible();
+  await expect(main.locator(".rich tr")).toHaveCount(4);
+  const picture = main.getByRole("img", { name: "Inside the text" });
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth))
+    .toBeGreaterThan(0);
+  expect(
+    await main.locator("iframe").evaluateAll((nodes) => nodes.map((n) => n.getAttribute("src"))),
+  ).toEqual(
+    expect.arrayContaining([
+      "https://player.vimeo.com/video/123456789?dnt=1",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+    ]),
+  );
+  // What a node carries besides its words survives the save too.
+  await expect(main.locator(".rich h3").getByText("A smaller heading")).toBeVisible();
+  await expect(main.getByRole("link", { name: "good link" })).toHaveAttribute(
+    "href",
+    "/contact-us",
+  );
+  const html = await main.innerHTML();
+  expect(html).not.toMatch(/evil\.example|javascript:|onerror|onclick|data:image\/png/);
+  expect(await page.evaluate(() => "hacked" in window)).toBe(false);
+
+  // On a phone the table scrolls inside itself and the page does not.
+  await page.setViewportSize({ width: 375, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("the CV form's lists come from the dashboard, and the CV stays private", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const trade = `${prefix} Trade`;
+  const email = `e2e-private-${Date.now()}@example.com`;
+  await signIn(page);
+  await page.goto("/admin/job-categories");
+  await addOffering(page, "category", trade, false);
+
+  try {
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${Date.now()}` });
+    await openWith(
+      page,
+      "/candidate-cv-form",
+      page
+        .getByRole("combobox", { name: /^Trade/ })
+        .and(page.locator(`:has(option[value="${trade}"])`)),
+    );
+    await page.getByLabel(/Full name/).fill("E2E Private");
+    await page.getByLabel(/^Phone/).fill("+880 1700 000000");
+    await page.getByLabel(/^Email/).fill(email);
+    await page.getByRole("combobox", { name: /^Trade/ }).selectOption(trade);
+    await page.getByLabel(/^Years of experience/).fill("7");
+    await page.getByLabel(/^Preferred country/).selectOption({ index: 1 });
+    // A photograph of a CV, which is what many applicants have.
+    await page
+      .getByLabel(/Your CV/)
+      .setInputFiles({ name: "my cv.png", mimeType: "image/png", buffer: pngOf(300, 400) });
+    await answerCaptcha(page);
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Submit CV" }).click();
+    await expect(page.getByText("Thank you — this has been sent")).toBeVisible();
+
+    const saved = (await applicationOf(email))!;
+    expect(saved.experience).toBe("7 years");
+    expect(saved.path).toMatch(/^\d{4}\/\d{2}\/[0-9a-f]{32}\.png$/);
+
+    // Nobody without a login reaches it, by its id or by its stored path.
+    const stranger = await browser.newContext();
+    for (const path of [
+      `/api/private/${saved.cvFileId}`,
+      `/media/${saved.path}`,
+      `/api/media/${saved.path}`,
+      `/private/${saved.path}`,
+      `/storage/private/${saved.path}`,
+    ]) {
+      const response = await stranger.request.get(path, { maxRedirects: 0 });
+      // An address the site does not have may answer with its "not found" page,
+      // so what matters is that the file is not in the answer.
+      expect(response.headers()["content-type"] ?? "", path).not.toMatch(/^image|octet-stream/);
+      expect((await response.body()).includes(Buffer.from("IHDR")), path).toBe(false);
+      if (path.startsWith("/api/")) expect([401, 403, 404]).toContain(response.status());
+    }
+    await stranger.close();
+    const mine = await page.request.get(`/api/private/${saved.cvFileId}`);
+    expect(mine.status()).toBe(200);
+    expect(mine.headers()["content-type"]).toBe("image/png");
+
+    // Found by trade and country in the dashboard, and shown as reviewed.
+    await page.goto("/admin/leads/candidates");
+    await page.getByLabel("Trade").selectOption(trade);
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/position=/);
+    await expect(page.getByRole("row")).toHaveCount(2);
+    await page.getByRole("link", { name: "E2E Private" }).click();
+    // The list has a "Status" of its own, so wait until its page is gone.
+    await expect(page.getByRole("heading", { name: "E2E Private", level: 1 })).toBeVisible();
+    await page.getByLabel("Status").selectOption({ label: "Reviewed" });
+    await page.getByRole("button", { name: "Save" }).first().click();
+    await expect(page.getByText("Status changed to Reviewed.")).toBeVisible();
+    await expect(
+      page.getByRole("main").getByText("Reviewed", { exact: true }).first(),
+    ).toBeVisible();
+  } finally {
+    await deleteCandidatesFrom(email);
+  }
+});
+
+test("a job demand with two trades keeps the added answers", async ({ page }) => {
+  test.setTimeout(90_000);
+  const company = `${prefix} Company`;
+  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  try {
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": `e2e-${Date.now()}` });
+    await page.goto("/job-order-form");
+    await page.getByLabel(/Company name/).fill(company);
+    await page.getByLabel(/Country of deployment/).selectOption({ index: 1 });
+    await page.getByLabel(/Contact person/).fill("Rafiqul Islam");
+    await page.getByLabel(/Business email/).fill("rafiq@example.com");
+    await page.getByLabel(/Phone or WhatsApp/).fill("+880 1700 000000");
+    await next();
+    await page.getByLabel(/^Trade and grade/).fill("Welder, 6G");
+    await page.getByLabel(/^Headcount/).fill("40");
+    await page.getByRole("button", { name: "Add another trade" }).click();
+    await page
+      .getByLabel(/^Trade and grade/)
+      .nth(1)
+      .fill("Fitter");
+    await page
+      .getByLabel(/^Headcount/)
+      .nth(1)
+      .fill("5");
+    await page.getByLabel(/^Test criteria/).fill("6G plate test");
+    await page.getByLabel(/^Staged departures/).selectOption("Acceptable");
+    await page.getByLabel(/^Needed on site by/).fill("2027-03-01");
+    await next();
+    await page.getByLabel(/^Overtime basis/).fill("1.5 times");
+    await next();
+    await page.getByLabel(/^Demand letter/).setInputFiles({
+      name: "letter.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4\nnot a real document, but real bytes"),
+    });
+    await next();
+    await expect(page.getByText("letter.pdf")).toBeVisible();
+    await expect(page.getByText("6G plate test")).toBeVisible();
+    await answerCaptcha(page);
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Submit job order" }).click();
+    await expect(page.getByText(/^JO-\d{4}-\d{6}$/)).toBeVisible();
+
+    const saved = await conditionsOf(company);
+    for (const value of ["6G plate test", "Acceptable", "2027-03-01", "1.5 times"]) {
+      expect(saved).toContain(value);
+    }
+  } finally {
+    await deleteJobOrdersFor(company);
+  }
 });
 
 test("an address nobody made is a real 404", async ({ request }) => {

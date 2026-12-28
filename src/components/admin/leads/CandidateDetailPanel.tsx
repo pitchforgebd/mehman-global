@@ -6,6 +6,7 @@ import { candidateFormAction, type FormState } from "@/actions/candidates";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, Textarea } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { CANDIDATE_STATUSES, CANDIDATE_STATUS_LABEL } from "@/lib/candidate-status";
 
 /**
  * The candidate detail page's status/assign/note/reply/rate/spam forms —
@@ -14,17 +15,6 @@ import { useToast } from "@/components/ui/Toast";
  * since each is a small, independent `<form action={action}>` rather than
  * one form with several submit buttons.
  */
-const CANDIDATE_STATUSES = [
-  "NEW",
-  "SCREENING",
-  "SHORTLISTED",
-  "INTERVIEW",
-  "SELECTED",
-  "DEPLOYED",
-  "REJECTED",
-  "ON_HOLD",
-  "SPAM",
-] as const;
 
 export function CandidateDetailPanel({
   candidateId,
@@ -66,7 +56,7 @@ export function CandidateDetailPanel({
               <Select {...props} name="status" defaultValue={status}>
                 {CANDIDATE_STATUSES.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {CANDIDATE_STATUS_LABEL[value]}
                   </option>
                 ))}
               </Select>

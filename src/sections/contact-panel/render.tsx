@@ -3,6 +3,7 @@ import { Heading } from "@/components/ui/Heading";
 import { PanelFormLoader } from "@/forms/PanelFormLoader";
 import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
+import { contactOf } from "@/sections/context";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -57,7 +58,7 @@ export function ContactPanelSection({ section, ctx, headingId }: SectionProps<"c
               {heading}
               {details}
             </div>
-            <PanelFormLoader kind={form} />
+            <PanelFormLoader kind={form} contact={contactOf(ctx)} />
           </>
         ) : (
           <>

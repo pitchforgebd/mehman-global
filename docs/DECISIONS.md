@@ -1596,3 +1596,21 @@ Context: Phase 3 of the task in D-166. Migration `20261228060000_redesign_module
 - **`route-network` `list`** keeps its own corridors: it carries transit and trade details the Countries screen does not hold.
 - **Overseas recruitment** fixture uses the map and flags in place of three region cards. Like the home fixture, it seeds new databases only.
 - **The live site is unchanged.** At release it needs its own backup, the migration, the permission script and the Phase 5 content script.
+
+## D-169 -- Redesign Phase 4: editor media, one CV form, a shorter job demand, forms that never leave an empty box
+
+Date: 2026-12-28 · Phase: redesign 4 · Status: accepted
+Context: Phase 4 of the task in D-166. The owner chose to extend the existing editor. No migration.
+
+- **Tiptap is extended, not replaced.** Long descriptions gain pictures, YouTube/Vimeo videos and tables. One dependency, `@tiptap/extension-table` (official, same version, loaded in the dashboard only). Page sections and posts keep the small toolbar.
+- **Saving rebuilds a long description from an allow list** (`src/lib/rich-doc.ts`); no HTML is stored. A picture must be one of our uploads (`/media/...`), a video must be YouTube or Vimeo, links pass `sanitizeUrl`. Drawing checks again.
+- **CSP:** `https://player.vimeo.com` joins the public `frame-src`.
+- **A file used in a long description** cannot be deleted from Media unless forced.
+- **Editor output is copied through JSON.** ProseMirror's `attrs` have no prototype and React sends such an object to a Server Action as nothing. Since Phase 3 a long description could lose its links' addresses and its heading levels; the live site never had that code.
+- **One CV form and one endpoint** (`submitCandidateCv`) for the page and the popup. "Position" is "Trade". "Where are you now" is no longer asked; the column and old answers stay. Email and CV stay required because their columns are. Years are stored as text ("7 years") in `experience`.
+- **Trades and countries come from the dashboard** (`src/forms/choices.ts`), with the built-in lists while a screen is empty. The Server Action checks against the same list.
+- **CV files** may also be JPG or PNG; job demand documents also DOC or DOCX. Type is checked by content on the server, as before.
+- **The job demand** asks each trade for name, headcount and (optional) salary; the rest is under "More about this trade". A missing category or salary is stored as "Not given". Overtime, test criteria, staged departures and the needed-by date are new, optional, and kept in the existing `conditions` JSON.
+- **Why the CV page could show no form:** the form's code arrives after the page. With JavaScript off, or when that file failed to load, only the grey placeholder stayed. `FormFrame` now says so and gives the phone number and email.
+- **`SCREENING` is shown as "Reviewed"** in the dashboard; the stored value is unchanged.
+- **Leads pages redraw after each change** (`refresh()`), and the Export CSV links are no longer prefetched, which ran an export each time a list opened.

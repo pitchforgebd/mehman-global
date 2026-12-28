@@ -180,7 +180,7 @@ export type CandidateAdminEmailInput = {
   readonly position: string;
   readonly phone: string;
   readonly email: string;
-  readonly currentCountry?: string | null;
+  readonly preferredCountry?: string | null;
   readonly experience?: string | null;
 };
 
@@ -196,7 +196,7 @@ export function candidateAdminEmail(input: CandidateAdminEmailInput): OutgoingMa
     `Position: ${input.position}`,
     `Phone: ${input.phone}`,
     `Email: ${input.email}`,
-    ...(input.currentCountry ? [`Current country: ${input.currentCountry}`] : []),
+    ...(input.preferredCountry ? [`Preferred country: ${input.preferredCountry}`] : []),
     ...(input.experience ? [`Experience: ${input.experience}`] : []),
     "The CV is stored with the application and is not attached to this email.",
     `Review the application from the admin: ${adminLink(`/admin/leads/candidates/${input.candidateId}`)}`,

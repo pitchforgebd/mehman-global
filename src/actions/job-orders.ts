@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
 
 import type { FormState } from "@/actions/auth";
@@ -153,6 +154,8 @@ function stateFrom(result: Result<unknown>, notice?: string): FormState {
       ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     };
   }
+  // The page that sent this shows what changed: the status, the note, the log.
+  refresh();
   return notice ? { notice } : null;
 }
 

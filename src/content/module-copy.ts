@@ -72,3 +72,10 @@ export function clientCrumbs(name: string): Crumb[] {
     { label: name },
   ];
 }
+
+/** Said in place of a form that cannot be shown. */
+export const formCopy = {
+  noScript: "This form needs JavaScript, which is off in your browser. You can also reach us here:",
+  failed: "The form did not load. Try again, or reach us here:",
+  reload: "Load the page again",
+} as const;

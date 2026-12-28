@@ -32,9 +32,9 @@ async function fillCandidateCv(page: Page, email: string) {
   await page.getByLabel(/Full name/).fill("Jahanara Begum");
   await page.getByLabel(/Phone/).fill("+880 1700 000000");
   await page.getByLabel(/^Email/).fill(email);
-  await page.getByLabel(/Position/).selectOption("Hospitality and catering");
-  await page.getByLabel(/Where are you now/).selectOption("Bangladesh");
-  await page.getByLabel(/Experience/).selectOption("1 to 3 years");
+  // The last trade is always "Other", whatever the Job categories screen holds.
+  await page.getByRole("combobox", { name: /^Trade/ }).selectOption("Other");
+  await page.getByLabel(/^Years of experience/).fill("3");
 }
 
 test.describe("spam rejection (contact — free, no rate limit consumed)", () => {
@@ -116,6 +116,12 @@ test.describe("candidate bucket (limit 3 per 10 minutes)", () => {
   });
 
   test("a fourth submission in the window is turned away", async ({ page }) => {
+    test.setTimeout(150_000);
+    // The windows start on the clock's ten minutes, and four sent across that
+    // line are counted in two of them. (Seeding the users of another run also
+    // empties the counts: run this file on its own.)
+    const left = 600_000 - (Date.now() % 600_000);
+    if (left < 60_000) await page.waitForTimeout(left + 500);
     const emails = [0, 1, 2, 3].map((n) => `e2e-ratelimit-${Date.now()}-${n}@example.com`);
     try {
       await page.setExtraHTTPHeaders({ "x-forwarded-for": uniqueTestIp() });

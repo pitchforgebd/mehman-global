@@ -42,6 +42,8 @@ export type CandidateRow = {
   readonly phone: string;
   readonly position: string;
   readonly country: string | null;
+  /** Where they want to work. */
+  readonly preferredCountry: string | null;
   readonly status: CandidateStatus;
   readonly rating: number | null;
   readonly assignedTo: { readonly id: string; readonly name: string } | null;
@@ -69,6 +71,7 @@ const LIST_SELECT = {
   phone: true,
   position: true,
   country: true,
+  preferredCountry: true,
   status: true,
   rating: true,
   assignedToId: true,
@@ -100,6 +103,7 @@ function rowFrom(candidate: ListedCandidate, names: Map<string, string>): Candid
     phone: candidate.phone,
     position: candidate.position,
     country: candidate.country,
+    preferredCountry: candidate.preferredCountry,
     status: candidate.status,
     rating: candidate.rating,
     assignedTo:
@@ -114,8 +118,8 @@ function whereFrom(query: CandidateQuery): Prisma.CandidateApplicationWhereInput
   const clauses: Prisma.CandidateApplicationWhereInput[] = [];
 
   if (query.status) clauses.push({ status: query.status });
-  if (query.position) clauses.push({ position: { contains: query.position } });
-  if (query.country) clauses.push({ country: { contains: query.country } });
+  if (query.position) clauses.push({ position: query.position });
+  if (query.country) clauses.push({ preferredCountry: query.country });
   if (query.assignedToId) clauses.push({ assignedToId: query.assignedToId });
   if (query.q) {
     clauses.push({
@@ -158,9 +162,23 @@ export async function listCandidates(query: CandidateQuery): Promise<Paged<Candi
   };
 }
 
+/** What the list can be filtered by: the trades and countries people applied with. */
+export async function listCandidateChoices(): Promise<{ trades: string[]; countries: string[] }> {
+  const [trades, countries] = await Promise.all([
+    db.candidateApplication.groupBy({ by: ["position"], orderBy: { position: "asc" } }),
+    db.candidateApplication.groupBy({
+      by: ["preferredCountry"],
+      where: { preferredCountry: { not: null } },
+      orderBy: { preferredCountry: "asc" },
+    }),
+  ]);
+  return {
+    trades: trades.map((row) => row.position),
+    countries: countries.flatMap((row) => row.preferredCountry ?? []),
+  };
+}
+
 export type CandidateDetail = CandidateRow & {
-  /** Where they want to work. */
-  readonly preferredCountry: string | null;
   readonly experience: string | null;
   readonly message: string | null;
   readonly cvFileId: string;
@@ -174,7 +192,6 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
     where: { id },
     select: {
       ...LIST_SELECT,
-      preferredCountry: true,
       experience: true,
       message: true,
       cvFileId: true,
@@ -192,7 +209,6 @@ export async function getCandidate(id: string): Promise<CandidateDetail | null> 
 
   return {
     ...rowFrom(row, names),
-    preferredCountry: row.preferredCountry,
     experience: row.experience,
     message: row.message,
     cvFileId: row.cvFileId,

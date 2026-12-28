@@ -53,6 +53,10 @@ export type JobOrderPdfConditions = {
   readonly description?: string | null;
   /** "Additional terms" free text. */
   readonly notes?: string | null;
+  readonly overtime?: string | null | undefined;
+  readonly testCriteria?: string | null | undefined;
+  readonly stagedDepartures?: string | null | undefined;
+  readonly neededBy?: string | null | undefined;
 };
 
 /**
@@ -326,6 +330,7 @@ function drawRequirementsTable(
 const CONDITION_LABELS: readonly (readonly [string, keyof JobOrderPdfConditions])[] = [
   ["Contract period", "contractPeriod"],
   ["Working hours / weekly off", "workingHours"],
+  ["Overtime basis", "overtime"],
   ["Food", "food"],
   ["Transportation", "transportation"],
   ["Accommodation", "accommodation"],
@@ -334,6 +339,8 @@ const CONDITION_LABELS: readonly (readonly [string, keyof JobOrderPdfConditions]
   ["Return air ticket", "returnTicket"],
   ["Service charges / fee terms", "serviceCharges"],
   ["Mode of recruitment", "recruitmentMode"],
+  ["Staged departures", "stagedDepartures"],
+  ["Needed on site by", "neededBy"],
 ];
 
 export async function generateJobOrderPdf(input: JobOrderPdfInput): Promise<Uint8Array> {
@@ -400,6 +407,7 @@ export async function generateJobOrderPdf(input: JobOrderPdfInput): Promise<Uint
   cursor = drawFieldGrid(doc, cursor, fonts, conditionPairs);
 
   const freeTextFields: (readonly [string, string | null | undefined])[] = [
+    ["Test criteria accepted", input.conditions.testCriteria],
     ["Holidays / other benefits", input.conditions.benefits],
     ["Visa sponsor details", input.conditions.sponsorDetails],
     ["General description", input.conditions.description],

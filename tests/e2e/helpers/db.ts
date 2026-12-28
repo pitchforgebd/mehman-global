@@ -610,3 +610,33 @@ export async function plantResetToken(email: string): Promise<string> {
   );
   return token;
 }
+
+/** The newest application from `email`: its id, its CV's id, and where that CV is stored. */
+export async function applicationOf(
+  email: string,
+): Promise<{ id: string; cvFileId: string; path: string; experience: string } | null> {
+  const rows = await query(
+    `SELECT a.id, a.cvFileId, a.experience, f.path FROM candidate_applications a
+       JOIN private_files f ON f.id = a.cvFileId
+      WHERE a.email = ? ORDER BY a.createdAt DESC LIMIT 1`,
+    [email],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: String(row["id"]),
+    cvFileId: String(row["cvFileId"]),
+    path: String(row["path"]),
+    experience: String(row["experience"]),
+  };
+}
+
+/** The `conditions` a company's newest job demand was saved with. */
+export async function conditionsOf(company: string): Promise<string> {
+  const rows = await query(
+    "SELECT conditions FROM job_orders WHERE companyName = ? ORDER BY createdAt DESC LIMIT 1",
+    [company],
+  );
+  const value: unknown = rows[0]?.["conditions"];
+  return typeof value === "string" ? value : JSON.stringify(value ?? null);
+}

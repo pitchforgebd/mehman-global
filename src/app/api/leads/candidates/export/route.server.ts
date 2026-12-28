@@ -1,22 +1,10 @@
 import { NextResponse } from "next/server";
 
+import { CANDIDATE_STATUSES, CANDIDATE_STATUS_LABEL } from "@/lib/candidate-status";
 import { toCsv } from "@/lib/csv";
 import { requirePermission } from "@/server/auth/guards";
 import { ForbiddenError, UnauthorisedError } from "@/server/auth/errors";
 import { listCandidates, type CandidateRow } from "@/server/repositories/candidates";
-import type { CandidateStatus } from "@/generated/prisma/client";
-
-const STATUSES: readonly CandidateStatus[] = [
-  "NEW",
-  "SCREENING",
-  "SHORTLISTED",
-  "INTERVIEW",
-  "SELECTED",
-  "DEPLOYED",
-  "REJECTED",
-  "ON_HOLD",
-  "SPAM",
-];
 
 /**
  * CSV export for the Candidates list — docs/10 section 6, Phase 8b. A `GET`
@@ -35,8 +23,11 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const url = new URL(request.url);
-  const status = STATUSES.find((candidate) => candidate === url.searchParams.get("status"));
+  const status = CANDIDATE_STATUSES.find(
+    (candidate) => candidate === url.searchParams.get("status"),
+  );
   const position = url.searchParams.get("position")?.trim();
+  const country = url.searchParams.get("country")?.trim();
   const q = url.searchParams.get("q")?.trim();
 
   const result = await listCandidates({
@@ -44,6 +35,7 @@ export async function GET(request: Request): Promise<Response> {
     perPage: 5000,
     ...(status ? { status } : {}),
     ...(position ? { position } : {}),
+    ...(country ? { country } : {}),
     ...(q ? { q } : {}),
   });
 
@@ -53,7 +45,8 @@ export async function GET(request: Request): Promise<Response> {
     { header: "Phone", value: (row) => row.phone },
     { header: "Position", value: (row) => row.position },
     { header: "Country", value: (row) => row.country },
-    { header: "Status", value: (row) => row.status },
+    { header: "Preferred country", value: (row) => row.preferredCountry },
+    { header: "Status", value: (row) => CANDIDATE_STATUS_LABEL[row.status] },
     { header: "Rating", value: (row) => row.rating },
     { header: "Assigned to", value: (row) => row.assignedTo?.name },
     { header: "Submitted", value: (row) => row.createdAt.toISOString() },

@@ -35,6 +35,7 @@ export function PageFields({
   base,
   isNew = false,
   shortRequired = false,
+  canUpload,
   values,
   onChange,
   errorOf,
@@ -44,6 +45,7 @@ export function PageFields({
   base: string;
   isNew?: boolean;
   shortRequired?: boolean;
+  canUpload: boolean;
   values: PageFieldValues;
   onChange: (next: PageFieldValues) => void;
   errorOf: (name: string) => string | undefined;
@@ -68,6 +70,7 @@ export function PageFields({
         <RichTextField
           id={`${id}-long`}
           value={values.longDescription}
+          media={{ canUpload }}
           onChange={(longDescription: RichTextDoc) => set({ longDescription })}
         />
         {errorOf("longDescription") ? (

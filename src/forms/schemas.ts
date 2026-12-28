@@ -52,9 +52,15 @@ const antiSpam = {
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 export const FILE_KINDS = {
-  cv: { extensions: ["pdf", "doc", "docx"], label: "PDF, DOC or DOCX" },
+  cv: {
+    extensions: ["pdf", "doc", "docx", "jpg", "jpeg", "png"],
+    label: "PDF, DOC, DOCX, JPG or PNG",
+  },
   pdf: { extensions: ["pdf"], label: "PDF" },
-  jobOrder: { extensions: ["pdf", "jpg", "jpeg", "png"], label: "PDF, JPG or PNG" },
+  jobOrder: {
+    extensions: ["pdf", "doc", "docx", "jpg", "jpeg", "png"],
+    label: "PDF, DOC, DOCX, JPG or PNG",
+  },
 } as const;
 
 export type FileKind = keyof typeof FILE_KINDS;
@@ -160,43 +166,37 @@ export const EXPERIENCE = [
   "More than 10 years",
 ] as const;
 
-export const quickCvSchema = z.object({
-  name,
-  phone,
-  email,
-  position: z.enum(POSITIONS, { message: "Choose a position" }),
-  /** One of the Countries screen's names; the server checks it against that list. */
-  preferredCountry: z.string().trim().max(60).optional().or(z.literal("")),
-  message: z.string().trim().max(2000).optional().or(z.literal("")),
-  cv: requiredCv,
-  consent,
-  ...antiSpam,
-});
-
-export const COUNTRIES = [
-  "Bangladesh",
-  "Saudi Arabia",
-  "United Arab Emirates",
-  "Qatar",
-  "Kuwait",
-  "Oman",
-  "Bahrain",
-  "Malaysia",
-  "Other",
-] as const;
-
+/**
+ * The CV form, the same one on its page and in the popup (D-169).
+ *
+ * `position` and `preferredCountry` are plain strings because their lists come
+ * from the dashboard; the Server Action checks both against those lists.
+ */
 export const candidateCvSchema = z.object({
   name,
   phone,
   email,
-  position: z.enum(POSITIONS, { message: "Choose a position" }),
-  country: z.enum(COUNTRIES, { message: "Choose where you are now" }),
-  experience: z.enum(EXPERIENCE, { message: "Choose your experience" }),
+  position: z.string().trim().min(1, "Choose your trade").max(80),
+  years: z
+    .string()
+    .trim()
+    .regex(/^([0-5]?\d|60)?$/, "Enter whole years, up to 60")
+    .optional(),
+  preferredCountry: z.string().trim().max(60).optional().or(z.literal("")),
   message: z.string().trim().max(2000).optional().or(z.literal("")),
   cv: requiredCv,
+  /** Where it was opened, for the dashboard. */
+  source: z.enum(["cv-form", "cv-popup"]).optional(),
   consent,
   ...antiSpam,
 });
+
+/** How the years are stored: "1 year", "7 years", or nothing. */
+export function experienceText(years: string | undefined): string | null {
+  if (!years) return null;
+  const count = Number(years);
+  return `${count} ${count === 1 ? "year" : "years"}`;
+}
 
 /* ── Job order, the long one — docs/10 section 2 ──────────────────────────── */
 
@@ -207,6 +207,7 @@ export const DEPLOYMENT_COUNTRIES = [
   "Kuwait",
   "Oman",
   "Bahrain",
+  "Malaysia",
   "Other",
 ] as const;
 
@@ -239,11 +240,14 @@ export const DEPLOYMENT_PERIODS = [
   "To be confirmed",
 ] as const;
 
+export const STAGED_DEPARTURES = ["Acceptable", "One departure only", "To discuss"] as const;
+
 export const jobOrderStep1Schema = z.object({
   company: z.string().trim().min(2, "Enter the company name").max(160),
   reference: z.string().trim().max(60).optional().or(z.literal("")),
   date: z.string().min(1, "Choose a date"),
-  country: z.enum(DEPLOYMENT_COUNTRIES, { message: "Choose a country" }),
+  /** From the Countries screen; the Server Action checks it against that list. */
+  country: z.string().trim().min(1, "Choose a country").max(60),
   city: z.string().trim().max(120).optional().or(z.literal("")),
   contactPerson: name,
   email,
@@ -259,8 +263,8 @@ function optionalChoice<const T extends readonly [string, ...string[]]>(values: 
 }
 
 export const manpowerRowSchema = z.object({
-  category: z.enum(CATEGORIES, { message: "Choose a category" }),
-  profession: z.string().trim().min(2, "Enter the profession").max(120),
+  category: optionalChoice(CATEGORIES),
+  profession: z.string().trim().min(2, "Enter the trade").max(120),
   /**
    * A plain number, not `z.coerce`: coercion makes the schema's input and
    * output types differ, and `useForm` then cannot agree with its own
@@ -272,7 +276,7 @@ export const manpowerRowSchema = z.object({
     .int("Whole numbers only")
     .min(1, "At least one")
     .max(5000, "That is more than we can process in one demand"),
-  salary: z.string().trim().min(1, "State the salary and allowances").max(200),
+  salary: z.string().trim().max(120).optional().or(z.literal("")),
   age: optionalChoice(AGE_RANGES),
   visaProfession: z.string().trim().max(120).optional().or(z.literal("")),
   projectReference: z.string().trim().max(60).optional().or(z.literal("")),
@@ -284,7 +288,10 @@ export const manpowerRowSchema = z.object({
 });
 
 export const jobOrderStep2Schema = z.object({
-  rows: z.array(manpowerRowSchema).min(1, "Add at least one profession").max(30),
+  rows: z.array(manpowerRowSchema).min(1, "Add at least one trade").max(30),
+  testCriteria: z.string().trim().max(1000).optional().or(z.literal("")),
+  stagedDepartures: optionalChoice(STAGED_DEPARTURES),
+  neededBy: z.union([z.iso.date("Choose a date"), z.literal("")]).optional(),
 });
 
 /**
@@ -298,7 +305,7 @@ const BY_LAW = "As per applicable law and written agreement";
 const BY_CANDIDATE = "Borne by candidate only where lawful";
 
 export const CONDITIONS = {
-  contractPeriod: ["1 year", "2 years", "3 years", OTHER],
+  contractPeriod: ["1 year", "2 years", "3 years", "Project based", OTHER],
   workingHours: ["8 hours, 6 days a week", "10 hours, 6 days a week", BY_LAW, OTHER],
   food: [BY_EMPLOYER, "Food allowance", BY_CANDIDATE, OTHER],
   transport: [BY_EMPLOYER, "Transport allowance", BY_CANDIDATE, OTHER],
@@ -313,6 +320,7 @@ export const CONDITIONS = {
 export const jobOrderStep3Schema = z.object({
   contractPeriod: optionalChoice(CONDITIONS.contractPeriod),
   workingHours: optionalChoice(CONDITIONS.workingHours),
+  overtime: z.string().trim().max(200).optional().or(z.literal("")),
   food: optionalChoice(CONDITIONS.food),
   transport: optionalChoice(CONDITIONS.transport),
   accommodation: optionalChoice(CONDITIONS.accommodation),
@@ -338,7 +346,6 @@ export const jobOrderSchema = jobOrderStep1Schema
 export type ContactValues = z.infer<typeof contactSchema>;
 export type ConsultationValues = z.infer<typeof consultationSchema>;
 export type QuickJobDemandValues = z.infer<typeof quickJobDemandSchema>;
-export type QuickCvValues = z.infer<typeof quickCvSchema>;
 export type CandidateCvValues = z.infer<typeof candidateCvSchema>;
 export type JobOrderValues = z.infer<typeof jobOrderSchema>;
 export type ManpowerRow = z.infer<typeof manpowerRowSchema>;

@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import { FormFrame, type FormContact } from "@/forms/FormFrame";
+
 /**
  * Loads the job order form in the browser only.
  *
@@ -19,7 +21,7 @@ const JobOrderForm = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex flex-col gap-4" aria-busy="true">
+      <div data-needs-js className="flex flex-col gap-4" aria-busy="true">
         <p className="text-base text-ink-2">Loading the form…</p>
         <div className="h-64 animate-pulse rounded-sm border-t-[5px] border-sun bg-paper shadow-(--shadow-lift)" />
       </div>
@@ -27,6 +29,16 @@ const JobOrderForm = dynamic(
   },
 );
 
-export function JobOrderFormLoader() {
-  return <JobOrderForm />;
+export function JobOrderFormLoader({
+  contact,
+  countries,
+}: {
+  contact: FormContact;
+  countries: readonly string[];
+}) {
+  return (
+    <FormFrame contact={contact}>
+      <JobOrderForm countries={countries} />
+    </FormFrame>
+  );
 }

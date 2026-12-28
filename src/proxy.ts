@@ -50,6 +50,7 @@ import { env } from "@/env";
  * ID is actually configured.
  */
 const YOUTUBE = "https://www.youtube-nocookie.com";
+const VIMEO = "https://player.vimeo.com";
 const TURNSTILE = "https://challenges.cloudflare.com";
 const GTM = "https://www.googletagmanager.com";
 const GOOGLE_ANALYTICS = "https://*.google-analytics.com";
@@ -85,7 +86,7 @@ function publicCsp(https: boolean): string {
       : `script-src 'self' 'unsafe-inline' ${scriptHosts}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://i.ytimg.com ${META_PIXEL_BEACON}`,
-    `frame-src ${YOUTUBE} ${TURNSTILE} https://www.google.com`,
+    `frame-src ${YOUTUBE} ${VIMEO} ${TURNSTILE} https://www.google.com`,
     // `ws:` for Turbopack's hot-reload socket, development only.
     RELAXED_FOR_DEV
       ? `connect-src 'self' ws: wss: ${connectHosts}`

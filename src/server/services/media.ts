@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { imageSize } from "image-size";
 
+import { docUsesMedia } from "@/lib/rich-doc";
 import { fail, ok, type Result } from "@/lib/result";
 import { publishContent } from "@/server/cache/publish";
 import { datePrefix, deleteStored, writeStored } from "@/server/storage/files";
@@ -616,7 +617,7 @@ export async function deleteMedia(
   // their use *is* known. A gallery image or document page cannot exist
   // without its file (`Restrict`), so it is named here instead of surfacing
   // as a database error; a poster, logo or PDF just becomes empty (`SetNull`).
-  const [galleryImages, docPages, posters, logos, pdfs, slides, popups, offerings, flags] =
+  const [galleryImages, docPages, posters, logos, pdfs, slides, popups, offerings, flags, texts] =
     await Promise.all([
       db.galleryImage.count({ where: { mediaId: id } }),
       db.companyDocumentPage.count({ where: { mediaId: id } }),
@@ -627,6 +628,7 @@ export async function deleteMedia(
       db.welcomePopup.count({ where: { OR: [{ desktopMediaId: id }, { mobileMediaId: id }] } }),
       db.offering.count({ where: { imageMediaId: id } }),
       db.country.count({ where: { flagMediaId: id } }),
+      describedWith(id),
     ]);
   const uses = [
     galleryImages > 0 ? `${galleryImages} gallery image${galleryImages === 1 ? "" : "s"}` : null,
@@ -638,6 +640,7 @@ export async function deleteMedia(
     popups > 0 ? "the welcome popup" : null,
     offerings > 0 ? `${offerings} category or solution card${offerings === 1 ? "" : "s"}` : null,
     flags > 0 ? `${flags} country flag${flags === 1 ? "" : "s"}` : null,
+    texts > 0 ? `${texts} long description${texts === 1 ? "" : "s"}` : null,
   ].filter((use): use is string => use !== null);
   if (uses.length > 0 && !options.force) {
     return fail(
@@ -666,6 +669,17 @@ export async function deleteMedia(
 
   await publishContent(["media", "managed"]);
   return ok({ id, originalName: row.originalName, filesRemoved });
+}
+
+/** How many long descriptions show this file. They hold it in JSON, not by key. */
+async function describedWith(mediaId: string): Promise<number> {
+  const select = { longDescription: true } as const;
+  const [offerings, clients] = await Promise.all([
+    db.offering.findMany({ select }),
+    db.client.findMany({ select }),
+  ]);
+  return [...offerings, ...clients].filter((row) => docUsesMedia(row.longDescription, mediaId))
+    .length;
 }
 
 /* ── reading the JSON column back ───────────────────────────────────────── */

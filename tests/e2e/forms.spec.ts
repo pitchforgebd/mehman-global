@@ -16,6 +16,14 @@ test.describe("short forms", () => {
       // so this reads the markup: whatever becomes visible must ship disabled.
       await expect(page.locator('button[type="submit"]')).toHaveAttribute("disabled", "");
     });
+
+    for (const path of ["/candidate-cv-form", "/job-order-form", "/contact-us"]) {
+      test(`${path} says how to reach the agency instead of an empty box`, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.getByText(/This form needs JavaScript/)).toBeVisible();
+        await expect(page.locator("main [aria-busy]").first()).toBeHidden();
+      });
+    }
   });
 
   test("an empty contact form shows errors and sends nothing", async ({ page }) => {
@@ -52,18 +60,34 @@ test.describe("short forms", () => {
     await expect(page.getByText("Attach your CV")).toBeVisible();
 
     await page.getByLabel(/Your CV/).setInputFiles({
-      name: "photo.png",
-      mimeType: "image/png",
+      name: "cv.exe",
+      mimeType: "application/octet-stream",
       buffer: Buffer.from("x"),
     });
     await submit.click();
-    await expect(page.getByText("photo.png is not a PDF, DOC or DOCX file")).toBeVisible();
+    await expect(page.getByText("cv.exe is not a PDF, DOC, DOCX, JPG or PNG file")).toBeVisible();
   });
 
   test("the candidate CV page renders its form", async ({ page }) => {
     await page.goto("/candidate-cv-form");
-    await expect(page.getByLabel(/Position/)).toBeVisible();
-    await expect(page.getByLabel(/Where are you now/)).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /^Trade/ })).toBeVisible();
+    await expect(page.getByLabel(/^Preferred country/)).toBeVisible();
+  });
+
+  test("a form whose code never arrives gives the phone number instead", async ({ page }) => {
+    // Everything a page needs to start is in its HTML; the form's own file is not.
+    const html = await (await page.request.get("/candidate-cv-form")).text();
+    await page.route("**/_next/static/chunks/*.js*", async (route) => {
+      const name = new URL(route.request().url()).pathname;
+      const response = await route.fetch();
+      const body = await response.text();
+      if (!html.includes(name) || body.includes("Certificates, countries you have worked in")) {
+        await route.abort();
+      } else await route.fulfill({ response, body });
+    });
+    await page.goto("/candidate-cv-form");
+    await expect(page.getByText("The form did not load.")).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: /@/ })).toBeVisible();
   });
 });
 
@@ -106,19 +130,15 @@ async function fillEmployer(page: Page, company = "Al Noor Contracting") {
 
 async function fillRow(page: Page, index: number, quantity: string) {
   await page
-    .getByLabel(/^Category/)
-    .nth(index)
-    .selectOption("Construction");
-  await page
-    .getByLabel(/Profession or designation/)
+    .getByLabel(/^Trade and grade/)
     .nth(index)
     .fill(`Welder ${index + 1}`);
   await page
-    .getByLabel(/Quantity/)
+    .getByLabel(/^Headcount/)
     .nth(index)
     .fill(quantity);
   await page
-    .getByLabel(/Salary and allowances/)
+    .getByLabel(/^Monthly salary/)
     .nth(index)
     .fill("SAR 1800");
 }
@@ -148,14 +168,14 @@ test.describe("job order", () => {
     await next(page);
 
     await fillRow(page, 0, "4");
-    await page.getByRole("button", { name: "Add another profession" }).click();
+    await page.getByRole("button", { name: "Add another trade" }).click();
     await fillRow(page, 1, "6");
     await expect(page.getByTestId("job-order-total")).toHaveText("10");
 
-    await page.getByRole("button", { name: "Duplicate this row" }).nth(1).click();
+    await page.getByRole("button", { name: "Duplicate this trade" }).nth(1).click();
     await expect(page.getByTestId("job-order-total")).toHaveText("16");
 
-    await page.getByRole("button", { name: "Remove this row" }).nth(0).click();
+    await page.getByRole("button", { name: "Remove this trade" }).nth(0).click();
     await expect(page.getByTestId("job-order-total")).toHaveText("12");
   });
 
@@ -203,9 +223,9 @@ test.describe("job order", () => {
     await next(page);
     await next(page);
 
-    const picker = page.getByLabel(/Choose up to three files/);
+    const picker = page.getByLabel(/^Demand letter/);
     await picker.setInputFiles({ name: "a.exe", mimeType: "x/y", buffer: Buffer.from("x") });
-    await expect(page.getByText("a.exe is not a PDF, JPG or PNG file")).toBeVisible();
+    await expect(page.getByText("a.exe is not a PDF, DOC, DOCX, JPG or PNG file")).toBeVisible();
 
     await picker.setInputFiles({
       name: "demand.pdf",
