@@ -57,7 +57,7 @@ export function Heading({
       {subtitle ? (
         <p
           className={cx(
-            "measure text-body-lg text-ink-2",
+            "text-body-lg text-ink-2",
             "mt-1 [[data-theme='inverse']_&]:text-paper/80",
             align === "center" && "mx-auto",
           )}

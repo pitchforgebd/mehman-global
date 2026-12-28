@@ -216,12 +216,23 @@
 
 /* Equal cells with a hairline before each, two to a row on a phone. */
 @utility fact-cells {
+  --fact-line: 1px solid color-mix(in srgb, var(--color-ink) 19%, transparent);
+
   & > * {
-    border-left: 1px solid color-mix(in srgb, var(--color-ink) 19%, transparent);
+    border-left: var(--fact-line);
   }
-  @media (width >= 64rem) {
-    & > :last-child {
-      border-right: 1px solid color-mix(in srgb, var(--color-ink) 19%, transparent);
+  /* The first cell of a row starts on the page's own left edge. */
+  & > :first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  @media (width < 64rem) {
+    & > :nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    & > :nth-child(n + 3) {
+      border-top: var(--fact-line);
     }
   }
 }
@@ -463,6 +474,43 @@ body:has(main > section:last-of-type [data-closing-cta]) [data-footer-cta] {
 }
 .rich-editor > * + * {
   margin-top: 0.75rem;
+}
+/* The dashboard's editor: what is typed looks like what it is. */
+.rich-editor {
+  & :is(h2, h3, h4) {
+    margin-top: 1.25rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  & h2 {
+    font-size: 1.5rem;
+  }
+  & h3 {
+    font-size: 1.2rem;
+  }
+  & h4 {
+    font-size: 1.05rem;
+  }
+  & :is(ul, ol) {
+    padding-left: 1.5rem;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & li + li {
+    margin-top: 0.25rem;
+  }
+  & blockquote {
+    padding-left: 1rem;
+    border-left: 3px solid var(--color-brand);
+  }
+  & a {
+    color: var(--color-brand-deep);
+    text-decoration: underline;
+  }
 }
 .rich-editor .ProseMirror-selectednode {
   outline: 2px solid var(--color-brand);

@@ -2,6 +2,8 @@ import { Heading } from "@/components/ui/Heading";
 import { CountryGrid, type CountryCard } from "@/components/site/CountryGrid";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
+import { ButtonLink } from "@/components/ui/Button";
+import { countryCard, countryCopy } from "@/content/module-copy";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { flagFor } from "@/lib/flags";
 import { revealDelay } from "@/lib/reveal-delay";
@@ -10,34 +12,31 @@ import type { SectionProps } from "@/sections/render-props";
 /**
  * Where we deploy — docs/03 section 3.1 item 8, D-167.
  *
- * `cards` is the map with a flag per country under it. A card is the flag and
- * the name and nothing else; choosing one opens the CV form. The link goes to
- * the CV page, so it still works before the script has loaded.
+ * `cards` is the map with a flag per country under it. A card leads to the
+ * country's own page, and the button to all of them (D-170).
  *
  * `list` is for an interior page where the detail matters: flag, country,
  * cities, and what the work is.
  */
+/** One full row of the grid on a computer. */
+const HOME_COUNTRIES = 6;
+
 export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"route-network">) {
   const { data } = section;
   const { variant } = section;
   // The Countries screen, once it has any, replaces the flags typed here. The
   // detailed list is a page's own and keeps what was typed (D-168).
   const kept = variant === "cards" ? ctx.managed.countries : [];
-  const formHref = ctx.linkIndex.pages["candidate-cv-form"] ?? "/candidate-cv-form";
-  const cards = (group: "active" | "more"): CountryCard[] =>
-    kept
-      .filter((country) => country.group === group)
-      .map(({ flag, ...country }) => ({ ...country, image: flag }));
-  const active: CountryCard[] =
+  const cards: CountryCard[] =
     kept.length > 0
-      ? cards("active")
+      ? kept
+          .filter((country) => country.group === "active")
+          .slice(0, HOME_COUNTRIES)
+          .map(countryCard)
       : data.corridors.map((corridor) => ({
           name: corridor.country,
-          image: flagFor(corridor.country) ? undefined : corridor.image,
-          cities: corridor.cities.join(", ") || undefined,
-          work: corridor.trades || undefined,
+          flag: flagFor(corridor.country) ? undefined : corridor.image,
         }));
-  const more = kept.length > 0 ? cards("more") : [];
 
   return (
     <Section {...envelopeProps(section)} labelledBy={headingId}>
@@ -109,7 +108,14 @@ export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"r
             loading="lazy"
             className="mt-8 mb-6 h-auto w-full"
           />
-          <CountryGrid active={active} more={more} formHref={formHref} />
+          <CountryGrid countries={cards} />
+          {kept.length > 0 ? (
+            <div className="mt-[1.875rem]">
+              <ButtonLink href={countryCopy.path} size="lg">
+                {countryCopy.viewAll(kept.length)}
+              </ButtonLink>
+            </div>
+          ) : null}
         </>
       )}
     </Section>

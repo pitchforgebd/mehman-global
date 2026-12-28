@@ -114,9 +114,15 @@ export function Header({
         <Container className="flex min-h-[4.5rem] items-center gap-6 py-1.5 md:min-h-[5.25rem]">
           <Logo
             className="mr-auto min-w-0"
-            // Five menu items leave room for the name at 1280px. A longer menu
-            // set in the dashboard takes that room first.
-            wordmarkClassName={nav.header.length > 5 ? "xl:hidden 2xl:flex" : undefined}
+            // Five menu items leave room for the name at 1280px. A sixth one
+            // takes it until 1440px, a longer menu until 1536px.
+            wordmarkClassName={
+              nav.header.length > 6
+                ? "xl:hidden 2xl:flex"
+                : nav.header.length > 5
+                  ? "xl:hidden min-[90rem]:flex"
+                  : undefined
+            }
             logoSrc={logoSrc}
             scale={settings.branding.logoScale}
             siteName={settings.siteName}

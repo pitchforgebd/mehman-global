@@ -36,7 +36,7 @@ export function HeroSliderSection({ section, ctx }: SectionProps<"hero-slider">)
     return (
       <div
         key={`${index}-${slide.title}`}
-        className="relative isolate flex flex-col justify-end overflow-hidden lg:min-h-[min(45rem,82vh)] lg:justify-center"
+        className="relative isolate flex min-h-[min(43.75rem,88vh)] flex-col justify-end overflow-hidden lg:min-h-[min(45rem,82vh)] lg:justify-center"
       >
         <div className="absolute inset-x-0 top-0 -z-20 h-[26.875rem] lg:h-full">
           {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}

@@ -24,6 +24,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "import:content": "tsx --import ./scripts/lib/next-stubs.mjs scripts/import-design-content.ts",
     "db:studio": "prisma studio",
     "db:validate": "prisma validate",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",

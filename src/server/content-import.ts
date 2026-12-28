@@ -1,0 +1,378 @@
+import "server-only";
+
+import type { CountryGroup, GallerySize, OfferingKind, Prisma } from "@/generated/prisma/client";
+import { homeSections } from "@/content/fixtures/home";
+import { pages as fixturePages } from "@/content/fixtures/pages";
+import type { Result } from "@/lib/result";
+import { richDocSchema, type RichDoc } from "@/lib/rich-doc";
+import type { LinkValue } from "@/sections/link";
+import type { Section } from "@/sections/section";
+import { db } from "@/server/db";
+import { proposalFrom } from "@/server/repositories/services";
+import { addClients, updateClient } from "@/server/services/clients";
+import { addImages, createAlbum, updateImage } from "@/server/services/gallery";
+import { uploadImage } from "@/server/services/media";
+import { publishPage } from "@/server/services/pages";
+import { saveService } from "@/server/services/service-details";
+import { saveCountry, saveHeroSlide, saveOffering } from "@/server/services/site-modules";
+
+/**
+ * Fills the dashboard screens with the approved design's content (D-170).
+ *
+ * Only ever adds. An entry is found by its address or name, and one that is
+ * already there is left exactly as it is, so a second run does nothing and
+ * nothing typed in the dashboard can be overwritten. The one page it rewrites
+ * is Home, once, after keeping the present version in its history.
+ *
+ * Run through `scripts/import-design-content.ts`.
+ */
+type Picture = {
+  readonly width: number;
+  readonly height: number;
+  readonly sourceBytes: number;
+  readonly blurDataUrl: string;
+  readonly files: readonly { width: number; height: number; file: string }[];
+};
+
+type OfferingSeed = {
+  readonly slug: string;
+  readonly title: string;
+  readonly image: string;
+  readonly imageAlt: string;
+  readonly shortDescription: string;
+  readonly longDescription: unknown;
+  readonly showOnHome: boolean;
+};
+
+export type SeedContent = {
+  readonly media: Readonly<Record<string, Picture>>;
+  readonly heroSlides: readonly {
+    readonly image: string;
+    readonly imageAlt: string;
+    readonly title: string;
+    readonly text: string;
+    readonly buttons: readonly LinkValue[];
+  }[];
+  readonly services: readonly {
+    readonly slug: string;
+    readonly image: string;
+    readonly imageAlt: string;
+    readonly shortDescription: string | null;
+    readonly showOnHome: boolean;
+  }[];
+  readonly jobCategories: readonly OfferingSeed[];
+  readonly employerSolutions: readonly OfferingSeed[];
+  readonly countries: readonly {
+    readonly name: string;
+    readonly isoCode: string;
+    readonly group: CountryGroup;
+    readonly cities?: string;
+    readonly work?: string;
+  }[];
+  readonly gallery: {
+    readonly title: string;
+    readonly images: readonly {
+      readonly image: string;
+      readonly alt: string;
+      readonly size: GallerySize;
+      readonly showOnHome: boolean;
+    }[];
+  };
+  readonly clients: readonly {
+    readonly name: string;
+    readonly slug: string;
+    readonly image: string;
+    readonly websiteUrl: string;
+    readonly shortDescription: string;
+    readonly longDescription: unknown;
+  }[];
+};
+
+export type ImportOptions = {
+  /** Report what would happen and write nothing. */
+  readonly dryRun: boolean;
+  readonly readPicture: (file: string) => Promise<Uint8Array>;
+};
+
+export type ImportLine = {
+  readonly screen: string;
+  readonly item: string;
+  readonly outcome: "added" | "kept" | "missing";
+};
+
+function take<T>(result: Result<T>, what: string): T {
+  if (!result.ok) throw new Error(`${what}: ${result.error}`);
+  return result.data;
+}
+
+const doc = (value: unknown): RichDoc => richDocSchema.parse(value);
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export async function importContent(
+  seed: SeedContent,
+  { dryRun, readPicture }: ImportOptions,
+): Promise<ImportLine[]> {
+  const lines: ImportLine[] = [];
+  const stored = new Map<string, string>();
+
+  /** Uploaded on first use, so an entry that is kept uploads nothing. */
+  async function picture(file: string): Promise<string> {
+    const known = stored.get(file);
+    if (known) return known;
+    const entry = seed.media[file];
+    if (!entry) throw new Error(`No picture named ${file} in the seed content`);
+    const variants = await Promise.all(
+      entry.files.map(async ({ width, height, file: name }) => ({
+        width,
+        height,
+        bytes: await readPicture(name),
+      })),
+    );
+    const media = take(
+      await uploadImage({
+        originalName: file,
+        sourceBytes: entry.sourceBytes,
+        width: entry.width,
+        height: entry.height,
+        variants,
+        blurDataUrl: entry.blurDataUrl,
+        uploadedById: null,
+      }),
+      file,
+    );
+    stored.set(file, media.id);
+    return media.id;
+  }
+
+  async function add(screen: string, item: string, exists: boolean, write: () => Promise<void>) {
+    if (!exists && !dryRun) await write();
+    lines.push({ screen, item, outcome: exists ? "kept" : "added" });
+  }
+
+  // Slides have no address to match on: one slide means the screen is in use.
+  const hasSlides = (await db.heroSlide.count()) > 0;
+  for (const { image, ...slide } of seed.heroSlides) {
+    await add("Hero slides", slide.title, hasSlides, async () => {
+      const imageMediaId = await picture(image);
+      take(await saveHeroSlide(null, { ...slide, imageMediaId, isVisible: true }), slide.title);
+    });
+  }
+
+  await offerings("JOB_CATEGORY", "Job categories", seed.jobCategories);
+  await offerings("EMPLOYER_SOLUTION", "Investors & employers", seed.employerSolutions);
+
+  async function offerings(kind: OfferingKind, screen: string, entries: readonly OfferingSeed[]) {
+    const rows = await db.offering.findMany({
+      where: { kind },
+      select: { slug: true, title: true },
+    });
+    for (const { image, longDescription, ...entry } of entries) {
+      const exists = rows.some((row) => row.slug === entry.slug || same(row.title, entry.title));
+      await add(screen, entry.title, exists, async () => {
+        const input = {
+          ...entry,
+          imageMediaId: await picture(image),
+          longDescription: doc(longDescription),
+          seoTitle: null,
+          seoDescription: null,
+          isVisible: true,
+        };
+        take(await saveOffering(kind, null, input), entry.title);
+      });
+    }
+  }
+
+  const countries = await db.country.findMany({ select: { name: true, isoCode: true } });
+  for (const country of seed.countries) {
+    const exists = countries.some(
+      (row) => same(row.name, country.name) || same(row.isoCode ?? "", country.isoCode),
+    );
+    await add("Countries", country.name, exists, async () => {
+      const input = {
+        name: country.name,
+        isoCode: country.isoCode,
+        group: country.group,
+        // What the design does not say stays empty; nothing is made up here.
+        cities: country.cities ?? null,
+        work: country.work ?? null,
+        flagMediaId: null,
+        slug: "",
+        imageMediaId: null,
+        imageAlt: null,
+        shortDescription: null,
+        longDescription: null,
+        seoTitle: null,
+        seoDescription: null,
+        isVisible: true,
+      };
+      take(await saveCountry(null, input), country.name);
+    });
+  }
+
+  const albums = await db.galleryAlbum.findMany({ select: { title: true } });
+  const { gallery } = seed;
+  await add(
+    "Gallery",
+    `${gallery.title} (${gallery.images.length} pictures)`,
+    albums.some((album) => same(album.title, gallery.title)),
+    async () => {
+      const pictures: { mediaId: string; alt: string }[] = [];
+      for (const { image, alt } of gallery.images)
+        pictures.push({ mediaId: await picture(image), alt });
+      const album = take(await createAlbum(gallery.title), gallery.title);
+      take(await addImages(album.id, pictures), gallery.title);
+      const rows = await db.galleryImage.findMany({
+        where: { albumId: album.id },
+        orderBy: { sortOrder: "asc" },
+        select: { id: true },
+      });
+      for (const [index, row] of rows.entries()) {
+        const image = gallery.images[index];
+        if (!image) continue;
+        const { alt, size, showOnHome } = image;
+        take(
+          await updateImage(row.id, { alt, caption: alt, size, showOnHome, isVisible: true }),
+          alt,
+        );
+      }
+    },
+  );
+
+  const clients = await db.client.findMany({ select: { name: true, slug: true } });
+  for (const { image, longDescription, ...client } of seed.clients) {
+    const exists = clients.some((row) => row.slug === client.slug || same(row.name, client.name));
+    await add("Clients", client.name, exists, async () => {
+      const logoMediaId = await picture(image);
+      take(await addClients([{ name: client.name, logoMediaId }]), client.name);
+      const row = await db.client.findFirstOrThrow({
+        where: { name: client.name },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      });
+      const input = {
+        ...client,
+        logoMediaId,
+        longDescription: doc(longDescription),
+        seoTitle: null,
+        seoDescription: null,
+        isVisible: true,
+      };
+      take(await updateClient(row.id, input), client.name);
+    });
+  }
+
+  await services();
+  await home();
+  return lines;
+
+  /** Each service page gets the simple form's fields, filled from its own sections. */
+  async function services() {
+    for (const entry of seed.services) {
+      const page = await db.page.findUnique({
+        where: { slug: entry.slug },
+        include: { sections: { orderBy: { sortOrder: "asc" } }, service: true, seo: true },
+      });
+      if (!page?.isServicePage) {
+        lines.push({ screen: "Services", item: entry.slug, outcome: "missing" });
+        continue;
+      }
+      await add("Services", page.title, page.service !== null, async () => {
+        const own = proposalFrom(page);
+        const input = {
+          title: page.title,
+          slug: page.slug,
+          category: own.category,
+          subtitle: own.subtitle,
+          shortDescription: own.shortDescription ?? entry.shortDescription,
+          longDescription: doc(own.longDescription),
+          imageMediaId: await picture(entry.image),
+          imageAlt: entry.imageAlt,
+          seoTitle: page.seo?.metaTitle ?? null,
+          seoDescription: page.seo?.metaDescription ?? null,
+          showOnHome: entry.showOnHome,
+          isVisible: page.status === "PUBLISHED",
+        };
+        take(await saveService(page.id, input, { create: false, publish: true }), page.title);
+      });
+    }
+  }
+
+  /** Home in the design's order. The version it replaces stays in the page's history. */
+  async function home() {
+    const page = await db.page.findUnique({
+      where: { slug: "" },
+      include: { sections: { orderBy: { sortOrder: "asc" } } },
+    });
+    if (!page) {
+      lines.push({ screen: "Home page", item: "Sections", outcome: "missing" });
+      return;
+    }
+    const arranged = page.sections.some(
+      (section) => (section.data as { source?: unknown } | null)?.source === "for-employers",
+    );
+    await add("Home page", "Sections in the design's order", arranged, async () => {
+      const ids = await pageIds();
+      const sections = homeSections.map((section, sortOrder) => ({
+        pageId: page.id,
+        sortOrder,
+        ...columnsOf(section, ids),
+      }));
+      take(
+        await publishPage(page.id, { note: "Home page before the new design", actorId: null }),
+        "Home page",
+      );
+      await db.$transaction([
+        db.pageSection.deleteMany({ where: { pageId: page.id } }),
+        db.pageSection.createMany({ data: sections }),
+      ]);
+      take(
+        await publishPage(page.id, { note: "Home page in the new design", actorId: null }),
+        "Home page",
+      );
+    });
+  }
+}
+
+/** The fixtures' readable page ids, as the ids this database gave those pages. */
+async function pageIds(): Promise<Map<string, string>> {
+  const rows = await db.page.findMany({ select: { id: true, slug: true } });
+  const bySlug = new Map(rows.map((row) => [row.slug, row.id]));
+  return new Map(
+    fixturePages.flatMap((page) => {
+      const id = bySlug.get(page.path.replace(/^\//, ""));
+      return id ? [[page.id, id] as const] : [];
+    }),
+  );
+}
+
+function columnsOf(section: Section, ids: ReadonlyMap<string, string>) {
+  // The section's id is dropped: the database gives each row its own.
+  const { id: _id, type, variant, isVisible, anchor, data, ...envelope } = section;
+  return {
+    type,
+    variant,
+    isVisible,
+    anchor: anchor ?? null,
+    envelope: withPageIds(envelope, ids) as Prisma.InputJsonValue,
+    data: withPageIds(realOnly(section.type, data), ids) as Prisma.InputJsonValue,
+  };
+}
+
+/** The drawn stand-in logos are for the preview build, never for the real site. */
+function realOnly(type: Section["type"], data: Section["data"]): unknown {
+  return type === "logo-wall" ? { source: "dashboard", logos: [] } : data;
+}
+
+function withPageIds(value: unknown, ids: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((item: unknown) => withPageIds(item, ids));
+  if (value === null || typeof value !== "object") return value;
+  const record = Object.fromEntries(
+    Object.entries(value).map(([key, inner]) => [key, withPageIds(inner, ids)]),
+  );
+  if (record["kind"] === "page" && typeof record["pageId"] === "string") {
+    const id = ids.get(record["pageId"]);
+    if (!id) throw new Error(`The home page links to “${record["pageId"]}”, which does not exist`);
+    record["pageId"] = id;
+  }
+  return record;
+}

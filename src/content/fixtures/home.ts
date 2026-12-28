@@ -104,7 +104,7 @@ const raw: SectionInput[] = [
   {
     id: "intro",
     type: "rich-split",
-    variant: "image-right",
+    variant: "image-left",
     theme: "default",
     spacing: "default",
     heading: {
@@ -128,7 +128,7 @@ const raw: SectionInput[] = [
         "BAIRA member agency",
         "Six active deployment corridors",
       ],
-      badges: [{ label: "Licence", value: "RL-2337" }],
+      badges: [{ label: "Government licence", value: "RL-2337" }],
       cta: { kind: "page", pageId: "about-us", label: "About the company", style: "secondary" },
     },
   },
@@ -148,6 +148,7 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: {
+      source: "services",
       columns: 3,
       cards: [
         {
@@ -184,8 +185,8 @@ const raw: SectionInput[] = [
           media: {
             brief: "A site engineer in a hard hat reading a tablet",
             ratio: "4/3",
-            src: "/img/ind-mechanical.jpg",
-            alt: "A site engineer in a hard hat reading a tablet",
+            src: "/img/card-construction.jpg",
+            alt: "A site worker in hi-vis and a hard hat",
           },
           title: "Construction manpower",
           text: "Trade-tested crews for civil, structural and infrastructure projects",
@@ -218,8 +219,8 @@ const raw: SectionInput[] = [
           media: {
             brief: "A welder at work under a face shield",
             ratio: "4/3",
-            src: "/img/video-tradetest.jpg",
-            alt: "A welder at work under a face shield",
+            src: "/img/trade-test.jpg",
+            alt: "Arc welding in a workshop",
           },
           title: "Assessment and testing",
           text: "Trade tests against the employer's own criteria, recorded before travel",
@@ -313,9 +314,8 @@ const raw: SectionInput[] = [
           kind: "url",
           href: "/job-categories",
           label: "View more categories",
-          style: "secondary",
+          style: "primary",
         },
-        { ...cv, style: "primary" },
       ],
     },
   },
@@ -383,9 +383,9 @@ const raw: SectionInput[] = [
           kind: "url",
           href: "/for-employers",
           label: "View all solutions",
-          style: "secondary",
+          style: "primary",
         },
-        jobDemand,
+        { ...jobDemand, style: "secondary" },
       ],
     },
   },
@@ -436,7 +436,7 @@ const raw: SectionInput[] = [
   {
     id: "capability",
     type: "rich-split",
-    variant: "image-left",
+    variant: "image-right",
     theme: "muted",
     spacing: "default",
     heading: {
@@ -480,7 +480,7 @@ const raw: SectionInput[] = [
       eyebrow: "Where we deploy",
       title: "Active corridors",
       subtitle:
-        "Each corridor is a live employer relationship with its own documentation route, not a market we hope to enter. Choose a country to submit your CV.",
+        "Each corridor is a live employer relationship with its own documentation route, not a market we hope to enter",
       align: "start",
     },
     data: {
@@ -588,7 +588,12 @@ const raw: SectionInput[] = [
     theme: "default",
     spacing: "default",
     anchor: "trusted",
-    heading: { eyebrow: "Trusted by", title: "Employers we deploy to", align: "start" },
+    heading: {
+      eyebrow: "Trusted by",
+      title: "Employers we deploy to",
+      subtitle: "Choose a company to see its profile",
+      align: "start",
+    },
     data: {
       logos: [
         { name: "Al Noor Contracting", src: "/img/logos/al-noor.svg" },
@@ -620,22 +625,6 @@ const raw: SectionInput[] = [
       align: "start",
     },
     data: { form: "consultation", showHours: true, showOffices: false },
-  },
-
-  {
-    id: "closing",
-    type: "cta-band",
-    variant: "default",
-    theme: "default",
-    spacing: "compact",
-    data: {
-      title: "Have a requirement to fill?",
-      text: "Send the trades and headcount and a coordinator replies within one working day.",
-      ctas: [
-        jobDemand,
-        { kind: "page", pageId: "contact-us", label: "Contact us", style: "secondary" },
-      ],
-    },
   },
 
   {

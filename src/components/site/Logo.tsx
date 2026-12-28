@@ -137,7 +137,9 @@ export function Logo({
       // link, so no label is added. Mark-only still renders "MGS" in the SVG —
       // visible even though the svg is aria-hidden — so the name must start
       // with it, or a speech-input user saying "MGS" would not match.
-      {...(showWordmark && !wordmarkClassName ? {} : { "aria-label": `MGS, ${siteName} — home` })}
+      {...(showWordmark && !wordmarkClassName
+        ? {}
+        : { "aria-label": `MGS, ${siteName} Govt. licence ${licenceNumber} — home` })}
     >
       {content}
     </NextLink>
