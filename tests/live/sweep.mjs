@@ -19,6 +19,8 @@ import { chromium } from "@playwright/test";
 
 const BASE = (process.env.BASE_URL ?? "http://127.0.0.1:3000").replace(/\/$/, "");
 const WIDTHS = [360, 768, 1280];
+/** Generous: the line to the host can be slow while the host itself is not. */
+const LOAD_TIMEOUT = 90_000;
 const CLS_LIMIT = 0.05;
 const problems = [];
 const note = (where, what) => problems.push(`${where}: ${what}`);
@@ -79,7 +81,7 @@ async function sweepPage(context, url, width) {
   });
 
   try {
-    await page.goto(url, { waitUntil: "load", timeout: 45_000 });
+    await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT });
     await page.waitForTimeout(800);
 
     if (width === 360) {
@@ -153,7 +155,7 @@ async function checkForms(browser) {
       )
       .then((r) => r.status())
       .catch(() => null);
-    await page.goto(BASE + path, { waitUntil: "load" });
+    await page.goto(BASE + path, { waitUntil: "load", timeout: LOAD_TIMEOUT });
     const status = await token;
     if (status !== 200)
       note(path, `form token action answered ${status ?? "nothing within 20 s"}, expected 200`);
@@ -171,7 +173,7 @@ const normalize = (text) =>
 
 async function checkNavigation(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(BASE + "/", { waitUntil: "load" });
+  await page.goto(BASE + "/", { waitUntil: "load", timeout: LOAD_TIMEOUT });
   const hrefs = await page.evaluate(() =>
     [
       ...new Set(
@@ -184,7 +186,7 @@ async function checkNavigation(browser) {
       .slice(0, 12),
   );
   for (const href of hrefs) {
-    await page.goto(BASE + "/", { waitUntil: "load" });
+    await page.goto(BASE + "/", { waitUntil: "load", timeout: LOAD_TIMEOUT });
     const link = page.locator(`a[href="${href}"]:not([data-popup])`).first();
     if ((await link.count()) === 0) continue;
     await link.evaluate((a) => a.click());
@@ -192,7 +194,7 @@ async function checkNavigation(browser) {
     await page.waitForTimeout(1500);
     const viaClick = normalize(await page.locator("main").innerText());
     const direct = await browser.newPage();
-    await direct.goto(BASE + href, { waitUntil: "load" });
+    await direct.goto(BASE + href, { waitUntil: "load", timeout: LOAD_TIMEOUT });
     await direct.waitForTimeout(2500);
     const viaLoad = normalize(await direct.locator("main").innerText());
     await direct.close();
@@ -227,8 +229,11 @@ for (const width of WIDTHS) {
   );
   await context.close();
 }
-await checkForms(browser);
-await checkNavigation(browser);
+// A page that will not load is a finding, not a reason to lose all the others.
+for (const check of [checkForms, checkNavigation])
+  await check(browser).catch((error) =>
+    note(check.name, `stopped early: ${String(error.message).slice(0, 160)}`),
+  );
 await browser.close();
 
 console.log(`Swept ${urls.length} pages at ${WIDTHS.join("/")} px on ${BASE}.`);

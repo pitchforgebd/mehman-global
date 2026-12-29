@@ -5,6 +5,9 @@ if something is wrong. Rehearsed on 2026-12-29 with a copy of the database from
 before the redesign and the build that is live today (`e07824a`): every step
 below except the SSH connection itself was run there.
 
+**Released on 2026-12-29**, build `f5c2a1b`, on live since about 11:40 Dhaka time. The
+steps are kept for going back and as the pattern for the next release.
+
 General notes on the host are in `13-deployment-cpanel.md` and `OPERATIONS.md`.
 
 ## What changes
@@ -99,13 +102,17 @@ scp -P $CPANEL_SSH_PORT -r storage-live/media "$CPANEL_USER@$CPANEL_HOST:storage
 pnpm import:content             # must say: 0 added
 ```
 
+If the import stops part way, run it again: what is already in stays, and it
+carries on with the rest. A picture can then be in Media twice.
+
 Run the copy straight after the import: until it ends, the new pictures are
 missing on the site. If `STORAGE_DIR` on the host is not `~/storage`, change the
 last part of the `scp` line.
 
 ## 6. Check
 
-The sweep takes about 5 minutes.
+The sweep takes about 5 minutes, longer on a slow line. A page that times out
+there can still be fast on the host: time it over SSH before blaming the site.
 
 ```bash
 BASE_URL=https://mehmanglobalservice.com pnpm qa:live

@@ -10,10 +10,30 @@ import "dotenv/config";
 
 import { readFile } from "node:fs/promises";
 
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+
+import { PrismaClient } from "../src/generated/prisma/client.js";
 import type { SeedContent } from "../src/server/content-import.js";
 
 const folder = new URL("../prisma/content/", import.meta.url);
 const dryRun = process.argv.includes("--dry-run");
+
+/**
+ * Against the live database every query crosses the SSH tunnel, and a save of
+ * a dozen queries passes Prisma's 5 second limit. `src/server/db.ts` uses this
+ * client when it is already there, so only the import gets the longer limit.
+ */
+(globalThis as unknown as { __db?: PrismaClient }).__db = new PrismaClient({
+  adapter: new PrismaMariaDb({
+    host: process.env.DB_HOST ?? "localhost",
+    port: Number(process.env.DB_PORT ?? 3306),
+    user: process.env.DB_USER ?? "",
+    password: process.env.DB_PASSWORD ?? "",
+    database: process.env.DB_NAME ?? "",
+    connectionLimit: 2,
+  }),
+  transactionOptions: { maxWait: 20_000, timeout: 60_000 },
+});
 
 async function main(): Promise<void> {
   const [{ importContent }, { db }] = await Promise.all([
