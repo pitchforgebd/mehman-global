@@ -16,6 +16,7 @@ import type {
   PostDetail,
   TagOption,
 } from "@/server/repositories/posts";
+import { keepValues } from "@/lib/keep-values";
 
 const STATUSES = [
   { value: "DRAFT", label: "Draft" },
@@ -118,7 +119,7 @@ export function PostEditorForm({
   }
 
   return (
-    <form action={action} className="flex max-w-3xl flex-col gap-6 py-6">
+    <form onSubmit={keepValues(action)} className="flex max-w-3xl flex-col gap-6 py-6">
       <input type="hidden" name="id" value={post.id} />
       <input type="hidden" name="coverId" value={coverId ?? ""} />
       <input type="hidden" name="body" value={JSON.stringify(body)} />

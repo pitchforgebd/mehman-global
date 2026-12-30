@@ -31,6 +31,8 @@ const STATUS_OPTIONS = [
  */
 export function RedirectRowActions({ redirect }: { redirect: RedirectListRow }) {
   const [editing, setEditing] = useState(false);
+  // The result last closed, so opening again shows the form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [confirming, setConfirming] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
@@ -77,6 +79,7 @@ export function RedirectRowActions({ redirect }: { redirect: RedirectListRow }) 
 
   function closeEditing() {
     setEditing(false);
+    setDismissed(editState);
   }
 
   return (
@@ -139,7 +142,7 @@ export function RedirectRowActions({ redirect }: { redirect: RedirectListRow }) 
       </details>
 
       <Dialog open={editing} onClose={closeEditing} title="Edit redirect" size="sm">
-        {editState?.notice ? (
+        {editState?.notice && editState !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{editState.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={closeEditing}>

@@ -9,7 +9,7 @@ import { clientCopy } from "@/content/module-copy";
 import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { mediaImgProps } from "@/lib/media-url";
-import { resolveLink, type LinkIndex } from "@/sections/link";
+import { resolveOrNull, type LinkIndex } from "@/sections/link";
 import type { LogoWallData } from "@/sections/logo-wall/schema";
 import type { SectionProps } from "@/sections/render-props";
 
@@ -126,7 +126,7 @@ function LogoCard({
     <span className="text-center font-[650] text-ink">{logo.name}</span>
   );
 
-  const resolved = logo.link ? resolveLink(logo.link, index) : null;
+  const resolved = logo.link ? resolveOrNull(logo.link, index) : null;
   if (!resolved) return <div className={card}>{mark}</div>;
 
   return (

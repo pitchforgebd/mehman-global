@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { deletePageFormAction, duplicatePageFormAction, type FormState } from "@/actions/pages";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +37,7 @@ export function PageRowActions({
     null,
   );
   const toast = useToast();
+  const router = useRouter();
   const details = useRef<HTMLDetailsElement>(null);
 
   // Two refs, not one: duplicating and deleting are different `useActionState`
@@ -61,9 +63,11 @@ export function PageRowActions({
   useEffect(() => {
     if (!deleteState || deleteState === seenDelete.current) return;
     seenDelete.current = deleteState;
-    if (deleteState.notice) toast(deleteState.notice);
-    else if (deleteState.error) toast(deleteState.error, "error");
-  }, [deleteState, toast]);
+    if (deleteState.notice) {
+      toast(deleteState.notice);
+      router.refresh();
+    } else if (deleteState.error) toast(deleteState.error, "error");
+  }, [deleteState, toast, router]);
 
   return (
     <>

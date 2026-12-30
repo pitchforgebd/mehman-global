@@ -17,6 +17,7 @@ import { validEnv } from "../helpers/valid-env";
 const { db, publishContent } = vi.hoisted(() => ({
   db: {
     post: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+    redirect: { upsert: vi.fn(), updateMany: vi.fn() },
     postCategoryOnPost: { deleteMany: vi.fn(), createMany: vi.fn() },
     postTagOnPost: { deleteMany: vi.fn(), createMany: vi.fn() },
     postRevision: { create: vi.fn(), findUnique: vi.fn() },
@@ -111,6 +112,33 @@ describe("createPost", () => {
 /* ── the save that doubles as publish ──────────────────────────────────── */
 
 describe("updatePost", () => {
+  it("switches off a redirect away from the address a post takes back", async () => {
+    const { updatePost } = await service();
+    runTransactions();
+    db.post.findUnique
+      .mockResolvedValueOnce({ slug: "moved", status: "PUBLISHED", publishedAt: new Date() })
+      .mockResolvedValueOnce(null);
+
+    await updatePost({ ...BASE_INPUT, slug: "home-again", status: "PUBLISHED", publishedAt: null });
+
+    expect(db.redirect.updateMany).toHaveBeenCalledWith({
+      where: { fromPath: "/blog/home-again" },
+      data: { isActive: false },
+    });
+    expect(db.redirect.upsert).toHaveBeenCalled();
+  });
+
+  it("tells the site when a scheduled post that is already showing changes", async () => {
+    const { updatePost } = await service();
+    runTransactions();
+    const live = { slug: BASE_INPUT.slug, status: "SCHEDULED", publishedAt: new Date(0) };
+    db.post.findUnique.mockResolvedValue(live);
+
+    await updatePost({ ...BASE_INPUT, status: "DRAFT", publishedAt: null });
+
+    expect(publishContent).toHaveBeenCalledWith(["posts"]);
+  });
+
   it("refuses a slug already used by another post, before any write", async () => {
     const { updatePost } = await service();
     db.post.findUnique

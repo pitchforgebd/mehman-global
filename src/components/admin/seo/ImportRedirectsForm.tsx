@@ -16,6 +16,8 @@ import { Field, FileInput } from "@/components/ui/Field";
  */
 export function ImportRedirectsForm() {
   const [open, setOpen] = useState(false);
+  // The result last closed, so opening again starts a new form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(
     importRedirectsFormAction,
     null,
@@ -31,6 +33,7 @@ export function ImportRedirectsForm() {
 
   function close() {
     setOpen(false);
+    setDismissed(state);
   }
 
   return (
@@ -52,7 +55,7 @@ export function ImportRedirectsForm() {
         description={`Columns: From, To, Status, Active, Note. A row whose "From" matches an existing redirect updates it.`}
         size="sm"
       >
-        {state?.notice ? (
+        {state?.notice && state !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{state.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={close}>

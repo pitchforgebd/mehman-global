@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { deletePostFormAction, type FormState } from "@/actions/posts";
 import { Button } from "@/components/ui/Button";
@@ -22,14 +23,17 @@ export function PostRowActions({ id, title }: { id: string; title: string }) {
     null,
   );
   const toast = useToast();
+  const router = useRouter();
 
   const seen = useRef<FormState>(null);
   useEffect(() => {
     if (!deleteState || deleteState === seen.current) return;
     seen.current = deleteState;
-    if (deleteState.notice) toast(deleteState.notice);
-    else if (deleteState.error) toast(deleteState.error, "error");
-  }, [deleteState, toast]);
+    if (deleteState.notice) {
+      toast(deleteState.notice);
+      router.refresh();
+    } else if (deleteState.error) toast(deleteState.error, "error");
+  }, [deleteState, toast, router]);
 
   return (
     <>

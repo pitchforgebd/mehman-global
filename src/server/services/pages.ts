@@ -200,7 +200,10 @@ export async function updatePageSettings(
         create: { fromPath: pathOf(current.slug), toPath: pathOf(slug) },
         update: { toPath: pathOf(slug), isActive: true },
       });
-      // A redirect away from the address now in use would hide the page.
+    }
+    // A redirect away from the address now in use would hide the page, and
+    // moving a page back would send visitors round in a circle.
+    if (slugChanged) {
       await tx.redirect.updateMany({
         where: { fromPath: pathOf(slug) },
         data: { isActive: false },
@@ -208,10 +211,10 @@ export async function updatePageSettings(
     }
   });
 
-  // Only a published page's slug change is visible to anyone outside the
-  // admin: an unpublished page has no public reader to tell, and nothing
-  // else this function touches changes what `database.ts` has already cached.
-  if (slugChanged && current.status === "PUBLISHED") await publishContent(["pages"]);
+  // An unpublished page has no public reader to tell. On a published one the
+  // title, the address, the parent and the sitemap switch are all things a
+  // visitor or a search engine sees, and this save is their only one.
+  if (current.status === "PUBLISHED") await publishContent(["pages"]);
 
   return ok({ id: input.id, slug });
 }

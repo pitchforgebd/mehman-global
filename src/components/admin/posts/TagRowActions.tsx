@@ -16,6 +16,8 @@ import type { TagOption } from "@/server/repositories/posts";
 /** Edit or delete, from a tag's row — the same shape as `CategoryRowActions`. */
 export function TagRowActions({ tag, canDelete }: { tag: TagOption; canDelete: boolean }) {
   const [editing, setEditing] = useState(false);
+  // The result last closed, so opening again shows the form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [confirming, setConfirming] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
@@ -34,6 +36,7 @@ export function TagRowActions({ tag, canDelete }: { tag: TagOption; canDelete: b
 
   function closeEditing() {
     setEditing(false);
+    setDismissed(editState);
   }
 
   const [deleteState, deleteAction, deletePending] = useActionState<FormState, FormData>(
@@ -97,7 +100,7 @@ export function TagRowActions({ tag, canDelete }: { tag: TagOption; canDelete: b
       </details>
 
       <Dialog open={editing} onClose={closeEditing} title="Edit tag" size="sm">
-        {editState?.notice ? (
+        {editState?.notice && editState !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{editState.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={closeEditing}>

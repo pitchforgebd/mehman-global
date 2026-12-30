@@ -448,7 +448,11 @@ async function knownDynamicPaths(maxAge = DYNAMIC_PATHS_MEMO_MS): Promise<Set<st
 }
 
 async function isKnownPath(pathname: string): Promise<boolean> {
-  if (PUBLIC_PATHS.has(pathname)) return true;
+  // With a database, the pages that exist are the ones in it: a fixture's
+  // address may since have been unpublished or deleted, and saying yes to it
+  // would answer 200 with a "not found" page. The blog's own index is a route.
+  if (env.CONTENT_SOURCE !== "database" && PUBLIC_PATHS.has(pathname)) return true;
+  if (pathname === "/blog") return true;
   if (PASSTHROUGH.some((pattern) => pattern.test(pathname))) return true;
   // A dotfile is never a public asset, whatever it ends in.
   if (pathname.split("/").some((segment) => segment.startsWith("."))) return false;

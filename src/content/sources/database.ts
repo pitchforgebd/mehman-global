@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { entrySlugs } from "@/lib/entry-slugs";
 import { mediaFileUrl } from "@/lib/media-url";
 import { parseSections } from "@/sections/section";
-import { settingsSchema, menusSchema } from "@/content/contract";
+import { MENU_LIMITS, settingsSchema, menusSchema } from "@/content/contract";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
   Category,
@@ -182,19 +182,28 @@ type MenuRow = {
   link: unknown;
   description: string | null;
   icon: string | null;
+  isVisible: boolean;
 };
 
-/** Rebuilds the tree from flat rows; `{ kind: "none" }` is stored for a null link. */
-function toItems(rows: MenuRow[], parentId: string | null): MenuItem[] {
+/**
+ * Rebuilds the tree from flat rows; `{ kind: "none" }` is stored for a null link.
+ *
+ * Trimmed to the limits rather than refused by the schema below: the menus are
+ * on every page, so one row too many would take the whole site down.
+ */
+function toItems(rows: MenuRow[], parentId: string | null, limit: number): MenuItem[] {
   return rows
-    .filter((row) => row.parentId === parentId)
+    .filter((row) => row.parentId === parentId && row.isVisible)
+    .slice(0, limit)
     .map((row) => {
       const link = row.link as { kind?: string } | null;
-      const children = toItems(rows, row.id);
+      const children = toItems(rows, row.id, MENU_LIMITS.children);
       return {
-        label: row.label,
+        label: row.label.slice(0, MENU_LIMITS.label),
         link: !link || link.kind === "none" ? null : (link as MenuItem["link"]),
-        ...(row.description ? { description: row.description } : {}),
+        ...(row.description
+          ? { description: row.description.slice(0, MENU_LIMITS.description) }
+          : {}),
         ...(row.icon ? { icon: row.icon } : {}),
         ...(children.length ? { children } : {}),
       };
@@ -212,9 +221,9 @@ async function loadMenus(version: number): Promise<PublicMenus> {
     orderBy: { key: "asc" },
   });
 
-  const byKey = (key: string): MenuItem[] => {
+  const byKey = (key: "header" | "legal"): MenuItem[] => {
     const menu = menus.find((row) => row.key === key);
-    return menu ? toItems(menu.items, null) : [];
+    return menu ? toItems(menu.items, null, MENU_LIMITS[key]) : [];
   };
 
   return menusSchema.parse({
@@ -224,7 +233,7 @@ async function loadMenus(version: number): Promise<PublicMenus> {
     // is the menu's own name.
     footer: menus
       .filter((menu) => menu.key.startsWith("footer-"))
-      .map((menu) => ({ title: menu.name, items: toItems(menu.items, null) })),
+      .map((menu) => ({ title: menu.name, items: toItems(menu.items, null, MENU_LIMITS.footer) })),
   });
 }
 
@@ -712,8 +721,12 @@ async function loadLinkIndex(version: number): Promise<LinkIndex> {
 
   const db = await client();
   const [pages, posts, media, settings] = await Promise.all([
-    db.page.findMany({ select: { id: true, slug: true } }),
-    db.post.findMany({ select: { id: true, slug: true } }),
+    // Only what a visitor can open; `resolveOrNull` leaves out the rest.
+    db.page.findMany({ where: { status: "PUBLISHED" }, select: { id: true, slug: true } }),
+    db.post.findMany({
+      where: { status: { in: ["PUBLISHED", "SCHEDULED"] } },
+      select: { id: true, slug: true },
+    }),
     db.media.findMany({ select: { id: true, fileName: true } }),
     loadSettings(version),
   ]);

@@ -277,23 +277,38 @@ export type MenuItem = {
   children?: MenuItem[] | undefined;
 };
 
+/** What the header and footer have room for. The dashboard refuses more (D-175). */
+export const MENU_LIMITS = {
+  label: 60,
+  description: 120,
+  children: 10,
+  header: 8,
+  footer: 10,
+  legal: 5,
+} as const;
+
 export const menuItemSchema: z.ZodType<MenuItem> = z.lazy(() =>
   z.object({
-    label: z.string().min(1).max(60),
+    label: z.string().min(1).max(MENU_LIMITS.label),
     link: linkValueSchema.nullable(),
-    description: z.string().max(120).optional(),
+    description: z.string().max(MENU_LIMITS.description).optional(),
     icon: z.string().max(40).optional(),
     thumb: z.string().max(200).optional(),
-    children: z.array(menuItemSchema).max(10).optional(),
+    children: z.array(menuItemSchema).max(MENU_LIMITS.children).optional(),
   }),
 );
 
 export const menusSchema = z.object({
-  header: z.array(menuItemSchema).max(8),
+  header: z.array(menuItemSchema).max(MENU_LIMITS.header),
   footer: z
-    .array(z.object({ title: z.string().min(1).max(40), items: z.array(menuItemSchema).max(10) }))
+    .array(
+      z.object({
+        title: z.string().min(1).max(40),
+        items: z.array(menuItemSchema).max(MENU_LIMITS.footer),
+      }),
+    )
     .max(4),
-  legal: z.array(menuItemSchema).max(5),
+  legal: z.array(menuItemSchema).max(MENU_LIMITS.legal),
 });
 
 export type PublicMenus = z.infer<typeof menusSchema>;

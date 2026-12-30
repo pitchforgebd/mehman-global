@@ -23,6 +23,7 @@ const { db, publishContent } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       findMany: vi.fn(),
       count: vi.fn(),
+      aggregate: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -50,8 +51,8 @@ afterEach(() => {
 const service = () => import("@/server/services/menus");
 
 const MENU_ID = "menu_header";
-const TOP = { id: "item_top", menuId: MENU_ID, parentId: null };
-const CHILD = { id: "item_child", menuId: MENU_ID, parentId: TOP.id };
+const TOP = { id: "item_top", menuId: MENU_ID, parentId: null, isVisible: true };
+const CHILD = { id: "item_child", menuId: MENU_ID, parentId: TOP.id, isVisible: true };
 const OTHER_MENU_TOP = { id: "item_other_top", menuId: "menu_legal", parentId: null };
 
 const LINK_NONE = { kind: "none" as const };
@@ -107,6 +108,8 @@ describe("createMenuItem", () => {
     db.menu.findUnique.mockResolvedValue({ id: MENU_ID });
     findUniqueMenuItem({ [TOP.id]: TOP });
     db.menuItem.count.mockResolvedValue(2);
+    // Two are left of three: a count would reuse the last one's place.
+    db.menuItem.aggregate.mockResolvedValue({ _max: { sortOrder: 2 } });
     db.menuItem.create.mockResolvedValue({ id: "item_new" });
 
     const result = await createMenuItem(MENU_ID, {
@@ -118,9 +121,25 @@ describe("createMenuItem", () => {
 
     expect(result.ok).toBe(true);
     expect(db.menuItem.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ sortOrder: 2 }) }),
+      expect.objectContaining({ data: expect.objectContaining({ sortOrder: 3 }) }),
     );
     expect(publishContent).toHaveBeenCalledWith(["menus"]);
+  });
+
+  it("refuses a visible item the header has no room for, and takes a hidden one", async () => {
+    const { createMenuItem } = await service();
+    db.menu.findUnique.mockResolvedValue({ id: MENU_ID, key: "header" });
+    db.menuItem.count.mockResolvedValue(8);
+    db.menuItem.aggregate.mockResolvedValue({ _max: { sortOrder: 7 } });
+    db.menuItem.create.mockResolvedValue({ id: "item_new" });
+    const item = { label: "Ninth", link: LINK_NONE };
+
+    const refused = await createMenuItem(MENU_ID, { ...item, isVisible: true });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.error).toContain("room for 8");
+    expect(db.menuItem.create).not.toHaveBeenCalled();
+
+    expect((await createMenuItem(MENU_ID, { ...item, isVisible: false })).ok).toBe(true);
   });
 });
 
@@ -219,6 +238,7 @@ describe("reparentMenuItem", () => {
     db.menuItem.count
       .mockResolvedValueOnce(0) // CHILD's own children — none
       .mockResolvedValueOnce(3); // target's existing children
+    db.menuItem.aggregate.mockResolvedValue({ _max: { sortOrder: 2 } });
 
     const result = await reparentMenuItem(CHILD.id, target.id);
 
@@ -246,6 +266,7 @@ describe("reparentMenuItem", () => {
     const { reparentMenuItem } = await service();
     findUniqueMenuItem({ [CHILD.id]: CHILD });
     db.menuItem.count.mockResolvedValue(5);
+    db.menuItem.aggregate.mockResolvedValue({ _max: { sortOrder: 4 } });
 
     const result = await reparentMenuItem(CHILD.id, null);
 

@@ -20,6 +20,8 @@ import { Field, Input, Textarea } from "@/components/ui/Field";
  */
 export function NewCategoryForm() {
   const [open, setOpen] = useState(false);
+  // The result last closed, so opening again starts a new form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(categoryFormAction, null);
   const router = useRouter();
 
@@ -32,6 +34,7 @@ export function NewCategoryForm() {
 
   function close() {
     setOpen(false);
+    setDismissed(state);
   }
 
   return (
@@ -41,7 +44,7 @@ export function NewCategoryForm() {
       </Button>
 
       <Dialog open={open} onClose={close} title="New category" size="sm">
-        {state?.notice ? (
+        {state?.notice && state !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{state.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={close}>

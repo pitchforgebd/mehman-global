@@ -37,6 +37,7 @@ const { mediaFindFirst, mediaCreate, mediaFindUnique, mediaDelete, postFindMany,
       videoCount: vi.fn(),
       clientCount: vi.fn(),
       docCount: vi.fn(),
+      pageFindMany: vi.fn(() => Promise.resolve([] as unknown[])),
     },
   }));
 
@@ -67,6 +68,10 @@ vi.mock("@/server/db", () => ({
     offering: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
     country: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
     serviceDetail: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
+    teamMember: { count: () => Promise.resolve(0) },
+    page: { findMany: usage.pageFindMany },
+    menuItem: { findMany: () => Promise.resolve([]) },
+    siteSetting: { findMany: () => Promise.resolve([]) },
     $transaction: (operations: Promise<unknown>[]) => Promise.all(operations),
   },
 }));
@@ -676,6 +681,27 @@ describe("deleteMedia", () => {
     if (!result.ok) expect(result.error).toMatch(/2 gallery images, 1 client logo/);
     expect(mediaDelete).not.toHaveBeenCalled();
     expect(deleteStored).not.toHaveBeenCalled();
+  });
+
+  it("refuses while a page's words name the file, by id or by address", async () => {
+    const { deleteMedia } = await service();
+    mediaFindUnique.mockResolvedValue({
+      id: "m3",
+      originalName: "team.jpg",
+      fileName: "2026/02/m3-team",
+      variants: [],
+    });
+    postFindMany.mockResolvedValue([]);
+    noDashboardUse();
+    for (const media of [{ mediaId: "m3" }, { src: "/media/2026/02/m3-team-800.webp" }]) {
+      usage.pageFindMany.mockResolvedValueOnce([
+        { title: "About us", sections: [{ data: media }] },
+      ]);
+      const result = await deleteMedia("m3");
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toContain("the page “About us”");
+    }
+    expect(mediaDelete).not.toHaveBeenCalled();
   });
 
   it("when forced, takes the gallery images and document pages that cannot outlive the file", async () => {

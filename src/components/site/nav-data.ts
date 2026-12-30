@@ -1,4 +1,4 @@
-import { resolveLink, type LinkIndex } from "@/sections/link";
+import { resolveLink, resolveOrNull, type LinkIndex } from "@/sections/link";
 import type { IconName } from "@/icons/registry";
 import type { MenuItem, PublicMenus } from "@/content/contract";
 
@@ -39,8 +39,19 @@ export type SiteNav = {
   ctas: { primary: ResolvedCta; secondary: ResolvedCta };
 };
 
+/**
+ * Without the items whose page, post or file is gone or offline. A parent that
+ * still has something under it stays, as a label that opens its panel.
+ */
+function toNavItems(items: readonly MenuItem[], index: LinkIndex): NavItem[] {
+  return items.flatMap((item) => {
+    const nav = toNavItem(item, index);
+    return item.link && nav.href === null && !nav.children?.length ? [] : [nav];
+  });
+}
+
 function toNavItem(item: MenuItem, index: LinkIndex): NavItem {
-  const resolved = item.link ? resolveLink(item.link, index) : null;
+  const resolved = item.link ? resolveOrNull(item.link, index) : null;
   // Menus are on every page and the anchors they name are on Home, so a bare
   // `#categories` would go nowhere from anywhere else.
   const href = resolved?.href.startsWith("#") ? `/${resolved.href}` : resolved?.href;
@@ -52,7 +63,7 @@ function toNavItem(item: MenuItem, index: LinkIndex): NavItem {
     ...(item.icon ? { icon: item.icon as IconName } : {}),
     ...(item.thumb ? { thumb: item.thumb } : {}),
     ...(resolved?.popup ? { popup: resolved.popup } : {}),
-    ...(item.children?.length ? { children: item.children.map((c) => toNavItem(c, index)) } : {}),
+    ...(item.children?.length ? { children: toNavItems(item.children, index) } : {}),
   };
 }
 
@@ -64,8 +75,12 @@ export function resolveNav(
   },
   index: LinkIndex,
 ): SiteNav {
-  const cta = (link: Parameters<typeof resolveLink>[0]): ResolvedCta => {
-    const resolved = resolveLink(link, index);
+  // The header always has its two buttons: one whose page is gone opens the
+  // form it is there for instead.
+  const cta = (link: Parameters<typeof resolveLink>[0], popup: "job-order" | "cv"): ResolvedCta => {
+    const resolved =
+      resolveOrNull(link, index) ??
+      resolveLink({ kind: "popup", popup, label: link.label, style: link.style }, index);
     return {
       label: resolved.label,
       href: resolved.href,
@@ -74,12 +89,12 @@ export function resolveNav(
   };
 
   return {
-    header: menus.header.map((item) => toNavItem(item, index)),
+    header: toNavItems(menus.header, index),
     footerColumns: menus.footer.map((column) => ({
       title: column.title,
-      items: column.items.map((item) => toNavItem(item, index)),
+      items: toNavItems(column.items, index),
     })),
-    legal: menus.legal.map((item) => toNavItem(item, index)),
-    ctas: { primary: cta(ctas.primary), secondary: cta(ctas.secondary) },
+    legal: toNavItems(menus.legal, index),
+    ctas: { primary: cta(ctas.primary, "job-order"), secondary: cta(ctas.secondary, "cv") },
   };
 }

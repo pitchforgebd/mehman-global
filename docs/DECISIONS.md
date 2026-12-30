@@ -1689,3 +1689,9 @@ Context: the owner asked for a full test of the site and the dashboard: does wha
 - **A button to a section that is hidden is left out** (`SectionRenderer`).
 - **Long words and pasted links break** on the public site instead of pushing a phone's page sideways.
 - Smaller: the card slider starts in line with its heading; a dragged list no longer flashes its old order; a long logo file name no longer costs the whole batch; a bad button address says so on the buttons.
+- **A link to something deleted or offline is left out** (`resolveOrNull`) from menus, buttons and cards. It used to throw, and from a menu that took down every public page. The two header buttons open their form instead. `resolveLink` still throws, for fixtures at build time.
+- **Menus are trimmed to their limits when read and refused when saved** (`MENU_LIMITS`: 8 in the header, 10 under an item or in a footer column, 5 legal). A ninth header item used to take the site down. Hidden menu items are now really hidden.
+- **Publish saves first** (`draft-saves.ts`). Typing from the last three seconds went missing from what was published, or was lost on changing tab.
+- **With a database, only its pages exist** to the proxy; an address known from the fixtures answered 200 with "not found" after its page was deleted.
+- **Page settings reach the site at once**, and so do edits to a scheduled post whose time has come.
+- **Deleting a file says where it is used** in page sections, posts, menus, settings and team photos as well.

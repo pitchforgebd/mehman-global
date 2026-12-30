@@ -172,12 +172,21 @@ export function resolveLink(link: LinkValue, index: LinkIndex = EMPTY_LINK_INDEX
   }
 }
 
-/** False for a link to a page, post or file that has since been deleted. */
-export function canResolve(link: LinkValue, index: LinkIndex): boolean {
+/**
+ * The same, or null for a link to a page, post or file that has since been
+ * deleted or taken offline. Everything drawn for a visitor asks this one: a
+ * link that leads nowhere is left out, where a throw would take down the page
+ * it is on, and from a menu every page there is.
+ */
+export function resolveOrNull(link: LinkValue, index: LinkIndex): ResolvedLink | null {
   try {
-    resolveLink(link, index);
-    return true;
+    return resolveLink(link, index);
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** False for a link `resolveOrNull` would leave out. */
+export function canResolve(link: LinkValue, index: LinkIndex): boolean {
+  return resolveOrNull(link, index) !== null;
 }

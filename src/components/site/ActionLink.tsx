@@ -3,7 +3,7 @@ import NextLink from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
-import { resolveLink, type LinkIndex, type LinkValue } from "@/sections/link";
+import { resolveOrNull, type LinkIndex, type LinkValue } from "@/sections/link";
 
 /**
  * Renders a stored `LinkValue` — docs/04 section 3.
@@ -26,7 +26,8 @@ export function ActionLink({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const resolved = resolveLink(link, index);
+  const resolved = resolveOrNull(link, index);
+  if (!resolved) return null;
   const rest = {
     ...(resolved.target ? { target: resolved.target } : {}),
     ...(resolved.rel ? { rel: resolved.rel } : {}),

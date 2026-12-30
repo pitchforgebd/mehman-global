@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { saveSectionsAction } from "@/actions/page-sections";
 import { EmptyState } from "@/components/admin/Shell";
 import { SortableList } from "@/components/admin/SortableList";
+import { registerDraft } from "@/components/admin/pages/draft-saves";
 import { SectionEditor } from "@/components/admin/pages/SectionEditor";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
+import { settled } from "@/lib/result";
 import { sectionRegistry, sectionTypes } from "@/sections/registry";
 import { sectionSchema, type Section, type SectionType } from "@/sections/section";
 
@@ -80,28 +83,42 @@ export function ContentTab({
   // later request already set — without the two ever needing to call each
   // other.
   const requestIdRef = useRef(0);
+  /** The save under way, so Publish can wait for it. True when it was stored. */
+  const savingRef = useRef<Promise<boolean>>(Promise.resolve(true));
+  const router = useRouter();
+  const refreshedRef = useRef(false);
 
-  function runSave() {
+  function runSave(): Promise<boolean> {
     const requestId = (requestIdRef.current += 1);
     setSaveState("saving");
-    void saveSectionsAction({ pageId, sections: sectionsRef.current }).then((result) => {
-      if (requestId !== requestIdRef.current) return;
+    const saving = settled(() =>
+      saveSectionsAction({ pageId, sections: sectionsRef.current }),
+    ).then((result) => {
+      if (requestId !== requestIdRef.current) return result.ok;
       if (result.ok) {
         setSaveState("saved");
         setError(null);
+        // Once, so the status beside Publish says "Changed since publish".
+        if (!refreshedRef.current) {
+          refreshedRef.current = true;
+          router.refresh();
+        }
       } else {
         setSaveState("error");
         setError(result.error);
       }
+      return result.ok;
     });
+    savingRef.current = saving;
+    return saving;
   }
 
-  function saveNow() {
+  function saveNow(): Promise<boolean> {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    runSave();
+    return runSave();
   }
 
   function scheduleSave() {
@@ -109,14 +126,37 @@ export function ContentTab({
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      runSave();
+      void runSave();
     }, SAVE_DEBOUNCE_MS);
   }
 
+  // Publish saves first (`draft-saves.ts`). A failed save is tried again, so
+  // Publish never goes ahead on the strength of an older draft.
+  useEffect(() =>
+    registerDraft(async () => {
+      if (timerRef.current) return await saveNow();
+      return (await savingRef.current) || (await runSave());
+    }),
+  );
+
+  // Another tab of this screen, or another screen: what is waiting is saved on
+  // the way out instead of being dropped with the timer.
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (!timerRef.current) return;
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+      void settled(() => saveSectionsAction({ pageId, sections: sectionsRef.current }));
     };
+  }, [pageId]);
+
+  // Closing the browser tab cannot wait for a save, so it asks.
+  useEffect(() => {
+    function onLeave(event: BeforeUnloadEvent) {
+      if (timerRef.current) event.preventDefault();
+    }
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
   }, []);
 
   useEffect(() => {
@@ -125,7 +165,7 @@ export function ContentTab({
       const isSave = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s";
       if (!isSave) return;
       event.preventDefault();
-      saveNow();
+      void saveNow();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -166,7 +206,9 @@ export function ContentTab({
       const index = current.findIndex((section) => section.id === id);
       const original = current[index];
       if (!original) return current;
-      const copy: Section = { ...structuredClone(original), id: newSectionId() };
+      // Without its anchor: two of the same would send a jump link to the first.
+      const { anchor: _anchor, ...rest } = structuredClone(original);
+      const copy = { ...rest, id: newSectionId() } as Section;
       const next = [...current];
       next.splice(index + 1, 0, copy);
       return next;

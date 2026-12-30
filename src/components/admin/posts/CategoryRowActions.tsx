@@ -26,6 +26,8 @@ export function CategoryRowActions({
   canDelete: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // The result last closed, so opening again shows the form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [confirming, setConfirming] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
@@ -44,6 +46,7 @@ export function CategoryRowActions({
 
   function closeEditing() {
     setEditing(false);
+    setDismissed(editState);
   }
 
   const [deleteState, deleteAction, deletePending] = useActionState<FormState, FormData>(
@@ -107,7 +110,7 @@ export function CategoryRowActions({
       </details>
 
       <Dialog open={editing} onClose={closeEditing} title="Edit category" size="sm">
-        {editState?.notice ? (
+        {editState?.notice && editState !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{editState.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={closeEditing}>

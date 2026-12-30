@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { pageSettingsFormAction, type FormState } from "@/actions/pages";
 import { AuthNotice } from "@/components/admin/AuthSheet";
+import { keepValues } from "@/lib/keep-values";
 import { isProtectedPage } from "@/lib/protected-pages";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select } from "@/components/ui/Field";
@@ -63,7 +64,7 @@ export function SettingsTab({
   const showRedirectNotice = slugChanged && page.status === "PUBLISHED";
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-6 py-6">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-6 py-6">
       <input type="hidden" name="id" value={page.id} />
 
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}

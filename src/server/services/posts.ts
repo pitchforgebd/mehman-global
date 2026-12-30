@@ -155,6 +155,9 @@ export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPo
 
   const wasPublished = current.status === "PUBLISHED";
   const isNowPublished = input.status === "PUBLISHED";
+  // A scheduled post whose time has come is on the site like any other.
+  const wasPublic = wasPublished || isDue(current);
+  const isPublic = isNowPublished || isDue(input);
 
   // `PUBLISHED` only takes "now" the moment it is *entered* — the one thing
   // that is genuinely a fresh publish. A page has a separate Publish button
@@ -192,7 +195,16 @@ export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPo
       },
     });
 
-    if (slugChanged && wasPublished) {
+    // A redirect away from the address now in use would hide the post, and
+    // moving a post back would send visitors round in a circle.
+    if (slugChanged || (isPublic && !wasPublic)) {
+      await tx.redirect.updateMany({
+        where: { fromPath: `/blog/${slug}` },
+        data: { isActive: false },
+      });
+    }
+
+    if (slugChanged && wasPublic) {
       await tx.redirect.upsert({
         where: { fromPath: `/blog/${current.slug}` },
         create: { fromPath: `/blog/${current.slug}`, toPath: `/blog/${slug}` },
@@ -243,13 +255,22 @@ export async function updatePost(input: UpdatePostInput): Promise<Result<SavedPo
     }
   });
 
-  if (isNowPublished || wasPublished) await publishContent(["posts"]);
+  if (isPublic || wasPublic) await publishContent(["posts"]);
   // The IndexNow ping, like `publishedAt`'s own reset above, fires only on
   // the transition into PUBLISHED (D-111's "a fresh publish") — not on every
   // later edit of a post that was already live.
   if (isNowPublished && !wasPublished) pingIndexNow(`/blog/${slug}`);
 
   return ok({ id: input.id, slug });
+}
+
+/** Whether a scheduled post's moment has passed, which is when the site shows it. */
+function isDue(post: { readonly status: string; readonly publishedAt: Date | null }): boolean {
+  return (
+    post.status === "SCHEDULED" &&
+    post.publishedAt !== null &&
+    post.publishedAt.getTime() <= Date.now()
+  );
 }
 
 async function slugAvailableFor(slug: string, excludeId: string): Promise<boolean> {
@@ -305,7 +326,10 @@ export async function restorePostRevision(
   actorId: string | null,
 ): Promise<Result<RestoredPostRevision>> {
   const [current, revision] = await Promise.all([
-    db.post.findUnique({ where: { id: postId }, select: { status: true, slug: true } }),
+    db.post.findUnique({
+      where: { id: postId },
+      select: { status: true, slug: true, publishedAt: true },
+    }),
     db.postRevision.findUnique({
       where: { id: revisionId },
       select: { postId: true, snapshot: true },
@@ -328,7 +352,7 @@ export async function restorePostRevision(
   const bylineName = snapshot.bylineName ?? null;
   const bylineRole = snapshot.bylineRole ?? null;
 
-  const isPublished = current.status === "PUBLISHED";
+  const isPublished = current.status === "PUBLISHED" || isDue(current);
 
   await db.$transaction(async (tx) => {
     await tx.post.update({

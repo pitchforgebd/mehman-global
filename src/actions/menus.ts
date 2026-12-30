@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { MENU_LIMITS } from "@/content/contract";
 import type { Result } from "@/lib/result";
 import { menuLinkSchema } from "@/server/repositories/menus";
 import { createAction } from "@/server/actions/create-action";
@@ -27,9 +28,18 @@ import {
 const idSchema = z.strictObject({ id: z.string().trim().min(1).max(30) });
 
 const itemFieldsSchema = {
-  label: z.string().trim().min(1).max(80),
+  label: z
+    .string()
+    .trim()
+    .min(1, "Enter a label")
+    .max(MENU_LIMITS.label, `Keep this to ${MENU_LIMITS.label} characters`),
   link: menuLinkSchema,
-  description: z.string().trim().max(140).nullable().optional(),
+  description: z
+    .string()
+    .trim()
+    .max(MENU_LIMITS.description, `Keep this to ${MENU_LIMITS.description} characters`)
+    .nullable()
+    .optional(),
   icon: z.string().trim().max(60).nullable().optional(),
   isVisible: z.boolean(),
 };

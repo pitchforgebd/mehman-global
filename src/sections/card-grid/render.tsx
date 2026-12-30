@@ -8,7 +8,7 @@ import { Section } from "@/components/ui/Section";
 import { cx } from "@/lib/cx";
 import { envelopeProps, headingProps } from "@/sections/render-props";
 import { iconRegistry, type IconName } from "@/icons/registry";
-import { resolveLink, type LinkIndex } from "@/sections/link";
+import { resolveOrNull, type LinkIndex } from "@/sections/link";
 import { revealDelay } from "@/lib/reveal-delay";
 import { offeringCopy, serviceCopy, type OfferingListKey } from "@/content/module-copy";
 import type { ManagedOffering, ServiceLink } from "@/content/contract";
@@ -343,7 +343,7 @@ function More({ children }: { children: React.ReactNode }) {
 }
 
 function linkOf(card: Card, index: LinkIndex) {
-  const resolved = card.link ? resolveLink(card.link, index) : null;
+  const resolved = card.link ? resolveOrNull(card.link, index) : null;
   return {
     href: resolved?.href ?? null,
     popup: resolved?.popup,

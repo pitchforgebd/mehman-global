@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -9,6 +9,7 @@ import {
   type FormState,
 } from "@/actions/page-publish";
 import { AuthNotice } from "@/components/admin/AuthSheet";
+import { flushDraft } from "@/components/admin/pages/draft-saves";
 import { StatusPill } from "@/components/admin/Shell";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -92,9 +93,15 @@ export function PublishControls({ page, canPublish }: { page: PageDetail; canPub
         size="sm"
       >
         <form
-          action={(formData: FormData) => {
+          action={async (formData: FormData) => {
+            // What was typed in the last seconds may not be saved yet.
+            if (!(await flushDraft())) {
+              setConfirm(null);
+              toast("Your last changes could not be saved, so nothing was published.", "error");
+              return;
+            }
             setConfirm(null);
-            publishForm(formData);
+            startTransition(() => publishForm(formData));
           }}
           className="flex flex-col gap-6"
         >

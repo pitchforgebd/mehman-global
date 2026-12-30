@@ -3,6 +3,8 @@ import "server-only";
 import { fail, ok, type Result } from "@/lib/result";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
+import { MENU_LIMITS } from "@/content/contract";
+import { nextPosition } from "@/server/services/managed-shared";
 import type { MenuLink } from "@/server/repositories/menus";
 
 /**
@@ -26,6 +28,44 @@ async function parentDepthProblem(menuId: string, parentId: string): Promise<str
     return "A menu item nested two levels deep cannot have children of its own.";
   }
   return null;
+}
+
+/**
+ * Why one more visible item would not fit, or null when it does. The header and
+ * footer have room for so many, and the public reader leaves out the rest, so
+ * the person adding it is told instead of wondering where it went (D-175).
+ */
+async function roomProblem(
+  menuId: string,
+  parentId: string | null,
+  exceptId?: string,
+): Promise<string | null> {
+  const [menu, shown] = await Promise.all([
+    db.menu.findUnique({ where: { id: menuId }, select: { key: true } }),
+    db.menuItem.count({
+      where: {
+        menuId,
+        parentId,
+        isVisible: true,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+    }),
+  ]);
+  const limit = parentId
+    ? MENU_LIMITS.children
+    : menu?.key === "header"
+      ? MENU_LIMITS.header
+      : menu?.key === "legal"
+        ? MENU_LIMITS.legal
+        : MENU_LIMITS.footer;
+  if (shown < limit) return null;
+  return `There is room for ${limit} items here. Hide or remove one first, or put this one under another item.`;
+}
+
+async function positionAfter(menuId: string, parentId: string | null): Promise<number> {
+  return nextPosition(
+    await db.menuItem.aggregate({ where: { menuId, parentId }, _max: { sortOrder: true } }),
+  );
 }
 
 export type CreateMenuItemInput = {
@@ -53,7 +93,10 @@ export async function createMenuItem(
     if (problem) return fail(problem);
   }
 
-  const siblingCount = await db.menuItem.count({ where: { menuId, parentId } });
+  if (input.isVisible) {
+    const problem = await roomProblem(menuId, parentId);
+    if (problem) return fail(problem);
+  }
 
   const row = await db.menuItem.create({
     data: {
@@ -63,7 +106,7 @@ export async function createMenuItem(
       link: input.link,
       description: input.description?.trim() || null,
       icon: input.icon || null,
-      sortOrder: siblingCount,
+      sortOrder: await positionAfter(menuId, parentId),
       isVisible: input.isVisible,
     },
     select: { id: true },
@@ -88,8 +131,15 @@ export async function updateMenuItem(
   id: string,
   input: UpdateMenuItemInput,
 ): Promise<Result<UpdatedMenuItem>> {
-  const existing = await db.menuItem.findUnique({ where: { id }, select: { id: true } });
+  const existing = await db.menuItem.findUnique({
+    where: { id },
+    select: { menuId: true, parentId: true, isVisible: true },
+  });
   if (!existing) return fail("That menu item no longer exists.");
+  if (input.isVisible && !existing.isVisible) {
+    const problem = await roomProblem(existing.menuId, existing.parentId, id);
+    if (problem) return fail(problem);
+  }
 
   await db.menuItem.update({
     where: { id },
@@ -174,7 +224,7 @@ export async function reparentMenuItem(
 
   const item = await db.menuItem.findUnique({
     where: { id: itemId },
-    select: { id: true, menuId: true, parentId: true },
+    select: { id: true, menuId: true, parentId: true, isVisible: true },
   });
   if (!item) return fail("That menu item no longer exists.");
 
@@ -192,13 +242,17 @@ export async function reparentMenuItem(
 
   if (item.parentId === newParentId) return ok({ id: itemId });
 
-  const siblingCount = await db.menuItem.count({
-    where: { menuId: item.menuId, parentId: newParentId },
-  });
+  if (item.isVisible) {
+    const problem = await roomProblem(item.menuId, newParentId);
+    if (problem) return fail(problem);
+  }
 
   await db.menuItem.update({
     where: { id: itemId },
-    data: { parentId: newParentId, sortOrder: siblingCount },
+    data: {
+      parentId: newParentId,
+      sortOrder: await positionAfter(item.menuId, newParentId),
+    },
   });
 
   await publishContent(["menus"]);

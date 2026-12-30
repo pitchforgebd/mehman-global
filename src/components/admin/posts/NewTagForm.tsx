@@ -16,6 +16,8 @@ import { Field, Input } from "@/components/ui/Field";
  */
 export function NewTagForm() {
   const [open, setOpen] = useState(false);
+  // The result last closed, so opening again starts a new form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(tagFormAction, null);
   const router = useRouter();
 
@@ -28,6 +30,7 @@ export function NewTagForm() {
 
   function close() {
     setOpen(false);
+    setDismissed(state);
   }
 
   return (
@@ -37,7 +40,7 @@ export function NewTagForm() {
       </Button>
 
       <Dialog open={open} onClose={close} title="New tag" size="sm">
-        {state?.notice ? (
+        {state?.notice && state !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{state.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={close}>

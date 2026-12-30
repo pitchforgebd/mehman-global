@@ -584,10 +584,9 @@ export type DeletedMedia = {
  * which costs disk and nothing else. So the recoverable failure is the one
  * left possible.
  *
- * The in-use check is the post cover, which is the only foreign key to `Media`
- * the schema has. Media referenced from inside section JSON is not found by it
- * — that needs the where-used index of docs/11 section 5, deferred to Phase
- * 6.5 — so `force` exists and the screen says plainly what it skips.
+ * The in-use check covers the foreign keys and, by reading them, the JSON that
+ * names a file: page sections (draft and live), posts, menus and settings
+ * (D-175). `force` is there for somebody who means it.
  */
 export async function deleteMedia(
   id: string,
@@ -627,8 +626,10 @@ export async function deleteMedia(
     popups,
     offerings,
     flags,
+    people,
     pictures,
     texts,
+    written,
   ] = await Promise.all([
     db.galleryImage.count({ where: { mediaId: id } }),
     db.companyDocumentPage.count({ where: { mediaId: id } }),
@@ -639,8 +640,10 @@ export async function deleteMedia(
     db.welcomePopup.count({ where: { OR: [{ desktopMediaId: id }, { mobileMediaId: id }] } }),
     db.offering.count({ where: { imageMediaId: id } }),
     db.country.count({ where: { flagMediaId: id } }),
+    db.teamMember.count({ where: { photoMediaId: id } }),
     picturedWith(id),
     describedWith(id),
+    options.force ? [] : writtenInto(id, row.fileName),
   ]);
   const uses = [
     galleryImages > 0 ? `${galleryImages} gallery image${galleryImages === 1 ? "" : "s"}` : null,
@@ -652,8 +655,10 @@ export async function deleteMedia(
     popups > 0 ? "the welcome popup" : null,
     offerings > 0 ? `${offerings} category or solution card${offerings === 1 ? "" : "s"}` : null,
     flags > 0 ? `${flags} country flag${flags === 1 ? "" : "s"}` : null,
+    people > 0 ? `${people} team photo${people === 1 ? "" : "s"}` : null,
     pictures > 0 ? `${pictures} service or country picture${pictures === 1 ? "" : "s"}` : null,
     texts > 0 ? `${texts} long description${texts === 1 ? "" : "s"}` : null,
+    ...written,
   ].filter((use): use is string => use !== null);
   if (uses.length > 0 && !options.force) {
     return fail(
@@ -691,6 +696,48 @@ async function picturedWith(mediaId: string): Promise<number> {
     db.country.count({ where }),
   ]);
   return services + countries;
+}
+
+/**
+ * The pages, posts, menus and settings whose stored JSON names this file, in
+ * words. They hold its id or its `/media/…` address, so both are looked for.
+ * One read of each, on a click that happens a few times a week.
+ */
+async function writtenInto(mediaId: string, fileName: string): Promise<string[]> {
+  const [pages, posts, menuItems, settings] = await Promise.all([
+    db.page.findMany({
+      select: {
+        title: true,
+        sections: { select: { data: true, envelope: true } },
+        publishedRevision: { select: { snapshot: true } },
+        seo: { select: { ogImageId: true } },
+      },
+    }),
+    db.post.findMany({ select: { title: true, body: true } }),
+    db.menuItem.findMany({ select: { label: true, link: true } }),
+    db.siteSetting.findMany({ select: { group: true, data: true } }),
+  ]);
+  const names = (value: unknown) => {
+    const text = JSON.stringify(value);
+    return text.includes(`"${mediaId}"`) || text.includes(`/media/${fileName}`);
+  };
+  const quoted = (titles: readonly string[]) =>
+    titles
+      .slice(0, 3)
+      .map((title) => `“${title}”`)
+      .join(", ") + (titles.length > 3 ? ` and ${titles.length - 3} more` : "");
+  const inPages = pages.filter((row) => names(row)).map((row) => row.title);
+  const inPosts = posts.filter((row) => names(row.body)).map((row) => row.title);
+  const inMenus = menuItems.filter((row) => names(row.link)).map((row) => row.label);
+  const inSettings = settings.filter((row) => names(row.data));
+  return [
+    ...(inPages.length > 0 ? [`the page ${quoted(inPages)}`] : []),
+    ...(inPosts.length > 0 ? [`the post ${quoted(inPosts)}`] : []),
+    ...(inMenus.length > 0 ? [`the menu item ${quoted(inMenus)}`] : []),
+    ...(inSettings.length > 0
+      ? ["the site's settings (logo, company profile or share image)"]
+      : []),
+  ];
 }
 
 /** How many long descriptions show this file. They hold it in JSON, not by key. */

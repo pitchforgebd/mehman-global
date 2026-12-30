@@ -28,6 +28,8 @@ export function NewRedirectForm() {
   const prefillFrom = searchParams.get("from") ?? "";
   const [open, setOpen] = useState(() => Boolean(prefillFrom));
   const [state, action, pending] = useActionState<FormState, FormData>(redirectFormAction, null);
+  // The result last closed, so opening again starts a new form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
   const router = useRouter();
 
   const seen = useRef<FormState>(null);
@@ -39,6 +41,7 @@ export function NewRedirectForm() {
 
   function close() {
     setOpen(false);
+    setDismissed(state);
     if (prefillFrom) router.replace("/admin/seo/redirects");
   }
 
@@ -49,7 +52,7 @@ export function NewRedirectForm() {
       </Button>
 
       <Dialog open={open} onClose={close} title="New redirect" size="sm">
-        {state?.notice ? (
+        {state?.notice && state !== dismissed ? (
           <div className="flex flex-col gap-4">
             <AuthNotice tone="info">{state.notice}</AuthNotice>
             <Button type="button" variant="secondary" onClick={close}>

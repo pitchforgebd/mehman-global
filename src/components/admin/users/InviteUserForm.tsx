@@ -33,6 +33,12 @@ export type AssignableRole = {
 export function InviteUserForm({ roles }: { roles: readonly AssignableRole[] }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<FormState, FormData>(inviteFormAction, null);
+  // The result last closed, so opening again starts a new form.
+  const [dismissed, setDismissed] = useState<FormState>(null);
+  function close() {
+    setOpen(false);
+    setDismissed(state);
+  }
 
   // Nothing to offer: a Super Admin sees every role here, and anybody who can
   // assign none should be told why rather than shown an empty select.
@@ -52,12 +58,12 @@ export function InviteUserForm({ roles }: { roles: readonly AssignableRole[] }) 
 
       <Dialog
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={close}
         title="Invite someone"
         description="They choose their own password from the link. It is good for 72 hours."
         size="sm"
       >
-        {state?.notice ? (
+        {state?.notice && state !== dismissed ? (
           <div className="flex flex-col gap-4">
             <p
               role="alert"
@@ -65,7 +71,7 @@ export function InviteUserForm({ roles }: { roles: readonly AssignableRole[] }) 
             >
               {state.notice}
             </p>
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" onClick={close}>
               Close
             </Button>
           </div>
@@ -125,7 +131,7 @@ export function InviteUserForm({ roles }: { roles: readonly AssignableRole[] }) 
               <Button type="submit" disabled={pending}>
                 {pending ? "Sending…" : "Send the invitation"}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              <Button type="button" variant="ghost" onClick={close}>
                 Cancel
               </Button>
             </div>
