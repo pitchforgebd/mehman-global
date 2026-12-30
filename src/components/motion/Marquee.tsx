@@ -51,3 +51,60 @@ export function Marquee({
     </div>
   );
 }
+
+/** From here each row has items of its own; below it both rows carry them all. */
+const TWO_SETS_MIN = 8;
+/** Cards needed to fill the widest page once. */
+const ROW_CARDS = 8;
+
+/**
+ * A list of cards as two such rows: client logos and country flags (D-177).
+ *
+ * The first turn of a row is the real one. The rest only fill the width, and a
+ * second row that repeats the first is a repeat from the start, so a screen
+ * reader and the Tab key meet each card once. `card` gets `copy` for those.
+ */
+export function TwoRows<T>({
+  items,
+  card,
+  secondsPerCard,
+  className,
+}: {
+  items: readonly T[];
+  /** Gives each card its own width and `shrink-0`. */
+  card: (item: T, copy: boolean, key: string) => React.ReactNode;
+  secondsPerCard: number;
+  className?: string | undefined;
+}) {
+  const split = items.length >= TWO_SETS_MIN;
+  const rows = split
+    ? [items.filter((_, n) => n % 2 === 0), items.filter((_, n) => n % 2 === 1)]
+    : [items, [...items].reverse()];
+
+  return (
+    <Marquee
+      className={className}
+      rows={rows.map((row, n) => {
+        const turns = Math.ceil(ROW_CARDS / row.length);
+        const repeats = n === 1 && !split;
+        const cards = (copy: boolean, from: number, to: number) =>
+          Array.from({ length: to - from }, (_, turn) =>
+            row.map((item, at) => card(item, copy, `${from + turn}-${at}`)),
+          );
+        return {
+          id: `${n}`,
+          seconds: row.length * turns * secondsPerCard,
+          items: (
+            <>
+              {repeats ? null : cards(false, 0, 1)}
+              <div aria-hidden="true" className="contents">
+                {cards(true, repeats ? 0 : 1, turns)}
+              </div>
+            </>
+          ),
+          copy: cards(true, 0, turns),
+        };
+      })}
+    />
+  );
+}

@@ -119,10 +119,11 @@ describe("countries", () => {
     expect(html).not.toContain("<a ");
   });
 
-  it("shows the active ones, each linked to its own page, and a button to all of them", () => {
+  it("shows every one, each linked to its own page, and a button to all of them", () => {
     const html = render(section, { countries });
     expect(html).toContain('href="/countries/oman"');
-    expect(html).not.toContain("Jordan");
+    expect(html).toContain('href="/countries/jordan"');
+    expect(html.match(/animate-marquee/g)).toHaveLength(2);
     expect(html).toContain('href="/countries"');
     expect(html).toContain("View all 3 countries");
     expect(html).not.toContain("Qatar");
@@ -133,7 +134,7 @@ describe("countries", () => {
     expect(render(section, { allHidden: ["countries"] })).toBe("");
   });
 
-  it("shows six at most", () => {
+  it("gives each of the two rows countries of its own when there are enough", () => {
     const many = Array.from({ length: 8 }, (_, n) => ({
       ...countries[0],
       id: String(n),
@@ -141,8 +142,10 @@ describe("countries", () => {
       slug: `land-${n + 1}`,
     }));
     const html = render(section, { countries: many });
-    expect(html).toContain("Land 6");
-    expect(html).not.toContain("Land 7");
+    const [first = "", second = ""] = html.split("animate-marquee").slice(1);
+    expect(first).toContain("Land 1");
+    expect(first).not.toContain("Land 2");
+    expect(second).toContain("Land 8");
   });
 
   it("has a page with its facts and text, and no form", () => {

@@ -2,7 +2,7 @@ import NextLink from "next/link";
 
 import { MoreLabel } from "@/components/site/PhotoCard";
 import { Heading } from "@/components/ui/Heading";
-import { Marquee } from "@/components/motion/Marquee";
+import { TwoRows } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { clientCopy } from "@/content/module-copy";
@@ -64,39 +64,20 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
       </Reveal>
 
       {scrolls ? (
-        <Marquee
+        <TwoRows
           className="mt-6"
-          rows={marqueeRows(shown).map(({ id, logos: row, turns }) => {
-            const cards = (copy: boolean, from: number, to: number) =>
-              Array.from({ length: to - from }, (_, turn) =>
-                row.map((logo) => (
-                  <LogoCard
-                    key={`${from + turn}-${logo.name}`}
-                    logo={logo}
-                    index={ctx.linkIndex}
-                    more={more}
-                    copy={copy}
-                    className="w-48 shrink-0 sm:w-60"
-                  />
-                )),
-              );
-            const repeats = id === "two" && shown.length < TWO_SETS_MIN;
-            return {
-              id,
-              seconds: row.length * turns * SECONDS_PER_LOGO,
-              // The first turn is the real one; the rest only fill the width.
-              // A second row that repeats the first is a repeat from the start.
-              items: (
-                <>
-                  {repeats ? null : cards(false, 0, 1)}
-                  <div aria-hidden="true" className="contents">
-                    {cards(true, repeats ? 0 : 1, turns)}
-                  </div>
-                </>
-              ),
-              copy: cards(true, 0, turns),
-            };
-          })}
+          items={shown}
+          secondsPerCard={SECONDS_PER_LOGO}
+          card={(logo, copy, key) => (
+            <LogoCard
+              key={key}
+              logo={logo}
+              index={ctx.linkIndex}
+              more={more}
+              copy={copy}
+              className="w-48 shrink-0 sm:w-60"
+            />
+          )}
         />
       ) : (
         <ul className="mt-[2.125rem] grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -119,26 +100,8 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
 
 /** The fewest typed logos that read as a moving band rather than one repeating. */
 const MARQUEE_MIN = 6;
-/** From here each row has logos of its own; below it both rows carry them all. */
-const TWO_SETS_MIN = 8;
-/** Cards needed to fill the widest page once. */
-const ROW_CARDS = 8;
 /** Slow enough to read a name as it passes. */
 const SECONDS_PER_LOGO = 7;
-
-type Logos = LogoWallData["logos"];
-
-function marqueeRows(logos: Logos): { id: string; logos: Logos; turns: number }[] {
-  const split = logos.length >= TWO_SETS_MIN;
-  const rows = split
-    ? [logos.filter((_, n) => n % 2 === 0), logos.filter((_, n) => n % 2 === 1)]
-    : [logos, [...logos].reverse()];
-  return rows.map((row, n) => ({
-    id: n === 0 ? "one" : "two",
-    logos: row,
-    turns: Math.ceil(ROW_CARDS / row.length),
-  }));
-}
 
 function LogoCard({
   logo,

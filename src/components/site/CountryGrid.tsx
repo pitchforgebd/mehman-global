@@ -1,6 +1,7 @@
 import NextLink from "next/link";
 
 import { MediaImage } from "@/components/site/MediaImage";
+import { TwoRows } from "@/components/motion/Marquee";
 import { Reveal } from "@/components/motion/Reveal";
 import { flagFor } from "@/lib/flags";
 import { revealDelay } from "@/lib/reveal-delay";
@@ -30,10 +31,25 @@ export function CountryGrid({ countries }: { countries: readonly CountryCard[] }
   );
 }
 
+/** Every country, moving past in two rows; pointing at them stops both (D-177). */
+export function CountryRows({ countries }: { countries: readonly CountryCard[] }) {
+  return (
+    <TwoRows
+      items={countries}
+      secondsPerCard={5}
+      card={(country, copy, key) => (
+        <div key={key} className="w-36 shrink-0 sm:w-[11.5rem]">
+          <Card country={country} copy={copy} />
+        </div>
+      )}
+    />
+  );
+}
+
 const CARD =
   "flex h-full flex-col overflow-hidden rounded-lg bg-paper text-center text-[1.05rem] leading-tight font-[650] text-ink shadow-(--shadow-lift)";
 
-function Card({ country }: { country: CountryCard }) {
+function Card({ country, copy = false }: { country: CountryCard; copy?: boolean }) {
   const inside = (
     <>
       <CountryFlag country={country} className="aspect-4/3 border-b border-rule" />
@@ -46,6 +62,7 @@ function Card({ country }: { country: CountryCard }) {
   return (
     <NextLink
       href={country.href}
+      {...(copy ? { tabIndex: -1, prefetch: false } : {})}
       className={`${CARD} transition-[transform,box-shadow] duration-(--dur-base) hover:-translate-y-1 hover:shadow-[0_0_0_3px_var(--color-sun)]`}
     >
       {inside}

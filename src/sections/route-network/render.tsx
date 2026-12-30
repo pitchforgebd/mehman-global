@@ -1,5 +1,5 @@
 import { Heading } from "@/components/ui/Heading";
-import { CountryGrid, type CountryCard } from "@/components/site/CountryGrid";
+import { CountryGrid, CountryRows, type CountryCard } from "@/components/site/CountryGrid";
 import { Reveal } from "@/components/motion/Reveal";
 import { Section } from "@/components/ui/Section";
 import { ButtonLink } from "@/components/ui/Button";
@@ -12,15 +12,12 @@ import type { SectionProps } from "@/sections/render-props";
 /**
  * Where we deploy — docs/03 section 3.1 item 8, D-167.
  *
- * `cards` is the map with a flag per country under it. A card leads to the
+ * `cards` is the map with the flags of every country moving under it. A card leads to the
  * country's own page, and the button to all of them (D-170).
  *
  * `list` is for an interior page where the detail matters: flag, country,
  * cities, and what the work is.
  */
-/** One full row of the grid on a computer. */
-const HOME_COUNTRIES = 6;
-
 export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"route-network">) {
   const { data } = section;
   const { variant } = section;
@@ -30,10 +27,7 @@ export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"r
   if (variant === "cards" && ctx.managed.allHidden?.includes("countries")) return null;
   const cards: CountryCard[] =
     kept.length > 0
-      ? kept
-          .filter((country) => country.group === "active")
-          .slice(0, HOME_COUNTRIES)
-          .map(countryCard)
+      ? kept.map(countryCard)
       : data.corridors.map((corridor) => ({
           name: corridor.country,
           flag: flagFor(corridor.country) ? undefined : corridor.image,
@@ -109,7 +103,8 @@ export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"r
             loading="lazy"
             className="mt-8 mb-6 h-auto w-full"
           />
-          <CountryGrid countries={cards} />
+          {/* All of them, those marked for the home page first (D-177). */}
+          {kept.length > 0 ? <CountryRows countries={cards} /> : <CountryGrid countries={cards} />}
           {kept.length > 0 ? (
             <div className="mt-[1.875rem]">
               <ButtonLink href={countryCopy.path} size="lg">

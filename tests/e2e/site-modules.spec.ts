@@ -218,7 +218,8 @@ test("a country gets its own page, with no form on it", async ({ page }) => {
 
   for (const path of ["/overseas-recruitment", "/"]) {
     await openWith(page, path, page.locator(`main a[href="${address}"]`));
-    await expect(page.locator("main").getByRole("link", { name: more })).toHaveCount(0);
+    // Every country moves past; the ones marked for the home page come first.
+    await expect(page.locator("main").getByRole("link", { name: more })).toHaveCount(1);
   }
   await page.getByRole("link", { name: /^View all \d+ countries$/ }).click();
   await expect(page).toHaveURL(/\/countries$/);

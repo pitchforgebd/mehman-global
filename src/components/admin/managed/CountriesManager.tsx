@@ -35,7 +35,7 @@ export function CountriesManager({
       detailOf={(row) => `/countries/${row.slug}`}
       imageOf={(row) => row.flagSrc}
       icon="globe"
-      badgeOf={(row) => (row.group === "ACTIVE" ? "On the home page" : null)}
+      badgeOf={(row) => (row.group === "ACTIVE" ? "First on the home page" : null)}
       onReorder={(ids) => reorderCountriesAction({ ids })}
       onDelete={(id) => deleteCountryAction({ id })}
       form={(row, done) => (
@@ -104,7 +104,7 @@ function CountryForm({
         titleField="name"
         titleMax={60}
         image={{ help: "Optional. A picture for the country's own page." }}
-        homeLabel="Show on the home page (the first six are shown)"
+        homeLabel="Show on the home page first (every country is shown there)"
         extra={
           <div className="grid gap-6 md:grid-cols-2">
             <TextRow
