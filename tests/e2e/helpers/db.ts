@@ -603,7 +603,8 @@ export async function plantResetToken(email: string): Promise<string> {
   const userId = rows[0]?.id;
   if (typeof userId !== "string") throw new Error(`No such test user: ${email}`);
 
-  const token = `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  // Capitals, as a real token has: the proxy once lowercased them (D-176).
+  const token = `E2E-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   await query(
     `INSERT INTO auth_tokens (id, type, tokenHash, email, userId, expiresAt, createdAt)
      VALUES (?, 'PASSWORD_RESET', ?, ?, ?, DATE_ADD(NOW(3), INTERVAL 30 MINUTE), NOW(3))`,

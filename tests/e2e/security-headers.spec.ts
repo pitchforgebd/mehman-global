@@ -79,11 +79,13 @@ test.describe("the public policy", () => {
 });
 
 test.describe("the admin policy", () => {
-  test("is nonce-based, strict-dynamic, and permits no frames", async ({ page }) => {
+  test("is nonce-based, strict-dynamic, and frames only this site's own files", async ({
+    page,
+  }) => {
     const csp = (await headersFor(page, "/admin/login"))["content-security-policy"] ?? "";
 
     expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
-    expect(csp).toContain("frame-src 'none'");
+    expect(csp).toMatch(/frame-src 'self'(;|$)/);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("'unsafe-inline' https://");
     // The 2FA QR code is a data URL.

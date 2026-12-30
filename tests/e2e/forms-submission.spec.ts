@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { deleteCandidatesFrom } from "./helpers/db";
+import { applicationOf, deleteCandidatesFrom } from "./helpers/db";
 import { answerCaptcha } from "./helpers/forms";
 
 /**
@@ -110,6 +110,27 @@ test.describe("candidate bucket (limit 3 per 10 minutes)", () => {
       await expect(
         page.getByText("cv.pdf does not look like a real PDF file").first(),
       ).toBeVisible();
+    } finally {
+      await deleteCandidatesFrom(email);
+    }
+  });
+
+  test("a CV larger than 1 MB is saved, as the form promises up to 5", async ({ page }) => {
+    const email = `e2e-largecv-${Date.now()}@example.com`;
+    try {
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": uniqueTestIp() });
+      await fillCandidateCv(page, email);
+      const start = Buffer.from("%PDF-1.4\n");
+      await page.getByLabel(/Your CV/).setInputFiles({
+        name: "cv.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.concat([start, Buffer.alloc(3 * 1024 * 1024, 32)]),
+      });
+      await answerCaptcha(page);
+      await page.getByRole("checkbox").check();
+      await page.getByRole("button", { name: "Submit CV" }).click();
+      await expect(page.getByText("Thank you — this has been sent")).toBeVisible();
+      expect(await applicationOf(email)).not.toBeNull();
     } finally {
       await deleteCandidatesFrom(email);
     }

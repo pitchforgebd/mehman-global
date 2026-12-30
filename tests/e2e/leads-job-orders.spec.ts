@@ -108,7 +108,8 @@ test("CSV export is reachable with the right permission and returns a CSV", asyn
   });
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("text/csv");
-  const body = await response.text();
+  // Behind the mark that tells Excel it is UTF-8.
+  const body = (await response.text()).replace(/^\uFEFF/, "");
   expect(
     body.startsWith(
       "Reference,Company,Contact person,Country,Headcount,Status,Assigned to,Submitted",
