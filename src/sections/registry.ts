@@ -48,6 +48,8 @@ import { spacerDividerDefaults } from "@/sections/spacer-divider/defaults";
 import { spacerDividerFields } from "@/sections/spacer-divider/fields";
 import { statsDefaults } from "@/sections/stats/defaults";
 import { statsFields } from "@/sections/stats/fields";
+import { teamDefaults } from "@/sections/team/defaults";
+import { teamFields } from "@/sections/team/fields";
 import { testimonialsDefaults } from "@/sections/testimonials/defaults";
 import { testimonialsFields } from "@/sections/testimonials/fields";
 import { videoGalleryDefaults } from "@/sections/video-gallery/defaults";
@@ -172,6 +174,15 @@ export const sectionRegistry = {
     fields: videoGalleryFields,
     defaults: videoGalleryDefaults,
     variants: variantsOf("video-gallery"),
+  },
+  team: {
+    // The heading is kept on the Team screen, for Home and `/team` together.
+    heading: false,
+    label: "Team",
+    icon: "users",
+    fields: teamFields,
+    defaults: teamDefaults,
+    variants: variantsOf("team"),
   },
   "logo-wall": {
     label: "Logo wall",

@@ -1654,3 +1654,15 @@ Context: the finished redesign was checked against the owner's list, and the rel
 - **Order of release:** backup, migrations, build, content. The live build works on the migrated database, and the new build works before the import, so each step can wait.
 - **Going back after the import needs one SQL statement first:** the old build cannot read the new Home. It is in `RELEASE-REDESIGN.md` and was tried.
 - **The Prisma command line is not in the bundle** (D-149), so migrations and the import run from a developer's machine through an SSH tunnel, with the pictures written to a folder that is then copied to the host.
+
+## D-173 -- A Team section: people kept on one screen, a carousel on Home, everyone on `/team`
+
+Date: 2026-12-30 · Phase: after the redesign · Status: accepted
+Context: the owner asked for team members on the site: photo, name and designation as cards, sliding, with a button to see all of them, under a meaningful name they can change.
+
+- **New table `team_members`**, additions only (migration `20261230060000_team_members`). A photo may be deleted from Media; the card then shows initials (`SetNull`).
+- **No page per person.** Not asked for, and a page with a name and a title only would be thin. It can be added later on the same pattern as clients.
+- **The heading is kept on the Team screen**, in the `site_settings` row `team`, not in the section. Home and `/team` read the same words, so one edit renames both; the section's own heading box is hidden for that reason. Default: "Our team" / "The people who hold your file", taken from the site's own line about one coordinator holding the file, with no number or claim in it.
+- **Section type `team`** (28th) on `TrackCarousel`, which gained a four-across width; native scrolling, so every card is in the server HTML. Home shows those ticked for it, or the first eight. Left out while nobody is added.
+- **On Home after the gallery, on a petrol band**, so the bands keep alternating (muted gallery, petrol team, white client wall). `pnpm import:content` adds it once to a Home arranged before it, renumbering by position and keeping the version before in the page's history; nothing else on Home changes.
+- **Permission:** the existing `site_content:view` / `site_content:manage`.

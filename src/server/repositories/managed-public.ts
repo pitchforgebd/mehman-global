@@ -2,6 +2,7 @@ import "server-only";
 
 import type { OfferingKind, PrismaClient } from "@/generated/prisma/client";
 import type { ManagedContent, ManagedOffering, WelcomePopupContent } from "@/content/contract";
+import { readTeamHeading } from "@/content/team";
 import { entrySlugs } from "@/lib/entry-slugs";
 import { linkValueSchema, type LinkValue } from "@/sections/link";
 
@@ -39,55 +40,62 @@ export function readButtons(value: unknown): LinkValue[] {
 export async function readManagedContent(db: PrismaClient): Promise<ManagedContent> {
   const order = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 
-  const [albums, videos, clients, documents, slides, offerings, countries] = await Promise.all([
-    db.galleryAlbum.findMany({
-      where: { isVisible: true },
-      orderBy: order,
-      include: {
-        images: {
-          where: { isVisible: true },
-          orderBy: order,
-          include: { media: { select: { fileName: true } } },
+  const [albums, videos, clients, documents, slides, offerings, countries, team, teamHeading] =
+    await Promise.all([
+      db.galleryAlbum.findMany({
+        where: { isVisible: true },
+        orderBy: order,
+        include: {
+          images: {
+            where: { isVisible: true },
+            orderBy: order,
+            include: { media: { select: { fileName: true } } },
+          },
         },
-      },
-    }),
-    db.video.findMany({
-      where: { isVisible: true },
-      orderBy: order,
-      include: { poster: { select: { fileName: true } } },
-    }),
-    // Hidden ones too: an address made from a name depends on every client.
-    db.client.findMany({
-      orderBy: { createdAt: "asc" },
-      include: { logo: { select: { fileName: true } } },
-    }),
-    db.companyDocument.findMany({
-      where: { isVisible: true },
-      orderBy: [{ groupName: "asc" }, ...order],
-      include: {
-        pdf: { select: { fileName: true } },
-        pages: {
-          orderBy: { sortOrder: "asc" },
-          include: { media: { select: { fileName: true } } },
+      }),
+      db.video.findMany({
+        where: { isVisible: true },
+        orderBy: order,
+        include: { poster: { select: { fileName: true } } },
+      }),
+      // Hidden ones too: an address made from a name depends on every client.
+      db.client.findMany({
+        orderBy: { createdAt: "asc" },
+        include: { logo: { select: { fileName: true } } },
+      }),
+      db.companyDocument.findMany({
+        where: { isVisible: true },
+        orderBy: [{ groupName: "asc" }, ...order],
+        include: {
+          pdf: { select: { fileName: true } },
+          pages: {
+            orderBy: { sortOrder: "asc" },
+            include: { media: { select: { fileName: true } } },
+          },
         },
-      },
-    }),
-    db.heroSlide.findMany({
-      where: { isVisible: true },
-      orderBy: order,
-      include: { image: { select: { fileName: true } } },
-    }),
-    db.offering.findMany({
-      where: { isVisible: true },
-      orderBy: order,
-      include: { image: { select: { fileName: true } } },
-    }),
-    // Hidden ones too, for the same reason as clients.
-    db.country.findMany({
-      orderBy: { createdAt: "asc" },
-      include: { flag: { select: { fileName: true } }, image: { select: { fileName: true } } },
-    }),
-  ]);
+      }),
+      db.heroSlide.findMany({
+        where: { isVisible: true },
+        orderBy: order,
+        include: { image: { select: { fileName: true } } },
+      }),
+      db.offering.findMany({
+        where: { isVisible: true },
+        orderBy: order,
+        include: { image: { select: { fileName: true } } },
+      }),
+      // Hidden ones too, for the same reason as clients.
+      db.country.findMany({
+        orderBy: { createdAt: "asc" },
+        include: { flag: { select: { fileName: true } }, image: { select: { fileName: true } } },
+      }),
+      db.teamMember.findMany({
+        where: { isVisible: true },
+        orderBy: order,
+        include: { photo: { select: { fileName: true } } },
+      }),
+      db.siteSetting.findUnique({ where: { group: "team" }, select: { data: true } }),
+    ]);
 
   const slugs = entrySlugs(clients, "client");
   const countrySlugs = entrySlugs(countries, "country");
@@ -178,6 +186,15 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
         ...(row.seoTitle ? { seoTitle: row.seoTitle } : {}),
         ...(row.seoDescription ? { seoDescription: row.seoDescription } : {}),
       })),
+    team: team.map((row) => ({
+      id: row.id,
+      name: row.name,
+      designation: row.designation,
+      ...(row.photo ? { photo: mediaPath(row.photo.fileName) } : {}),
+      photoAlt: row.photoAlt ?? row.name,
+      showOnHome: row.showOnHome,
+    })),
+    teamHeading: readTeamHeading(teamHeading?.data),
     documents: documents
       .filter((doc) => doc.pages.length > 0)
       .map((doc) => ({

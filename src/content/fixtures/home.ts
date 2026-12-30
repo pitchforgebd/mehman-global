@@ -582,6 +582,18 @@ const raw: SectionInput[] = [
   },
 
   {
+    id: "team",
+    type: "team",
+    variant: "carousel",
+    // Petrol between the muted gallery and the white client wall, so the bands
+    // keep alternating; the cards stay white on it.
+    theme: "inverse",
+    spacing: "default",
+    anchor: "team",
+    data: { showAllLink: true },
+  },
+
+  {
     id: "partners",
     type: "logo-wall",
     variant: "grid",

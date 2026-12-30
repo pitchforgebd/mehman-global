@@ -436,6 +436,7 @@ async function knownDynamicPaths(maxAge = DYNAMIC_PATHS_MEMO_MS): Promise<Set<st
     "/job-categories",
     "/for-employers",
     "/countries",
+    "/team",
     ...offerings.map(
       (row) => `/${row.kind === "JOB_CATEGORY" ? "job-categories" : "for-employers"}/${row.slug}`,
     ),

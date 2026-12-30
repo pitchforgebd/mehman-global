@@ -569,7 +569,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
   cacheLife("max");
 
   const db = await client();
-  const [pages, posts, categories, offerings, clients, countries] = await Promise.all([
+  const [pages, posts, categories, offerings, clients, countries, team] = await Promise.all([
     db.page.findMany({
       where: { status: "PUBLISHED", includeInSitemap: true },
       select: { slug: true, updatedAt: true },
@@ -593,6 +593,7 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       orderBy: { createdAt: "asc" },
     }),
     db.country.findMany({ orderBy: { createdAt: "asc" } }),
+    db.teamMember.findMany({ where: { isVisible: true }, select: { updatedAt: true } }),
   ]);
   const slugs = entrySlugs(clients, "client");
   const countrySlugs = entrySlugs(countries, "country");
@@ -644,6 +645,15 @@ async function loadSitemap(version: number, scheduleBucket: number): Promise<Sit
       path: `/countries/${countrySlugs.get(row.id) ?? row.id}`,
       updatedAt: day(row.updatedAt),
     })),
+    // An empty team page has nothing to index yet.
+    ...(team.length > 0
+      ? [
+          {
+            path: "/team",
+            updatedAt: day(new Date(Math.max(...team.map((row) => row.updatedAt.getTime())))),
+          },
+        ]
+      : []),
     { path: "/blog", updatedAt: newest, changeFrequency: "weekly" as const, priority: 0.6 },
     ...categories.map((category) => ({
       path: `/blog/category/${category.slug}`,

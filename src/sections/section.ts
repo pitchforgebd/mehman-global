@@ -26,6 +26,7 @@ import { routeNetworkSchema } from "@/sections/route-network/schema";
 import { sectionInstance } from "@/sections/types";
 import { spacerDividerSchema } from "@/sections/spacer-divider/schema";
 import { statsSchema } from "@/sections/stats/schema";
+import { teamSchema } from "@/sections/team/schema";
 import { testimonialsSchema } from "@/sections/testimonials/schema";
 import { videoGallerySchema } from "@/sections/video-gallery/schema";
 
@@ -56,6 +57,7 @@ export const sectionSchema = z.discriminatedUnion("type", [
   sectionInstance("video-gallery", ["grid", "single"], videoGallerySchema),
   sectionInstance("logo-wall", ["grid", "marquee", "single"], logoWallSchema),
   sectionInstance("testimonials", ["carousel", "grid"], testimonialsSchema),
+  sectionInstance("team", ["carousel"], teamSchema),
   sectionInstance("mission-vision", ["default"], missionVisionSchema),
   sectionInstance("leader-message", ["default"], leaderMessageSchema),
   sectionInstance("faq", ["default"], faqSchema),

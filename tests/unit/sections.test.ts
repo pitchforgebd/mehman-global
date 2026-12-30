@@ -45,8 +45,8 @@ describe("section registry", () => {
     expect(sectionTypes.slice().sort()).toEqual(fromSchema);
   });
 
-  it("has 27 types, as docs/04 section 3 specifies", () => {
-    expect(sectionTypes).toHaveLength(27);
+  it("has 28 types, as docs/04 section 3 specifies", () => {
+    expect(sectionTypes).toHaveLength(28);
   });
 
   for (const type of sectionTypes) {

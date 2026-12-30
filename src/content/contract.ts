@@ -3,6 +3,7 @@ import { z } from "zod";
 import { linkValueSchema } from "@/sections/link";
 import type { LinkIndex, LinkValue } from "@/sections/link";
 import type { Section } from "@/sections/section";
+import { TEAM_HEADING, type TeamHeading } from "@/content/team";
 
 /**
  * The contract the public UI reads through — docs/01 section 3.
@@ -542,6 +543,17 @@ export type ManagedDocument = {
   readonly pdf?: string;
 };
 
+/** A person on the Team screen, shown on Home and on `/team` (D-173). */
+export type ManagedTeamMember = {
+  readonly id: string;
+  readonly name: string;
+  readonly designation: string;
+  readonly photo?: string;
+  /** The typed description, or the name. */
+  readonly photoAlt: string;
+  readonly showOnHome: boolean;
+};
+
 export type ManagedContent = {
   readonly albums: readonly ManagedAlbum[];
   readonly videos: readonly ManagedVideo[];
@@ -552,6 +564,9 @@ export type ManagedContent = {
   readonly employerSolutions: readonly ManagedOffering[];
   /** Active corridors first, then the rest. */
   readonly countries: readonly ManagedCountry[];
+  /** Visible members, in admin order. */
+  readonly team: readonly ManagedTeamMember[];
+  readonly teamHeading: TeamHeading;
 };
 
 export const EMPTY_MANAGED: ManagedContent = {
@@ -563,6 +578,8 @@ export const EMPTY_MANAGED: ManagedContent = {
   jobCategories: [],
   employerSolutions: [],
   countries: [],
+  team: [],
+  teamHeading: TEAM_HEADING,
 };
 
 export interface ContentSource {

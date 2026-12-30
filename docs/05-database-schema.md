@@ -561,6 +561,8 @@ Redesign modules (D-168, migration `20261228060000_redesign_modules`, additions 
 
 Simple content (D-170, migration `20261229060000_simple_content`, additions only): `countries` gained a unique optional slug, image, imageAlt, shortDescription, longDescription and SEO fields. `service_details` (pageId unique, category, subtitle, shortDescription, longDescription, image, imageAlt, showOnHome) sits beside a service's `pages` row; while it exists the page draws it instead of its sections, which stay stored.
 
+Team (D-173, migration `20261230060000_team_members`, additions only): `team_members` (name, designation, optional photoMediaId with `SetNull`, photoAlt, showOnHome, sortOrder, isVisible). The section heading is the `site_settings` row `team` (eyebrow, title, intro).
+
 ## 3. Indexing & query rules
 
 - Public page read: `Page` by `slug` (unique) + `publishedRevision` → 1 round-trip with `include`.

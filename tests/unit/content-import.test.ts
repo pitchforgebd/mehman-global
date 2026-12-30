@@ -64,6 +64,9 @@ vi.mock("@/server/db", () => ({
         store.pageSection = store.pageSection.filter((row) => row["pageId"] !== where["pageId"]);
       },
       createMany: ({ data }: { data: Row[] }) => store.pageSection.push(...data),
+      create: ({ data }: { data: Row }) => store.pageSection.push({ id: "new", ...data }),
+      update: ({ where, data }: { where: Row; data: Row }) =>
+        Object.assign(store.pageSection.find((row) => row["id"] === where["id"]) ?? {}, data),
     },
     $transaction: (steps: unknown[]) => Promise.all(steps),
   },
@@ -121,7 +124,7 @@ vi.mock("@/server/services/pages", () => ({
   },
 }));
 
-const { importContent } = await import("@/server/content-import");
+const { importContent, teamPosition } = await import("@/server/content-import");
 const { pages } = await import("@/content/fixtures/pages");
 const seed = JSON.parse(readFileSync("prisma/content/seed-content.json", "utf8")) as SeedContent;
 const readPicture = () => Promise.resolve(new Uint8Array());
@@ -160,7 +163,11 @@ beforeEach(() => {
 describe("the design content import", () => {
   it("fills every screen once, and a second run changes nothing", async () => {
     const first = await run();
-    expect(first.filter((line) => line.outcome !== "added")).toEqual([]);
+    // Home arranged in the design's order already has the Team section in it.
+    expect(first.filter((line) => line.outcome !== "added")).toEqual([
+      { screen: "Home page", item: "Team section", outcome: "kept" },
+    ]);
+    expect(store.pageSection.filter((row) => row["type"] === "team")).toHaveLength(1);
     expect(store.offering).toHaveLength(20);
     expect(store.country).toHaveLength(24);
     expect(store.galleryImage).toHaveLength(13);
@@ -214,6 +221,54 @@ describe("the design content import", () => {
       ["Mine", undefined],
       ["Jobs", "/job-categories"],
     ]);
+  });
+
+  it("adds the Team section once to a Home arranged before it, after the gallery", async () => {
+    const types = ["hero-slider", "card-grid", "image-gallery", "logo-wall", "contact-panel"];
+    store.pageSection = types.map((type, sortOrder) => ({
+      id: type,
+      pageId: HOME,
+      type,
+      sortOrder,
+      data: type === "card-grid" ? { source: "for-employers" } : {},
+      envelope: {},
+    }));
+    const before = store.pageSection.map((row) => ({ ...row }));
+
+    await run();
+    const order = () =>
+      store.pageSection
+        .slice()
+        .sort((a, b) => Number(a["sortOrder"]) - Number(b["sortOrder"]))
+        .map((row) => row["type"]);
+    expect(order()).toEqual([
+      "hero-slider",
+      "card-grid",
+      "image-gallery",
+      "team",
+      "logo-wall",
+      "contact-panel",
+    ]);
+    expect(store.published).toEqual([
+      "Home page before the Team section",
+      "Home page with the Team section",
+    ]);
+    // Nothing but the position of the sections after it changed.
+    for (const old of before) {
+      const now = store.pageSection.find((row) => row["id"] === old["id"]);
+      expect({ ...now, sortOrder: old["sortOrder"] }).toEqual(old);
+    }
+
+    const after = JSON.stringify(store.pageSection);
+    await run();
+    expect(JSON.stringify(store.pageSection)).toBe(after);
+  });
+
+  it("places the Team section after the gallery, else before the clients or the form", () => {
+    expect(teamPosition(["hero-slider", "image-gallery", "logo-wall"])).toBe(2);
+    expect(teamPosition(["hero-slider", "logo-wall", "contact-panel"])).toBe(1);
+    expect(teamPosition(["hero-slider", "contact-panel"])).toBe(1);
+    expect(teamPosition(["hero-slider"])).toBe(1);
   });
 
   it("writes nothing in a dry run", async () => {

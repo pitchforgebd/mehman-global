@@ -410,6 +410,7 @@ model Media {
   countryFlags    Country[]             @relation("CountryFlag")
   countryImages   Country[]             @relation("CountryImage")
   serviceImages   ServiceDetail[]
+  teamPhotos      TeamMember[]
 
   @@index([folder, createdAt])
   @@index([checksum])
@@ -650,6 +651,27 @@ model Country {
 
 /// A licence, certificate or letter shown on the public documents pages.
 /// Not the HR spreadsheet feature (`SheetDocument`), which is never public.
+/// A person in the Team section on Home and on `/team` (D-173). No page of
+/// their own: a card is a photo, a name and a designation.
+model TeamMember {
+  id           String   @id @default(cuid()) @db.VarChar(30)
+  name         String   @db.VarChar(80)
+  designation  String   @db.VarChar(80)
+  photoMediaId String?  @db.VarChar(30)
+  photo        Media?   @relation(fields: [photoMediaId], references: [id], onDelete: SetNull)
+  /// Blank uses the name.
+  photoAlt     String?  @db.VarChar(200)
+  showOnHome   Boolean  @default(true)
+  isVisible    Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@index([photoMediaId])
+  @@map("team_members")
+}
+
 model CompanyDocument {
   id         String   @id @default(cuid()) @db.VarChar(30)
   /// The heading it is listed under ("Company licence", "ISO certificates", …).

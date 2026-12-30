@@ -58,7 +58,7 @@ type SectionInstance = {
 
 The `heading` block is shared so every section can have an eyebrow/title/subtitle with consistent typography.
 
-## 3. Section catalogue (v1 — 27 types)
+## 3. Section catalogue (v1 — 28 types)
 
 | Type | Variants | Data (summary) |
 |---|---|---|
@@ -74,6 +74,7 @@ The `heading` block is shared so every section can have an eyebrow/title/subtitl
 | `cta-band` | default, statement, split | title, text?, ctas[1–2], image? |
 | `video-gallery` | single, grid | videos[]: youtubeId, title, poster? |
 | `logo-wall` | grid, marquee, single | logos[]: image, name, url?; grayscale(bool) |
+| `team` | carousel | showAllLink(bool); people and heading from the Team screen (D-173) |
 | `testimonials` | carousel, grid | items[]: quote, name, role, company, photo?, lang? |
 | `mission-vision` | default | mission {title, body}, vision {title, body}, values[]? |
 | `leader-message` | default | photo, name, title, message (rich text), signoff |
@@ -175,3 +176,4 @@ A list replaces what is typed into its section once it has an entry; an empty li
 | `route-network` `cards` | Countries | always; the `list` variant keeps its own corridors |
 | `image-gallery` | Gallery | `source: dashboard`; `homeOnly` limits it to marked photographs |
 | `logo-wall` | Clients | cards link to `/clients/<slug>` |
+| `team` | Team | always; those ticked for Home, or the first eight; heading from the same screen; left out while empty |

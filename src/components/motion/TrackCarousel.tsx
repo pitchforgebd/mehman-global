@@ -41,7 +41,7 @@ export function TrackCarousel({
   label: string;
   tone?: SliderTone;
   /** Cards visible at `lg`. Below that it steps down the same way either way. */
-  perView?: 2 | 3;
+  perView?: 2 | 3 | 4;
   /** 0 disables autoplay entirely. Reduced motion disables it regardless. */
   autoplaySeconds?: number;
   className?: string | undefined;
@@ -133,14 +133,7 @@ export function TrackCarousel({
         className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-5 overflow-x-auto px-4 pb-2 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item, i) => (
-          <li
-            key={i}
-            className={
-              perView === 2
-                ? "w-[min(88%,30rem)] shrink-0 snap-start lg:w-[calc((100%-1.25rem)/2)]"
-                : "w-[min(85%,22rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]"
-            }
-          >
+          <li key={i} className={WIDTHS[perView]}>
             {item}
           </li>
         ))}
@@ -167,3 +160,13 @@ export function TrackCarousel({
     </div>
   );
 }
+
+/**
+ * Card widths per `perView`. Four is for upright people cards (D-173): a phone
+ * shows one and the edge of the next, so it reads as something to swipe.
+ */
+const WIDTHS = {
+  2: "w-[min(88%,30rem)] shrink-0 snap-start lg:w-[calc((100%-1.25rem)/2)]",
+  3: "w-[min(85%,22rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] lg:w-[calc((100%-2.5rem)/3)]",
+  4: "w-[min(70%,17rem)] shrink-0 snap-start sm:w-[calc(50%-0.625rem)] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-3.75rem)/4)]",
+} as const;

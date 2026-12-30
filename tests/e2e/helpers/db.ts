@@ -306,6 +306,12 @@ export async function deleteSiteModulesLike(prefix: string): Promise<void> {
   await query("DELETE FROM countries WHERE name LIKE ?", [like]);
   await query("DELETE FROM clients WHERE name LIKE ?", [like]);
   await query("DELETE FROM pages WHERE isServicePage = 1 AND title LIKE ?", [like]);
+  await query("DELETE FROM team_members WHERE name LIKE ?", [like]);
+}
+
+/** Back to the Team section's default heading (D-173). */
+export async function deleteTeamHeading(): Promise<void> {
+  await query("DELETE FROM site_settings WHERE `group` = 'team'");
 }
 
 export async function deletePostsTitled(prefix: string): Promise<void> {

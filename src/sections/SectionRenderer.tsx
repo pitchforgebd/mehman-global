@@ -11,6 +11,7 @@ import { HeroSliderSection } from "@/sections/hero-slider/render";
 import { ImageGallerySection } from "@/sections/image-gallery/render";
 import { LeaderMessageSection } from "@/sections/leader-message/render";
 import { LogoWallSection } from "@/sections/logo-wall/render";
+import { TeamSection } from "@/sections/team/render";
 import { MapEmbedSection } from "@/sections/map-embed/render";
 import { MissionVisionSection } from "@/sections/mission-vision/render";
 import { OfficesSection } from "@/sections/offices/render";
@@ -78,6 +79,8 @@ export function SectionRenderer({ sections, ctx }: { sections: Section[]; ctx: S
               return <VideoGallerySection key={section.id} section={section} {...props} />;
             case "logo-wall":
               return <LogoWallSection key={section.id} section={section} {...props} />;
+            case "team":
+              return <TeamSection key={section.id} section={section} {...props} />;
             case "testimonials":
               return <TestimonialsSection key={section.id} section={section} {...props} />;
             case "mission-vision":

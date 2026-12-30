@@ -264,8 +264,49 @@ export async function importContent(
 
   await services();
   await home();
+  await teamOnHome();
   await footer();
   return lines;
+
+  /**
+   * The Team section (D-173) on a Home that was arranged before it existed.
+   * Only adds the one section, after the gallery; every other section stays
+   * as it is, and the version before stays in the page's history.
+   */
+  async function teamOnHome() {
+    const page = await db.page.findUnique({
+      where: { slug: "" },
+      include: { sections: { orderBy: { sortOrder: "asc" } } },
+    });
+    if (!page) return;
+    const section = homeSections.find((entry) => entry.type === "team");
+    if (!section) return;
+    const present = page.sections.some((row) => row.type === "team");
+    await add("Home page", "Team section", present, async () => {
+      const at = teamPosition(page.sections.map((row) => row.type));
+      take(
+        await publishPage(page.id, { note: "Home page before the Team section", actorId: null }),
+        "Home page",
+      );
+      await db.$transaction([
+        // Renumbered by position, so a gap left in the stored order cannot
+        // put two sections on the same number.
+        ...page.sections.flatMap((row, index) => {
+          const sortOrder = index < at ? index : index + 1;
+          return row.sortOrder === sortOrder
+            ? []
+            : [db.pageSection.update({ where: { id: row.id }, data: { sortOrder } })];
+        }),
+        db.pageSection.create({
+          data: { pageId: page.id, sortOrder: at, ...columnsOf(section, new Map()) },
+        }),
+      ]);
+      take(
+        await publishPage(page.id, { note: "Home page with the Team section", actorId: null }),
+        "Home page",
+      );
+    });
+  }
 
   /** Each service page gets the simple form's fields, filled from its own sections. */
   async function services() {
@@ -397,6 +438,20 @@ function hrefOf(link: Prisma.JsonValue): string | null {
   if (!parsed.success) return null;
   if (parsed.data.kind === "url") return parsed.data.href;
   return parsed.data.kind === "anchor" ? `#${parsed.data.anchor}` : null;
+}
+
+/**
+ * Where the Team section goes among Home's sections, as a sort order: after the
+ * gallery, else before the client wall, else before the contact panel, else last.
+ */
+export function teamPosition(types: readonly string[]): number {
+  const gallery = types.lastIndexOf("image-gallery");
+  if (gallery >= 0) return gallery + 1;
+  for (const before of ["logo-wall", "contact-panel"]) {
+    const at = types.indexOf(before);
+    if (at >= 0) return at;
+  }
+  return types.length;
 }
 
 /** The fixtures' readable page ids, as the ids this database gave those pages. */

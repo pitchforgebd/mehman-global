@@ -121,6 +121,7 @@ export const NAV: readonly NavGroup[] = [
   {
     label: "Company",
     items: [
+      { href: "/admin/team", label: "Team", icon: "users", permission: "site_content:view" },
       {
         href: "/admin/company-documents",
         label: "Licences & certificates",

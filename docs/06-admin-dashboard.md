@@ -19,6 +19,7 @@ Navigation items are shown only if the user has the required permission (and eve
 │   ├── /admin/gallery          Photograph albums (+ /admin/gallery/[id] for one album's photographs)
 │   ├── /admin/videos           YouTube videos
 │   ├── /admin/clients          Client logos
+│   ├── /admin/team             Team: section heading + people (photo, name, designation), D-173
 │   └── /admin/company-documents  Licences & certificates (public scans; the route keeps its old name)
 ├── Documents
 │   ├── /admin/documents        Office spreadsheets (CSV/XLSX): list + Add

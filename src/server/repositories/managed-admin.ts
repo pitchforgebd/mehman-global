@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { OfferingKind } from "@/generated/prisma/client";
+import { readTeamHeading, type TeamHeading } from "@/content/team";
 import { entrySlugs } from "@/lib/entry-slugs";
 import type { LinkValue } from "@/sections/link";
 import { db } from "@/server/db";
@@ -393,4 +394,40 @@ export async function pagesShowing(kind: ManagedKind): Promise<ShownOnPage[]> {
     });
   }
   return pages;
+}
+
+/* ── team (D-173) ────────────────────────────────────────────────────────── */
+
+export type TeamMemberRow = {
+  readonly id: string;
+  readonly name: string;
+  readonly designation: string;
+  readonly photoMediaId: string | null;
+  readonly photoSrc: string | null;
+  readonly photoAlt: string | null;
+  readonly showOnHome: boolean;
+  readonly isVisible: boolean;
+};
+
+export async function listTeamMembers(): Promise<TeamMemberRow[]> {
+  const rows = await db.teamMember.findMany({
+    orderBy: ORDER,
+    include: { photo: { select: { fileName: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    designation: row.designation,
+    photoMediaId: row.photoMediaId,
+    photoSrc: row.photo ? mediaSrc(row.photo.fileName) : null,
+    photoAlt: row.photoAlt,
+    showOnHome: row.showOnHome,
+    isVisible: row.isVisible,
+  }));
+}
+
+/** The heading as the Team screen edits it: the saved one, or the defaults. */
+export async function readTeamHeadingRow(): Promise<TeamHeading> {
+  const row = await db.siteSetting.findUnique({ where: { group: "team" }, select: { data: true } });
+  return readTeamHeading(row?.data);
 }
