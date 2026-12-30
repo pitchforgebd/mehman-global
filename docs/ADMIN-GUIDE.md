@@ -206,6 +206,13 @@ leads and notifications are sent from), **Integrations** (analytics,
 verification codes), and **Security** (password/lockout rules, 2FA
 requirements by role).
 
+**Company profile button:** Settings → Header & footer → Footer tab →
+**Company profile (PDF)** → upload or choose the PDF → Save settings. A
+"Company profile" button then appears in the footer of every page; it opens
+the PDF in a new tab, where visitors read it in the browser's own viewer
+(and can download it from there). To change it, choose another PDF; to take
+the button away, clear the field and save.
+
 Each change on these screens takes effect on the live site immediately —
 there's no draft/publish step, so double-check before saving.
 

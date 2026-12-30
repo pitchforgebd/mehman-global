@@ -1666,3 +1666,12 @@ Context: the owner asked for team members on the site: photo, name and designati
 - **Section type `team`** (28th) on `TrackCarousel`, which gained a four-across width; native scrolling, so every card is in the server HTML. Home shows those ticked for it, or the first eight. Left out while nobody is added.
 - **On Home after the gallery, on a petrol band**, so the bands keep alternating (muted gallery, petrol team, white client wall). `pnpm import:content` adds it once to a Home arranged before it, renumbering by position and keeping the version before in the page's history; nothing else on Home changes.
 - **Permission:** the existing `site_content:view` / `site_content:manage`.
+
+## D-174 -- The footer's company profile is a button that opens the PDF to read
+
+Date: 2026-12-30 · Phase: after the redesign · Status: accepted
+Context: the owner asked for a "Company profile" button in the footer that opens a PDF they can set from the dashboard.
+
+- **Reused what was there.** Settings > Header & footer already stored a PDF (`footer.companyProfileMediaId`) and the footer showed it as an underlined "Download our company profile" line. It is now an outline button, "Company profile", with the PDF icon, opening in a new tab. No migration and no new setting.
+- **Opens, rather than downloads.** `/media` serves a PDF as `application/pdf` with no attachment header, so the browser's own viewer shows it. The response also carries `sandbox` in its CSP, added for SVGs; Chrome was checked to open the PDF in its viewer with that header, so the header stays as it is.
+- **Accessible name** starts with the visible words, "Company profile (PDF, opens in a new tab)", so speech input and screen readers agree (WCAG 2.5.3).

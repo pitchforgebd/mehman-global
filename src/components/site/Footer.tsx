@@ -110,16 +110,21 @@ export async function Footer({
               </ul>
             ) : null}
 
+            {/* The PDF chosen under Settings > Header & footer, opened in a new
+                tab for reading in the browser's own viewer (D-174). */}
             {companyProfileHref ? (
-              <a
+              <ButtonLink
                 href={companyProfileHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-base underline-offset-4 hover:text-paper hover:underline"
+                newTab
+                variant="secondary"
+                icon="pdf"
+                iconPosition="start"
+                prefetch={false}
+                aria-label="Company profile (PDF, opens in a new tab)"
+                className="[[data-theme='inverse']_&]:border-paper"
               >
-                <Icon name="pdf" size="sm" decorative />
-                Download our company profile
-              </a>
+                Company profile
+              </ButtonLink>
             ) : null}
           </div>
 

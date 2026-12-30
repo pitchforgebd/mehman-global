@@ -111,8 +111,8 @@ export function HeaderFooterSettingsForm({
           <input type="hidden" name="companyProfileMediaId" value={companyProfileMediaId ?? ""} />
           <MediaPicker
             id="companyProfile"
-            label="Company profile document"
-            help="Optional — a PDF linked from the footer, once supplied."
+            label="Company profile (PDF)"
+            help="Shown as a “Company profile” button in the footer of every page; it opens the PDF in a new tab to read. Leave empty to hide the button."
             value={companyProfileMediaId}
             onChange={setCompanyProfileMediaId}
             canUpload={canUpload}

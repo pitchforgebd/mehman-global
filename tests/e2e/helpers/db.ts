@@ -337,6 +337,14 @@ export async function upsertSiteSetting(
 }
 
 /** Delete a `SiteSetting` row, so a group falls back to its schema defaults. */
+/** A settings row's data as stored, so a test can put it back exactly; null when absent. */
+export async function readSiteSetting(group: string): Promise<Record<string, unknown> | null> {
+  const [row] = await query("SELECT data FROM site_settings WHERE `group` = ?", [group]);
+  if (!row) return null;
+  const data = row["data"];
+  return (typeof data === "string" ? JSON.parse(data) : data) as Record<string, unknown>;
+}
+
 export async function clearSiteSetting(group: string): Promise<void> {
   await query("DELETE FROM site_settings WHERE `group` = ?", [group]);
 }
