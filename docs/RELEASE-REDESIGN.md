@@ -52,6 +52,12 @@ it is the build that is live now.
 
 ## 2. Build
 
+`build-cpanel.sh` starts from a clean `.next`, which fails while `pnpm dev` is
+running. Either stop it, or build in a separate copy:
+`git worktree add --detach ../mehman-global-release HEAD`, copy `.env` and
+`deploy/.deploy.env` into it, `pnpm install --frozen-lockfile`,
+`pnpm db:generate`, then build and push from there.
+
 ```bash
 git switch redesign/2026-site
 git status --short        # only the old .deploy-prisma-deps*.txt and site.tar.gz
