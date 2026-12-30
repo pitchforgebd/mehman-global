@@ -6,6 +6,7 @@ import { savePopupsSettingsFormAction, type FormState } from "@/actions/settings
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type PopupsSettingsValues = {
   readonly jobOrderTitle: string;
@@ -22,7 +23,7 @@ export function PopupsSettingsForm({ values }: { values: PopupsSettingsValues })
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-8">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-8">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

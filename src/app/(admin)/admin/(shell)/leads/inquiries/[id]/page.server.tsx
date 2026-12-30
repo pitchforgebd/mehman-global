@@ -8,6 +8,8 @@ import { getInquiry } from "@/server/repositories/inquiries";
 import { listAssignableUsers } from "@/server/repositories/users";
 import { listLeadActivity } from "@/server/repositories/lead-activity";
 import type { LeadStatus } from "@/generated/prisma/client";
+import { LeadFiles } from "@/components/admin/leads/LeadFiles";
+import { listLeadFiles } from "@/server/repositories/lead-files";
 
 export const metadata: Metadata = { title: "Inquiry" };
 
@@ -38,9 +40,10 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
   const inquiry = await getInquiry(id);
   if (!inquiry) notFound();
 
-  const [assignable, activity] = await Promise.all([
+  const [assignable, activity, files] = await Promise.all([
     listAssignableUsers(),
     listLeadActivity("inquiry", id),
+    listLeadFiles("inquiry", id),
   ]);
 
   return (
@@ -67,6 +70,8 @@ export default async function InquiryDetailPage({ params }: { params: Promise<{ 
             </dl>
             <p className="mt-4 text-sm whitespace-pre-wrap text-ink-2">{inquiry.message}</p>
           </section>
+
+          <LeadFiles files={files} />
 
           <InquiryDetailPanel
             inquiryId={inquiry.id}

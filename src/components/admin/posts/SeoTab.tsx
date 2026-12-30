@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { cx } from "@/lib/cx";
 import type { PostSeoRow } from "@/server/repositories/posts";
+import { keepValues } from "@/lib/keep-values";
 
 const SCHEMA_TYPE_OPTIONS = ["WebPage", "AboutPage", "ContactPage", "Service", "Article"] as const;
 
@@ -107,7 +108,7 @@ export function SeoTab({
   });
 
   return (
-    <form action={formAction} className="flex max-w-2xl flex-col gap-6 py-6">
+    <form onSubmit={keepValues(formAction)} className="flex max-w-2xl flex-col gap-6 py-6">
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="ogImageId" value={ogImageId ?? ""} />
 

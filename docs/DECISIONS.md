@@ -1695,3 +1695,21 @@ Context: the owner asked for a full test of the site and the dashboard: does wha
 - **With a database, only its pages exist** to the proxy; an address known from the fixtures answered 200 with "not found" after its page was deleted.
 - **Page settings reach the site at once**, and so do edits to a scheduled post whose time has come.
 - **Deleting a file says where it is used** in page sections, posts, menus, settings and team photos as well.
+
+## D-176 -- Files, replies and sign-in: the rest of the system test
+
+Date: 2026-12-30 · Phase: after the redesign · Status: accepted
+Context: the third tester submitted every form, read every lead, and went through settings, users and sign-in.
+
+- **Everything with a file goes through `POST /api/submit/[kind]`**: CVs, papers with a job demand, and the dashboard's uploads. A Server Action stops at 1 MB (D-155) while the forms promise 5 MB, so a normal CV answered 500, the visitor saw nothing and the application was lost. The route calls the same functions, so every check is the same, and adds the origin check. It is outside the proxy, which cuts a body at 10 MB. `submitFiles()` always answers with something the form can show.
+- **Files that arrive can be opened.** The admin's CSP allowed no frames, so the CV preview was a grey box; it now allows this site's own, with a link beside it. Papers sent with a job demand or a quick one are listed on the lead; they were stored and shown nowhere.
+- **Invitation and reset links keep their capitals.** The proxy lowercased the one-time token, so every link said it had expired.
+- **Forms keep what is in them** (`keepValues`). React puts a form back to its first values after its action, so after saving one field the next save sent the old value of the first one back. That is how a saved setting came undone.
+- **A sign-in that still owes its code opens nothing.** Lead pages sent their data behind the redirect, and the password alone could switch the second factor off.
+- **"Reply sent." only when it was sent.** Without mail settings, or when the server refuses, the reply says so and nothing is recorded. The thank-you message no longer promises an e-mail.
+- **A demand in Bangla gets its PDF**, with "[text in another script]" where the standard fonts cannot draw it; the dashboard shows the words, and now the optional answers per trade too. Embedding a Bangla font needs a shaping library, left out for the host.
+- **Exports** neutralise formulas in what visitors typed and are marked UTF-8, so Excel shows Bangla.
+- **Redirects** are stored the way the proxy sees an address (small letters, encoded, path only), and cannot replace a list page such as `/team`.
+- **Turnstile cannot be chosen**: no form draws it, so choosing it refused every message.
+
+Known and left: the SEO title template and the tagline have no effect on pages; brand colours reach only share images; leads and users cannot be deleted; failed mail has no screen.

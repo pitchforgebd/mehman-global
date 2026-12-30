@@ -7,6 +7,7 @@ import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Field";
 import type { SocialSettings } from "@/server/settings/social";
+import { keepValues } from "@/lib/keep-values";
 
 type Social = SocialSettings["profiles"][number];
 
@@ -45,7 +46,7 @@ export function SocialSettingsForm({ values }: { values: SocialSettings }) {
   }
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/icons/Icon";
 import { buildImageVariants } from "@/lib/image-pipeline";
 import { cx } from "@/lib/cx";
-import { uploadDocumentMedia, uploadImageMedia, uploadSvgMedia } from "@/actions/media";
+import { submitFiles } from "@/lib/submit-files";
+import type { StoredMedia } from "@/server/services/media";
 
 /**
  * The dropzone — docs/06 section 3, docs/11 section 2.
@@ -143,8 +144,11 @@ export function MediaUploader({
 
     if (kind === "svg" || kind === "pdf") {
       setStage(key, "uploading");
-      const action = kind === "svg" ? uploadSvgMedia : uploadDocumentMedia;
-      const result = await action({ ...shared, body: file });
+      const result = await submitFiles<StoredMedia>(
+        kind === "svg" ? "media-svg" : "media-document",
+        shared,
+        [{ name: file.name, blob: file }],
+      );
       if (!result.ok) {
         setStage(key, "failed", result.error);
         return null;
@@ -156,21 +160,21 @@ export function MediaUploader({
     const built = await buildImageVariants(file);
 
     setStage(key, "uploading");
-    const result = await uploadImageMedia({
-      ...shared,
-      sourceBytes: file.size,
-      width: built.width,
-      height: built.height,
-      blurDataUrl: built.blurDataUrl,
-      variants: built.variants.map((variant) => ({
-        width: variant.width,
-        height: variant.height,
-        // A Blob rather than the Uint8Array: React sends it as a multipart
-        // part, which is what docs/11 section 2 step 3 describes and what
-        // keeps a 300 KB variant out of the JSON payload.
-        body: new Blob([variant.bytes as BlobPart], { type: built.format }),
+    const result = await submitFiles<StoredMedia>(
+      "media-image",
+      {
+        ...shared,
+        sourceBytes: file.size,
+        width: built.width,
+        height: built.height,
+        blurDataUrl: built.blurDataUrl,
+        variants: built.variants.map(({ width, height }) => ({ width, height })),
+      },
+      built.variants.map((variant) => ({
+        name: `${variant.width}`,
+        blob: new Blob([variant.bytes as BlobPart], { type: built.format }),
       })),
-    });
+    );
 
     if (!result.ok) {
       setStage(key, "failed", result.error);

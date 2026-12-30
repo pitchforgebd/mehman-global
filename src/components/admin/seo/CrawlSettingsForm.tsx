@@ -6,6 +6,7 @@ import { saveCrawlSettingsFormAction, type FormState } from "@/actions/settings-
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type CrawlSettingsValues = {
   readonly robotsExtraRules: string;
@@ -26,7 +27,7 @@ export function CrawlSettingsForm({ values }: { values: CrawlSettingsValues }) {
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

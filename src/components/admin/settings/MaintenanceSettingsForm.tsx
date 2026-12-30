@@ -6,6 +6,7 @@ import { saveMaintenanceSettingsFormAction, type FormState } from "@/actions/set
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type MaintenanceSettingsValues = {
   readonly enabled: boolean;
@@ -27,7 +28,7 @@ export function MaintenanceSettingsForm({ values }: { values: MaintenanceSetting
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

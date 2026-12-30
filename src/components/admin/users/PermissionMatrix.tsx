@@ -6,6 +6,7 @@ import { rolePermissionsFormAction, type FormState } from "@/actions/users";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cx } from "@/lib/cx";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * One role's permissions, grouped by module — docs/06 section 3.
@@ -101,7 +102,7 @@ export function PermissionMatrix({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
       <input type="hidden" name="roleId" value={roleId} />
 
       {readOnly && readOnlyReason ? (

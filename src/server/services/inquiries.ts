@@ -3,7 +3,7 @@ import "server-only";
 import type { LeadStatus } from "@/generated/prisma/client";
 import { fail, ok, type Result } from "@/lib/result";
 import { leadReplyEmail } from "@/server/mail/templates/leads";
-import { sendMail } from "@/server/mail/transport";
+import { sendLeadReply } from "@/server/services/lead-reply";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertInquiry, type NewInquiryRow } from "@/server/repositories/inquiries";
@@ -131,7 +131,7 @@ export async function replyToInquiry(input: {
   });
   if (!inquiry) return fail("This inquiry no longer exists.");
 
-  await sendMail(
+  const sent = await sendLeadReply(
     leadReplyEmail({
       to: inquiry.email,
       leadName: inquiry.name,
@@ -141,6 +141,7 @@ export async function replyToInquiry(input: {
       relatedId: input.id,
     }),
   );
+  if (!sent.ok) return sent;
 
   await recordLeadActivity({
     leadType: "inquiry",

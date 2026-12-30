@@ -32,4 +32,19 @@ describe("toCsv", () => {
 
     expect(csv).toBe("Value\r\n\r\n\r\n");
   });
+
+  it("never lets a visitor's words run as a formula, and keeps phone numbers as text", () => {
+    const typed = ["=1+1", "=cmd|' /C calc'!A0", "@SUM(A1)", "+880 1712 345678", "-5"];
+    const csv = toCsv(
+      typed.map((value) => ({ value })),
+      [{ header: "Value", value: (row) => row.value }],
+    );
+    expect(csv.split("\r\n").slice(1, -1)).toEqual([
+      "'=1+1",
+      "'=cmd|' /C calc'!A0",
+      "'@SUM(A1)",
+      "'+880 1712 345678",
+      "-5",
+    ]);
+  });
 });

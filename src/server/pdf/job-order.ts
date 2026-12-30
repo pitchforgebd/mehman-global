@@ -92,6 +92,42 @@ const INK = rgb(0.11, 0.11, 0.11);
 const MUTED = rgb(0.4, 0.4, 0.4);
 const RULE = rgb(0.82, 0.82, 0.82);
 
+/**
+ * `text` with what the standard fonts cannot draw replaced.
+ *
+ * They hold Western letters only, and pdf-lib throws on the first other one:
+ * a demand written partly in Bangla got no PDF at all. Embedding a Bangla font
+ * would need a shaping library this host's build leaves out, so the PDF says
+ * where such words were and the dashboard shows them as they were typed.
+ */
+function printable(text: string, letters: ReadonlySet<number>): string {
+  const drawable = (char: string) => /\s/.test(char) || letters.has(char.codePointAt(0) ?? 0);
+  let out = "";
+  let skipping = false;
+  for (const char of text.normalize("NFC")) {
+    if (drawable(char) && !(skipping && /\s/.test(char))) {
+      out += (skipping && !/[\s.,;:)]/.test(char) ? " " : "") + char;
+      skipping = false;
+    } else if (!skipping && !drawable(char)) {
+      out += "[text in another script]";
+      skipping = true;
+    }
+  }
+  return out;
+}
+
+/** The same for every piece of text in the order. */
+function allPrintable<T>(value: T, letters: ReadonlySet<number>): T {
+  if (typeof value === "string") return printable(value, letters) as T;
+  if (Array.isArray(value)) return value.map((entry: unknown) => allPrintable(entry, letters)) as T;
+  if (typeof value === "object" && value !== null && !(value instanceof Date)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, allPrintable(entry, letters)]),
+    ) as T;
+  }
+  return value;
+}
+
 type Fonts = { readonly regular: PDFFont; readonly bold: PDFFont };
 
 type Cursor = { page: PDFPage; y: number };
@@ -343,15 +379,16 @@ const CONDITION_LABELS: readonly (readonly [string, keyof JobOrderPdfConditions]
   ["Needed on site by", "neededBy"],
 ];
 
-export async function generateJobOrderPdf(input: JobOrderPdfInput): Promise<Uint8Array> {
+export async function generateJobOrderPdf(order: JobOrderPdfInput): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Job Order ${input.referenceNumber}`);
+  doc.setTitle(`Job Order ${order.referenceNumber}`);
   doc.setProducer(AGENCY_NAME);
 
   const fonts: Fonts = {
     regular: await doc.embedFont(StandardFonts.Helvetica),
     bold: await doc.embedFont(StandardFonts.HelveticaBold),
   };
+  const input = allPrintable(order, new Set(fonts.regular.getCharacterSet()));
 
   let cursor = addPage(doc);
 

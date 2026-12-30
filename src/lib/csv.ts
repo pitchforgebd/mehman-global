@@ -16,8 +16,16 @@ function cell(value: string | number | null | undefined): string {
 
 export function toCsv<T>(rows: readonly T[], columns: readonly CsvColumn<T>[]): string {
   const lines = [columns.map((column) => cell(column.header)).join(",")];
+  // What visitors typed is in here, so nothing may run as a formula.
   for (const row of rows) {
-    lines.push(columns.map((column) => cell(column.value(row))).join(","));
+    lines.push(
+      columns
+        .map((column) => {
+          const value = column.value(row);
+          return cell(typeof value === "string" ? safeCsvCell(value) : value);
+        })
+        .join(","),
+    );
   }
   return lines.join("\r\n") + "\r\n";
 }
@@ -176,7 +184,8 @@ export function parseCsvRows(text: string): string[][] {
  * and Sheets, which is how a pasted `=HYPERLINK(...)` becomes an attack on
  * whoever downloads the file. A leading apostrophe makes the program treat it
  * as text. A plain number such as `-5` is left alone, because that one is
- * data, not a formula.
+ * data, not a formula. A phone number such as `+880 1712 345678` is not: Excel
+ * would drop the plus and the spaces.
  */
 export function safeCsvCell(value: string): string {
   if (/^[=+\-@\t\r]/.test(value) && !/^-?\d+(\.\d+)?$/.test(value)) return `'${value}`;

@@ -8,6 +8,7 @@ import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 const STATUS_OPTIONS = [
   { value: "301", label: "301 — Moved permanently" },
@@ -60,7 +61,7 @@ export function NewRedirectForm() {
             </Button>
           </div>
         ) : (
-          <form action={action} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
             {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
 
             <Field

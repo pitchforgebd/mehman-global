@@ -7,7 +7,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { jobOrderReference } from "@/lib/reference-number";
 import { Prisma, type LeadStatus } from "@/generated/prisma/client";
 import { leadReplyEmail } from "@/server/mail/templates/leads";
-import { sendMail } from "@/server/mail/transport";
+import { sendLeadReply } from "@/server/services/lead-reply";
 import { generateJobOrderPdf, type JobOrderPdfInput } from "@/server/pdf/job-order";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
@@ -282,7 +282,7 @@ export async function replyToJobOrder(input: {
   });
   if (!jobOrder) return fail("This job order no longer exists.");
 
-  await sendMail(
+  const sent = await sendLeadReply(
     leadReplyEmail({
       to: jobOrder.email,
       leadName: jobOrder.contactPerson,
@@ -292,6 +292,7 @@ export async function replyToJobOrder(input: {
       relatedId: input.id,
     }),
   );
+  if (!sent.ok) return sent;
 
   await recordLeadActivity({
     leadType: "job_order",

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import type { ContactSettings } from "@/server/settings/contact";
 import type { Office } from "@/content/contract";
+import { keepValues } from "@/lib/keep-values";
 
 function emptyOffice(): Office {
   return {
@@ -86,7 +87,7 @@ export function ContactSettingsForm({ values }: { values: ContactSettings }) {
   }
 
   return (
-    <form action={action} className="flex max-w-3xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-3xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

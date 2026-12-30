@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { userRowFormAction, type FormState } from "@/actions/users";
 import type { AssignableRole } from "@/components/admin/users/InviteUserForm";
@@ -76,6 +77,7 @@ export function UserRowActions({
   const [intent, setIntent] = useState<Intent | null>(null);
   const [state, action, pending] = useActionState<FormState, FormData>(userRowFormAction, null);
   const toast = useToast();
+  const router = useRouter();
   const details = useRef<HTMLDetailsElement>(null);
 
   // The dialog closes when the form is submitted, not when the answer comes
@@ -88,9 +90,11 @@ export function UserRowActions({
   useEffect(() => {
     if (!state || state === seen.current) return;
     seen.current = state;
-    if (state.notice) toast(state.notice);
-    else if (state.error) toast(state.error, "error");
-  }, [state, toast]);
+    if (state.notice) {
+      toast(state.notice);
+      router.refresh();
+    } else if (state.error) toast(state.error, "error");
+  }, [state, toast, router]);
 
   const items = itemsFor(user, roles, blocks);
   if (items.length === 0) return <span className="text-ink-3">—</span>;

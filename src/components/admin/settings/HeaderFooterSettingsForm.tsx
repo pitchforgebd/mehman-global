@@ -14,6 +14,7 @@ import { Field, Input, Textarea } from "@/components/ui/Field";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import type { LinkValue } from "@/sections/link";
+import { keepValues } from "@/lib/keep-values";
 
 export type HeaderFooterSettingsValues = {
   readonly primary: LinkValue;
@@ -125,7 +126,7 @@ export function HeaderFooterSettingsForm({
   ];
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-6">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-6">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

@@ -45,6 +45,7 @@ export async function GET(request: Request): Promise<Response> {
     ...(q ? { q } : {}),
   });
 
+  // The mark in front tells Excel this is UTF-8; without it Bangla is unreadable.
   const csv = toCsv<JobOrderRow>(result.rows, [
     { header: "Reference", value: (row) => row.referenceNo },
     { header: "Company", value: (row) => row.companyName },
@@ -56,7 +57,7 @@ export async function GET(request: Request): Promise<Response> {
     { header: "Submitted", value: (row) => row.createdAt.toISOString() },
   ]);
 
-  return new NextResponse(csv, {
+  return new NextResponse(`\uFEFF${csv}`, {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

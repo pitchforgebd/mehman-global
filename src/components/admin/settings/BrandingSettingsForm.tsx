@@ -10,6 +10,7 @@ import { previewOf } from "@/components/admin/media/MediaGrid";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { keepValues } from "@/lib/keep-values";
 
 export type BrandingSettingsValues = {
   readonly logoMediaId: string | null;
@@ -85,7 +86,7 @@ export function BrandingSettingsForm({
   }, [logoMediaId]);
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-6">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-6">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

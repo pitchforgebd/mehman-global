@@ -9,6 +9,7 @@ import {
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type IntegrationsValues = {
   readonly ga4Id: string;
@@ -33,7 +34,7 @@ export function IntegrationsSettingsForm({
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

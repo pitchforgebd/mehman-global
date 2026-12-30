@@ -80,7 +80,9 @@ test("changing status, assigning, noting, replying and marking spam all persist"
 
   await page.getByLabel("Reply by email").fill("Thanks for your inquiry — we will be in touch.");
   await page.getByRole("button", { name: "Send reply" }).click();
-  await expect(page.getByText("Reply sent.")).toBeVisible();
+  await expect(
+    page.getByText(/^Nothing was sent: the site has no e-mail settings yet/),
+  ).toBeVisible();
 
   const mail = await findEmailLogFor("inquiry", id);
   expect(mail).not.toBeNull();

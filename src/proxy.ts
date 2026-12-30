@@ -121,7 +121,8 @@ function adminCsp(nonce: string, https = true): string {
       : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "frame-src 'none'",
+    // The CV preview on an application shows a file from this site.
+    "frame-src 'self'",
     RELAXED_FOR_DEV ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
     "font-src 'self'",
     "object-src 'none'",
@@ -198,6 +199,9 @@ const ADMIN_PUBLIC = [
   /^\/admin\/accept-invite\//,
 ];
 
+/** Links with a one-time token in the address, sent by e-mail. */
+const TOKEN_LINK = /^\/admin\/(reset-password|accept-invite)\//;
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
 
@@ -205,12 +209,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
      slash. Both normalisations are permanent redirects so link equity is kept
      and crawlers stop requesting the variant. */
   const isRootPath = pathname === "/";
-  const hasUppercase = pathname !== pathname.toLowerCase();
+  // Not an invitation or reset link: the token in it is case-sensitive, and a
+  // lowercased one is a link that says it has expired.
+  const hasUppercase = !TOKEN_LINK.test(pathname) && pathname !== pathname.toLowerCase();
   const hasTrailingSlash = !isRootPath && pathname.endsWith("/");
 
   if (hasUppercase || hasTrailingSlash) {
     const url = request.nextUrl.clone();
-    let next = pathname.toLowerCase();
+    let next = hasUppercase ? pathname.toLowerCase() : pathname;
     if (!isRootPath) next = next.replace(/\/+$/, "");
     url.pathname = next === "" ? "/" : next;
     url.search = search;
@@ -545,6 +551,8 @@ function recordNotFound(path: string, referrer: string | null): void {
 
 export const config = {
   /* Skip Next's own static output and the public media rewrite: those are
-     served with immutable caching and gain nothing from these headers. */
-  matcher: ["/((?!_next/static|_next/image|media/|favicon.ico).*)"],
+     served with immutable caching and gain nothing from these headers. Nor the
+     file submissions: a request that passes through here is cut at 10 MB, and
+     three papers with a job demand can be more. */
+  matcher: ["/((?!_next/static|_next/image|media/|api/submit/|favicon.ico).*)"],
 };

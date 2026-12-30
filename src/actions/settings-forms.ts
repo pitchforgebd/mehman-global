@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { ok, type Result } from "@/lib/result";
+import { fail, ok, type Result } from "@/lib/result";
 import { createAction } from "@/server/actions/create-action";
 import { writeFormsSettings } from "@/server/settings/forms";
 
@@ -32,6 +32,10 @@ export const saveFormsSettings = createAction<typeof formsFormSchema, SavedForms
     summary: data.captchaProvider,
   }),
   handler: async ({ input, user }): Promise<Result<SavedFormsSettings>> => {
+    // No form draws the Turnstile box, so choosing it would refuse every lead.
+    if (input.captchaProvider === "turnstile") {
+      return fail("Turnstile is not connected to the forms yet. Keep the built-in question.");
+    }
     const extensions = input.allowedUploadExtensions
       .split(",")
       .map((value) => value.trim().toLowerCase())

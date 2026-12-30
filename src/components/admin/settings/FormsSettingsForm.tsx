@@ -7,6 +7,7 @@ import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import type { FormsSettings } from "@/server/settings/forms";
+import { keepValues } from "@/lib/keep-values";
 
 export function FormsSettingsForm({ values }: { values: FormsSettings }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
@@ -15,14 +16,14 @@ export function FormsSettingsForm({ values }: { values: FormsSettings }) {
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 
       <Field
         id="captchaProvider"
         label="Captcha provider"
-        help="Turnstile needs its site key and secret saved on the Integrations screen first."
+        help="Cloudflare Turnstile is not connected to the forms yet, so it cannot be chosen: every message would be refused."
       >
         {(props) => (
           <Select
@@ -32,7 +33,9 @@ export function FormsSettingsForm({ values }: { values: FormsSettings }) {
             className="max-w-xs"
           >
             <option value="builtin">Built-in math question</option>
-            <option value="turnstile">Cloudflare Turnstile</option>
+            <option value="turnstile" disabled>
+              Cloudflare Turnstile (not available yet)
+            </option>
           </Select>
         )}
       </Field>

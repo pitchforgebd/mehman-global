@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { issueFormTokenAction } from "@/actions/form-token";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -365,6 +365,23 @@ export function ConsentField({
   );
 }
 
+/**
+ * Why the form was not sent. It sits at the top and the button at the bottom,
+ * so on a phone it has to be brought into view or nothing seems to happen.
+ */
+export function FormAlert({ message }: { message: string | undefined }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) ref.current?.scrollIntoView({ block: "center" });
+  }, [message]);
+  if (!message) return null;
+  return (
+    <p ref={ref} className="text-sm text-danger" role="alert">
+      {message}
+    </p>
+  );
+}
+
 /** What a form shows once it has actually been sent — docs/10 section 3. */
 export function SubmittedNotice({
   onReset,
@@ -383,11 +400,11 @@ export function SubmittedNotice({
         {reference ? (
           <p className="text-sm text-ink-2">
             Your reference number is <span className="tabular text-code text-ink">{reference}</span>
-            . A PDF copy has been emailed to you, and our team will follow up shortly.
+            . Keep it for when you write or call. Our team will follow up shortly.
           </p>
         ) : (
           <p className="text-sm text-ink-2">
-            A confirmation has been emailed to you, and our team will follow up shortly.
+            We have your details, and our team will follow up shortly.
           </p>
         )}
       </div>

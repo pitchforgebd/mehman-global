@@ -8,6 +8,7 @@ import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * Create a category — name, an optional slug override, a description, and
@@ -52,7 +53,7 @@ export function NewCategoryForm() {
             </Button>
           </div>
         ) : (
-          <form action={action} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
             {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
 
             <Field

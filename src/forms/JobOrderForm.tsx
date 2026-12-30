@@ -4,11 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 
-import { submitJobOrder } from "@/actions/public-forms";
+import { submitFiles } from "@/lib/submit-files";
 import { Button } from "@/components/ui/Button";
 import { DocumentPicker } from "@/forms/DocumentPicker";
 import {
   CaptchaField,
+  FormAlert,
   ConsentField,
   Honeypot,
   PENDING_FORM_TOKEN,
@@ -67,7 +68,7 @@ const STEPS = [
 const STEP_FIELDS: FieldPath<JobOrderValues>[][] = [
   ["company", "reference", "date", "country", "city", "contactPerson", "email", "phone"],
   ["rows", "testCriteria", "stagedDepartures", "neededBy"],
-  ["overtime"],
+  ["overtime", "benefits", "sponsor", "description", "notes"],
   [],
   ["consent"],
 ];
@@ -188,7 +189,8 @@ export function JobOrderForm({ countries }: { countries: readonly string[] }) {
   }
 
   async function onValid(values: JobOrderValues) {
-    const result = await submitJobOrder(
+    const result = await submitFiles<{ reference: string }>(
+      "job-order",
       { ...values, formToken: captcha.token ?? "" },
       files.map((file) => ({ name: file.name, blob: file })),
     );
@@ -216,11 +218,7 @@ export function JobOrderForm({ countries }: { countries: readonly string[] }) {
     >
       <Honeypot register={register("website")} />
 
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
+      <FormAlert message={errors.root?.message} />
 
       <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,3.4fr)_minmax(0,8.6fr)]">
         <StepRail current={step} onSelect={setStep} />

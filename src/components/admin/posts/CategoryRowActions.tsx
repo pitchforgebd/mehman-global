@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
 import type { CategoryOption } from "@/server/repositories/posts";
+import { keepValues } from "@/lib/keep-values";
 
 /** Edit or delete, from a category's row — the same `<details>` menu shape as `PageRowActions`. */
 export function CategoryRowActions({
@@ -118,7 +119,7 @@ export function CategoryRowActions({
             </Button>
           </div>
         ) : (
-          <form action={editAction} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(editAction)} className="flex flex-col gap-6">
             <input type="hidden" name="id" value={category.id} />
             {editState?.error ? <AuthNotice tone="error">{editState.error}</AuthNotice> : null}
 

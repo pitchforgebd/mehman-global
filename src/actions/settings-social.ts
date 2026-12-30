@@ -13,7 +13,15 @@ import { writeSocialSettings } from "@/server/settings/social";
  * "array arrives pre-parsed" shape as `settings-contact.ts`'s offices.
  */
 const socialFormSchema = z.strictObject({
-  profiles: z.array(socialSchema).max(6),
+  // A full web address: `z.url()` alone also takes `javascript:`.
+  profiles: z
+    .array(
+      socialSchema.refine((profile) => /^https?:\/\//i.test(profile.url), {
+        path: ["url"],
+        message: "Use a full address starting with https://",
+      }),
+    )
+    .max(6),
 });
 
 export type SavedSocialSettings = { readonly profileCount: number };

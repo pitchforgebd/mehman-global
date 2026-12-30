@@ -99,6 +99,8 @@ const RETRY_DELAYS_MS = [5, 15, 60, 6 * 60].map((minutes) => minutes * 60_000);
 export type SendOutcome = {
   readonly sent: boolean;
   readonly logId: string;
+  /** `console` when the site has no mail settings: nothing left the server. */
+  readonly transport: "smtp" | "console";
   readonly error?: string;
 };
 
@@ -172,6 +174,7 @@ async function attemptSend(settings: SmtpSettings | null, mail: RenderedMail): P
 
 export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
   const settings = await readSmtpSettings();
+  const transport = settings ? "smtp" : "console";
 
   const log = await db.emailLog.create({
     data: {
@@ -188,7 +191,7 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
         body: { text: mail.text, html: mail.html },
         // Recorded so the log screen does not report a message as delivered
         // when it was only printed. Phase 9 shows this column.
-        transport: settings ? "smtp" : "console",
+        transport,
       },
       ...(mail.relatedType ? { relatedType: mail.relatedType } : {}),
       ...(mail.relatedId ? { relatedId: mail.relatedId } : {}),
@@ -202,12 +205,12 @@ export async function sendMail(mail: OutgoingMail): Promise<SendOutcome> {
       where: { id: log.id },
       data: { status: "SENT", attempts: 1, sentAt: new Date() },
     });
-    return { sent: true, logId: log.id };
+    return { sent: true, transport, logId: log.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[mail] send failed", mail.template, message);
     await recordFailure(log.id, 1, message);
-    return { sent: false, logId: log.id, error: message };
+    return { sent: false, transport, logId: log.id, error: message };
   }
 }
 

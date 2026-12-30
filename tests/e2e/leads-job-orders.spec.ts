@@ -80,7 +80,9 @@ test("status, assign, note, reply and regenerating the PDF all work", async ({ p
 
   await page.getByLabel("Reply by email").fill("Your job order is confirmed.");
   await page.getByRole("button", { name: "Send reply" }).click();
-  await expect(page.getByText("Reply sent.")).toBeVisible();
+  await expect(
+    page.getByText(/^Nothing was sent: the site has no e-mail settings yet/),
+  ).toBeVisible();
 
   const mail = await findEmailLogFor("job_order", id);
   expect(mail).not.toBeNull();

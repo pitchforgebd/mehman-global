@@ -66,6 +66,42 @@ describe("createRedirect", () => {
     expect(db.redirect.create).not.toHaveBeenCalled();
   });
 
+  it("stores an address the way the proxy sees it, or it would never match", async () => {
+    nothingLive();
+    db.redirect.findMany.mockResolvedValue([]);
+    db.redirect.create.mockResolvedValue({ id: "r1" });
+    const { createRedirect } = await service();
+    await createRedirect({
+      fromPath: "/Old-Page/আমাদের/",
+      toPath: "/new?ref=1#top",
+      statusCode: 301,
+      isActive: true,
+      note: null,
+    });
+    expect(db.redirect.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          fromPath: `/old-page/${encodeURIComponent("আমাদের").toLowerCase()}`,
+          toPath: "/new",
+        }),
+      }),
+    );
+  });
+
+  it("refuses an address the website answers itself, such as /team", async () => {
+    nothingLive();
+    db.redirect.findMany.mockResolvedValue([]);
+    const { createRedirect } = await service();
+    const result = await createRedirect({
+      fromPath: "/team",
+      toPath: "/about-us",
+      statusCode: 301,
+      isActive: true,
+      note: null,
+    });
+    expect(result.ok).toBe(false);
+  });
+
   it("refuses a direct loop (fromPath === toPath)", async () => {
     nothingLive();
     db.redirect.findMany.mockResolvedValue([]);

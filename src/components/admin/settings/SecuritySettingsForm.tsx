@@ -6,6 +6,7 @@ import { saveSecuritySettingsFormAction, type FormState } from "@/actions/settin
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export function SecuritySettingsForm({
   roles,
@@ -20,7 +21,7 @@ export function SecuritySettingsForm({
   );
 
   return (
-    <form action={action} className="flex max-w-xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

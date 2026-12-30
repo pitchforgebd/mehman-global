@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
 import type { TagOption } from "@/server/repositories/posts";
+import { keepValues } from "@/lib/keep-values";
 
 /** Edit or delete, from a tag's row — the same shape as `CategoryRowActions`. */
 export function TagRowActions({ tag, canDelete }: { tag: TagOption; canDelete: boolean }) {
@@ -108,7 +109,7 @@ export function TagRowActions({ tag, canDelete }: { tag: TagOption; canDelete: b
             </Button>
           </div>
         ) : (
-          <form action={editAction} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(editAction)} className="flex flex-col gap-6">
             <input type="hidden" name="id" value={tag.id} />
             {editState?.error ? <AuthNotice tone="error">{editState.error}</AuthNotice> : null}
 

@@ -109,4 +109,15 @@ describe("generateJobOrderPdf", () => {
     expect(first.byteLength).toBeGreaterThan(0);
     expect(second.byteLength).toBeGreaterThan(0);
   });
+
+  it("makes a PDF for a demand written in Bangla, which its fonts cannot draw", async () => {
+    const { generateJobOrderPdf } = await jobOrderPdf();
+    const bytes = await generateJobOrderPdf({
+      ...BASE_INPUT,
+      companyName: "মেহমান Global \u4e2d",
+      items: [{ category: "নির্মাণ", profession: "রাজমিস্ত্রি", quantity: 4, salary: "৳ 50,000" }],
+      conditions: { notes: "খাবার দেওয়া হবে. Food given." },
+    });
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
 });

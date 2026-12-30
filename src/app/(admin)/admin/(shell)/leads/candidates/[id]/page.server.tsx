@@ -96,11 +96,22 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
                 at the same time.
               </p>
             ) : isPdf ? (
-              <iframe
-                src={`/api/private/${candidate.cvFileId}`}
-                title={`${candidate.fullName}'s CV`}
-                className="h-[600px] w-full rounded-sm border border-rule"
-              />
+              <div className="flex flex-col gap-3">
+                {/* Always there: a phone and some browsers show no PDF inside a page. */}
+                <a
+                  href={`/api/private/${candidate.cvFileId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-fit text-brand underline underline-offset-4 hover:no-underline"
+                >
+                  Open the CV in a new tab
+                </a>
+                <iframe
+                  src={`/api/private/${candidate.cvFileId}`}
+                  title={`${candidate.fullName}'s CV`}
+                  className="h-[600px] w-full rounded-sm border border-rule"
+                />
+              </div>
             ) : (
               <a
                 href={`/api/private/${candidate.cvFileId}`}

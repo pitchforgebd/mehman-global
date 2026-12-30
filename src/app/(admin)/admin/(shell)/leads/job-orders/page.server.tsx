@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { PageHeader, RelativeTime, StatusPill } from "@/components/admin/Shell";
 import { Field, Input, Select } from "@/components/ui/Field";
@@ -193,6 +193,9 @@ export default async function JobOrdersPage({ searchParams }: { searchParams: Pr
           )}
         </Field>
 
+        <Button type="submit" variant="secondary" size="sm">
+          Filter
+        </Button>
         <ButtonLink href="/admin/leads/job-orders" variant="ghost" size="sm">
           Clear
         </ButtonLink>

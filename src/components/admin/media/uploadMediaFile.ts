@@ -1,4 +1,4 @@
-import { uploadDocumentMedia, uploadImageMedia, uploadSvgMedia } from "@/actions/media";
+import { submitFiles } from "@/lib/submit-files";
 import { buildImageVariants } from "@/lib/image-pipeline";
 import { fail, type Result } from "@/lib/result";
 import type { StoredMedia } from "@/server/services/media";
@@ -44,14 +44,20 @@ export async function uploadMediaFile(
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       return fail("Only PDF files can be stored here.");
     }
-    return await uploadDocumentMedia({ originalName: file.name, body: file, ...folder });
+    return await submitFiles<StoredMedia>(
+      "media-document",
+      { originalName: file.name, ...folder },
+      [{ name: file.name, blob: file }],
+    );
   }
 
   if (isSvg(file)) {
     if (!options.allowSvg) {
       return fail(IMAGE_MESSAGE);
     }
-    return await uploadSvgMedia({ originalName: file.name, body: file, ...folder });
+    return await submitFiles<StoredMedia>("media-svg", { originalName: file.name, ...folder }, [
+      { name: file.name, blob: file },
+    ]);
   }
 
   if (!file.type.startsWith("image/")) {
@@ -65,19 +71,22 @@ export async function uploadMediaFile(
 
   try {
     const built = await buildImageVariants(file);
-    return await uploadImageMedia({
-      originalName: file.name,
-      sourceBytes: file.size,
-      width: built.width,
-      height: built.height,
-      blurDataUrl: built.blurDataUrl,
-      variants: built.variants.map((variant) => ({
-        width: variant.width,
-        height: variant.height,
-        body: new Blob([variant.bytes as BlobPart], { type: built.format }),
+    return await submitFiles<StoredMedia>(
+      "media-image",
+      {
+        originalName: file.name,
+        sourceBytes: file.size,
+        width: built.width,
+        height: built.height,
+        blurDataUrl: built.blurDataUrl,
+        variants: built.variants.map(({ width, height }) => ({ width, height })),
+        ...folder,
+      },
+      built.variants.map((variant) => ({
+        name: `${variant.width}`,
+        blob: new Blob([variant.bytes as BlobPart], { type: built.format }),
       })),
-      ...folder,
-    });
+    );
   } catch {
     return fail("This browser could not process that image.");
   }

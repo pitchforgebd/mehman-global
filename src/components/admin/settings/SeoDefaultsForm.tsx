@@ -6,6 +6,7 @@ import { saveSeoSettingsFormAction, type FormState } from "@/actions/settings-se
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type SeoDefaultsValues = {
   readonly titleTemplate: string;
@@ -30,7 +31,7 @@ export function SeoDefaultsForm({ values }: { values: SeoDefaultsValues }) {
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

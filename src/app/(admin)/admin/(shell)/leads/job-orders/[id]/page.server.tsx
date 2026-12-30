@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { JobOrderDetailPanel } from "@/components/admin/leads/JobOrderDetailPanel";
 import { PageHeader, RelativeTime, StatusPill } from "@/components/admin/Shell";
 import { requireScreen } from "@/server/auth/guards";
-import { getJobOrder } from "@/server/repositories/job-orders";
+import { getJobOrder, type JobOrderDetail } from "@/server/repositories/job-orders";
 import { listAssignableUsers } from "@/server/repositories/users";
 import { listLeadActivity } from "@/server/repositories/lead-activity";
 import type { LeadStatus } from "@/generated/prisma/client";
+import { LeadFiles } from "@/components/admin/leads/LeadFiles";
+import { listLeadFiles } from "@/server/repositories/lead-files";
 
 export const metadata: Metadata = { title: "Job Order" };
 
@@ -69,6 +71,21 @@ const CONDITION_LABELS: readonly [keyof Conditions, string][] = [
   ["notes", "Additional terms"],
 ];
 
+/** The optional answers about one trade, which were only ever in the PDF. */
+function itemDetails(item: JobOrderDetail["items"][number]): string[] {
+  const answers: [string, string | null][] = [
+    ["Age", item.ageRequirement],
+    ["Visa profession", item.visaProfession],
+    ["Project", item.projectReference],
+    ["Trade test centre", item.tradeTestCentre],
+    ["Experience", item.experience],
+    ["Visa arrangement", item.visaArrangement],
+    ["Deployment", item.deploymentPeriod],
+    ["Notes", item.description],
+  ];
+  return answers.flatMap(([label, value]) => (value ? [`${label}: ${value}`] : []));
+}
+
 /**
  * One job order in full — docs/10 section 6, Phase 8b: status, assignee,
  * the manpower requirements table, conditions grid, PDF download/
@@ -81,9 +98,10 @@ export default async function JobOrderDetailPage({ params }: { params: Promise<{
   const jobOrder = await getJobOrder(id);
   if (!jobOrder) notFound();
 
-  const [assignable, activity] = await Promise.all([
+  const [assignable, activity, files] = await Promise.all([
     listAssignableUsers(),
     listLeadActivity("job_order", id),
+    listLeadFiles("job_order", id),
   ]);
 
   const conditions = (jobOrder.conditions ?? {}) as Conditions;
@@ -142,7 +160,14 @@ export default async function JobOrderDetailPage({ params }: { params: Promise<{
                 <tbody>
                   {jobOrder.items.map((item) => (
                     <tr key={item.id} className="border-b border-rule last:border-b-0">
-                      <td className="px-2 py-2 text-ink-2">{item.profession}</td>
+                      <td className="px-2 py-2 text-ink-2">
+                        {item.profession}
+                        {itemDetails(item).map((line) => (
+                          <span key={line} className="block text-xs text-ink-3">
+                            {line}
+                          </span>
+                        ))}
+                      </td>
                       <td className="px-2 py-2 text-ink-2">{item.category}</td>
                       <td className="px-2 py-2 text-end text-ink-2">{item.quantity}</td>
                       <td className="px-2 py-2 text-ink-2">{item.salary}</td>
@@ -164,6 +189,8 @@ export default async function JobOrderDetailPage({ params }: { params: Promise<{
               ))}
             </dl>
           </section>
+
+          <LeadFiles files={files} />
 
           <JobOrderDetailPanel
             jobOrderId={jobOrder.id}

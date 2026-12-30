@@ -6,6 +6,7 @@ import { saveGeneralSettingsFormAction, type FormState } from "@/actions/setting
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type GeneralSettingsValues = {
   readonly siteName: string;
@@ -28,7 +29,7 @@ export function GeneralSettingsForm({ values }: { values: GeneralSettingsValues 
   );
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-4">
+    <form onSubmit={keepValues(action)} className="flex max-w-2xl flex-col gap-4">
       {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
       {state?.notice ? <AuthNotice tone="info">{state.notice}</AuthNotice> : null}
 

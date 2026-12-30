@@ -3,6 +3,7 @@ import "server-only";
 import { parseCsv, toCsv } from "@/lib/csv";
 import { fail, ok, type Result } from "@/lib/result";
 import { routes } from "@/content/fixtures/routes";
+import { isReservedSlug } from "@/lib/reserved-slugs";
 import { db } from "@/server/db";
 import {
   activeRedirectsByFromPath,
@@ -52,6 +53,8 @@ const STATIC_PATHS = new Set(routes.map((route) => route.path));
 async function isLivePath(path: string): Promise<boolean> {
   if (STATIC_PATHS.has(path)) return true;
   if (RESERVED_PATHS.some((pattern) => pattern.test(path))) return true;
+  // The list pages the dashboard fills: /team, /countries and the rest.
+  if (isReservedSlug(path.slice(1))) return true;
 
   if (path.startsWith("/blog/category/")) {
     const slug = path.slice("/blog/category/".length);
@@ -69,8 +72,14 @@ function normalizePath(value: string): string | null {
   const trimmed = value.trim();
   if (!trimmed.startsWith("/")) return null;
   if (/\s/.test(trimmed)) return null;
-  if (trimmed === "/") return "/";
-  return trimmed.replace(/\/+$/, "");
+  // As the proxy sees it: the path alone, in small letters, with anything that
+  // is not plain ASCII percent-encoded. Stored any other way it never matched.
+  const path = (trimmed.split(/[?#]/)[0] ?? "").replace(/\/+$/, "") || "/";
+  try {
+    return encodeURI(decodeURI(path)).toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 function isAbsoluteUrl(value: string): boolean {

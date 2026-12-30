@@ -3,7 +3,7 @@ import "server-only";
 import type { CandidateStatus } from "@/generated/prisma/client";
 import { fail, ok, type Result } from "@/lib/result";
 import { leadReplyEmail } from "@/server/mail/templates/leads";
-import { sendMail } from "@/server/mail/transport";
+import { sendLeadReply } from "@/server/services/lead-reply";
 import { db } from "@/server/db";
 import { recordLeadActivity } from "@/server/repositories/lead-activity";
 import { insertCandidateApplication } from "@/server/repositories/candidates";
@@ -159,7 +159,7 @@ export async function replyToCandidate(input: {
   });
   if (!candidate) return fail("This application no longer exists.");
 
-  await sendMail(
+  const sent = await sendLeadReply(
     leadReplyEmail({
       to: candidate.email,
       leadName: candidate.fullName,
@@ -169,6 +169,7 @@ export async function replyToCandidate(input: {
       relatedId: input.id,
     }),
   );
+  if (!sent.ok) return sent;
 
   await recordLeadActivity({
     leadType: "candidate",

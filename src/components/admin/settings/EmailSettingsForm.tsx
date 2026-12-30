@@ -10,6 +10,7 @@ import {
 import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 export type EmailSettingsValues = {
   readonly host: string;
@@ -47,7 +48,7 @@ export function EmailSettingsForm({
 
   return (
     <div className="flex max-w-2xl flex-col gap-10">
-      <form action={saveAction} className="flex flex-col gap-4">
+      <form onSubmit={keepValues(saveAction)} className="flex flex-col gap-4">
         {saveState?.error ? <AuthNotice tone="error">{saveState.error}</AuthNotice> : null}
         {saveState?.notice ? <AuthNotice tone="info">{saveState.notice}</AuthNotice> : null}
 
@@ -195,7 +196,7 @@ export function EmailSettingsForm({
           Sends a short message to your own signed-in email address using the settings saved above.
         </p>
 
-        <form action={testAction}>
+        <form onSubmit={keepValues(testAction)}>
           {testState?.error ? <AuthNotice tone="error">{testState.error}</AuthNotice> : null}
           {testState?.notice ? <AuthNotice tone="info">{testState.notice}</AuthNotice> : null}
 

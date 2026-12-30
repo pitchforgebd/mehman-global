@@ -4,15 +4,13 @@ import { Controller, useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useId, useState } from "react";
 
-import {
-  submitCandidateCv,
-  submitContact,
-  submitConsultation,
-  submitQuickJobDemand,
-} from "@/actions/public-forms";
+import { submitContact, submitConsultation } from "@/actions/public-forms";
+import { settled } from "@/lib/result";
+import { submitFiles } from "@/lib/submit-files";
 import { Button } from "@/components/ui/Button";
 import {
   CaptchaField,
+  FormAlert,
   ConsentField,
   FileField,
   fileError,
@@ -90,7 +88,9 @@ export function ContactForm() {
   }
 
   async function onValid(values: ContactValues) {
-    const result = await submitContact({ ...values, formToken: captcha.token ?? "" });
+    const result = await settled(() =>
+      submitContact({ ...values, formToken: captcha.token ?? "" }),
+    );
     if (!result.ok) {
       setError("root", { type: "server", message: result.error });
       return;
@@ -106,11 +106,7 @@ export function ContactForm() {
     >
       <Honeypot register={register("website")} />
 
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
+      <FormAlert message={errors.root?.message} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -212,7 +208,9 @@ export function ConsultationForm() {
   }
 
   async function onValid(values: ConsultationValues) {
-    const result = await submitConsultation({ ...values, formToken: captcha.token ?? "" });
+    const result = await settled(() =>
+      submitConsultation({ ...values, formToken: captcha.token ?? "" }),
+    );
     if (!result.ok) {
       setError("root", { type: "server", message: result.error });
       return;
@@ -228,11 +226,7 @@ export function ConsultationForm() {
     >
       <Honeypot register={register("website")} />
 
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
+      <FormAlert message={errors.root?.message} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -352,13 +346,14 @@ export function QuickJobDemandForm() {
     // claims — see the module comment above.
     const file = values.attachment?.[0] as unknown as File | undefined;
 
-    const result = await submitQuickJobDemand(
+    const result = await submitFiles<null>(
+      "quick-demand",
       {
         ...values,
         attachment: file ? [{ name: file.name, size: file.size }] : undefined,
         formToken: captcha.token ?? "",
       },
-      file ? { name: file.name, blob: file } : null,
+      file ? [{ name: file.name, blob: file }] : [],
     );
 
     if (!result.ok) {
@@ -379,11 +374,7 @@ export function QuickJobDemandForm() {
     >
       <Honeypot register={register("website")} />
 
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
+      <FormAlert message={errors.root?.message} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -526,9 +517,10 @@ export function CandidateCvForm({
   async function onValid(values: CandidateCvValues) {
     const file = values.cv[0] as unknown as File;
 
-    const result = await submitCandidateCv(
+    const result = await submitFiles<null>(
+      "candidate-cv",
       { ...values, cv: [{ name: file.name, size: file.size }], formToken: captcha.token ?? "" },
-      { name: file.name, blob: file },
+      [{ name: file.name, blob: file }],
     );
 
     if (!result.ok) {
@@ -554,11 +546,7 @@ export function CandidateCvForm({
     >
       <Honeypot register={register("website")} />
 
-      {errors.root?.message ? (
-        <p className="text-sm text-danger" role="alert">
-          {errors.root.message}
-        </p>
-      ) : null}
+      <FormAlert message={errors.root?.message} />
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField

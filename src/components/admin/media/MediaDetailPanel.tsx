@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
 import { removeMedia, saveMediaMeta } from "@/actions/media";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * The detail drawer — docs/06 section 3.
@@ -147,7 +148,7 @@ export function MediaDetailPanel({
            same page and has a folder select of its own: two elements with
            `id="folder"` would give both `<label for="folder">` the first one,
            and clicking the panel's label would focus the filter. */
-        <form action={save} className="flex flex-col gap-4">
+        <form onSubmit={keepValues(save)} className="flex flex-col gap-4">
           <Field
             id="detail-alt"
             label="Alt text"

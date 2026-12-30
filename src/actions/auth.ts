@@ -13,6 +13,7 @@ import {
   destroySession,
   markTwoFactorOk,
   revokeSessions,
+  type ActiveSession,
 } from "@/server/auth/session";
 import { getSession } from "@/server/auth/guards";
 import {
@@ -372,6 +373,15 @@ export async function sendInvite(input: {
     : fail("The invitation could not be emailed. Check SMTP settings.");
 }
 
+/**
+ * Whether this sign-in still owes its second factor. Such a session may do one
+ * thing, enter the code: with the password alone it could otherwise switch the
+ * second factor off, or replace it with its own (D-176).
+ */
+function awaitsCode(session: ActiveSession): boolean {
+  return session.user.totpEnabled && !session.twoFactorOk;
+}
+
 /* ── changing your own password ─────────────────────────────────────────── */
 
 const changePasswordSchema = z.strictObject({
@@ -381,7 +391,7 @@ const changePasswordSchema = z.strictObject({
 
 export async function changeOwnPassword(input: unknown): Promise<Result<null>> {
   const session = await getSession();
-  if (!session) return fail("Your session has ended. Sign in again.");
+  if (!session || awaitsCode(session)) return fail("Your session has ended. Sign in again.");
 
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) return fail("Please check the highlighted fields.");
@@ -621,7 +631,7 @@ const enableSchema = z.strictObject({
  */
 export async function enableOwnTotp(input: unknown): Promise<Result<{ recoveryCodes: string[] }>> {
   const session = await getSession();
-  if (!session) return fail("Your session has ended. Sign in again.");
+  if (!session || awaitsCode(session)) return fail("Your session has ended. Sign in again.");
 
   const parsed = enableSchema.safeParse(input);
   if (!parsed.success) return fail("Enter the six-digit code from your authenticator.");
@@ -644,7 +654,7 @@ const disableSchema = z.strictObject({ password: z.string().min(1).max(128) });
 /** Turn it off, which needs the password — a borrowed session must not. */
 export async function disableOwnTotp(input: unknown): Promise<Result<null>> {
   const session = await getSession();
-  if (!session) return fail("Your session has ended. Sign in again.");
+  if (!session || awaitsCode(session)) return fail("Your session has ended. Sign in again.");
 
   const parsed = disableSchema.safeParse(input);
   if (!parsed.success) return fail("Enter your password.");

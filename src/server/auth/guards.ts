@@ -48,6 +48,9 @@ export async function requireUser(next?: string): Promise<ActiveSession["user"]>
     const target = next ? `/admin/login?next=${encodeURIComponent(next)}` : "/admin/login";
     redirect(target);
   }
+  // Somebody with the password and not yet the code must not reach the screens
+  // that change either of them.
+  if (session.user.totpEnabled && !session.twoFactorOk) redirect("/admin/login/2fa");
   return session.user;
 }
 
@@ -115,6 +118,9 @@ export async function requirePermission(permission: Permission): Promise<ActiveS
 export async function requireScreen(permission: Permission): Promise<ActiveSession["user"]> {
   const session = await getSession();
   if (!session) redirect(`/admin/login?next=${encodeURIComponent("/admin")}`);
+  // The layout turns a half-finished sign-in away, but the page renders beside
+  // it: without this its data was in the response, behind the redirect.
+  await requireFullSession();
   if (!can(session.user, permission)) forbidden();
   return session.user;
 }

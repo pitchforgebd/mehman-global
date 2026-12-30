@@ -8,6 +8,7 @@ import { AuthNotice } from "@/components/admin/AuthSheet";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, FileInput } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * CSV import — the file's own column header row decides the field order
@@ -63,7 +64,7 @@ export function ImportRedirectsForm() {
             </Button>
           </div>
         ) : (
-          <form action={action} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
             {state?.error ? <AuthNotice tone="error">{state.error}</AuthNotice> : null}
 
             <Field id="import-redirects-file" label="CSV file" required>

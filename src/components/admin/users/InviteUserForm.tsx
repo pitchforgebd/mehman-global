@@ -6,6 +6,7 @@ import { inviteFormAction, type FormState } from "@/actions/users";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * Invite somebody — docs/06 section 3.
@@ -76,7 +77,7 @@ export function InviteUserForm({ roles }: { roles: readonly AssignableRole[] }) 
             </Button>
           </div>
         ) : (
-          <form action={action} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
             {state?.error ? (
               <p
                 role="alert"

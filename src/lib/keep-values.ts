@@ -12,7 +12,8 @@ import { startTransition, type FormEvent } from "react";
 export function keepValues(action: (data: FormData) => void) {
   return (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    const data = new FormData(event.currentTarget, submitter);
     startTransition(() => action(data));
   };
 }

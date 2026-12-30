@@ -22,7 +22,7 @@ const phone = z
   .trim()
   .min(6, "Enter a phone number")
   .max(20)
-  .regex(/^[+\d][\d\s().-]*$/, "Use digits, spaces, brackets, + or -");
+  .regex(/^[+(\d][\d\s().-]*$/, "Use digits, spaces, brackets, + or -");
 
 const consent = z.boolean().refine((value) => value, "Please agree before sending this");
 
@@ -320,7 +320,7 @@ export const CONDITIONS = {
 export const jobOrderStep3Schema = z.object({
   contractPeriod: optionalChoice(CONDITIONS.contractPeriod),
   workingHours: optionalChoice(CONDITIONS.workingHours),
-  overtime: z.string().trim().max(200).optional().or(z.literal("")),
+  overtime: z.string().trim().max(200, "Keep this to 200 characters").optional().or(z.literal("")),
   food: optionalChoice(CONDITIONS.food),
   transport: optionalChoice(CONDITIONS.transport),
   accommodation: optionalChoice(CONDITIONS.accommodation),
@@ -329,10 +329,15 @@ export const jobOrderStep3Schema = z.object({
   returnTicket: optionalChoice(CONDITIONS.returnTicket),
   serviceCharges: optionalChoice(CONDITIONS.serviceCharges),
   recruitmentMode: optionalChoice(CONDITIONS.recruitmentMode),
-  benefits: z.string().trim().max(500).optional().or(z.literal("")),
-  sponsor: z.string().trim().max(200).optional().or(z.literal("")),
-  description: z.string().trim().max(2000).optional().or(z.literal("")),
-  notes: z.string().trim().max(2000).optional().or(z.literal("")),
+  benefits: z.string().trim().max(500, "Keep this to 500 characters").optional().or(z.literal("")),
+  sponsor: z.string().trim().max(200, "Keep this to 200 characters").optional().or(z.literal("")),
+  description: z
+    .string()
+    .trim()
+    .max(2000, "Keep this to 2000 characters")
+    .optional()
+    .or(z.literal("")),
+  notes: z.string().trim().max(2000, "Keep this to 2000 characters").optional().or(z.literal("")),
 });
 
 export const jobOrderStep5Schema = z.object({ consent, ...antiSpam });

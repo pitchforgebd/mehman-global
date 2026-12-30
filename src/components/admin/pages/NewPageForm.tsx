@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input, Select } from "@/components/ui/Field";
 import type { PageOption } from "@/server/repositories/pages";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * Create a page — docs/06 section 1.
@@ -33,7 +34,7 @@ export function NewPageForm({ parentOptions }: { parentOptions: readonly PageOpt
         description="Starts empty and unpublished. Add sections once it is created."
         size="sm"
       >
-        <form action={action} className="flex flex-col gap-6">
+        <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
           {state?.error ? (
             <p
               role="alert"

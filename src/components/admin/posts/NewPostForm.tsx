@@ -6,6 +6,7 @@ import { newPostFormAction, type FormState } from "@/actions/posts";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Field, Input } from "@/components/ui/Field";
+import { keepValues } from "@/lib/keep-values";
 
 /**
  * Create a post — the same shape as `NewPageForm.tsx`: a title only, a
@@ -29,7 +30,7 @@ export function NewPostForm() {
         description="Starts empty and unpublished. Add the body and taxonomy once it is created."
         size="sm"
       >
-        <form action={action} className="flex flex-col gap-6">
+        <form onSubmit={keepValues(action)} className="flex flex-col gap-6">
           {state?.error ? (
             <p
               role="alert"

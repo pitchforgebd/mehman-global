@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
 import { cx } from "@/lib/cx";
 import type { RedirectListRow } from "@/server/seo/redirects";
+import { keepValues } from "@/lib/keep-values";
 
 const STATUS_OPTIONS = [
   { value: "301", label: "301 — Moved permanently" },
@@ -150,7 +151,7 @@ export function RedirectRowActions({ redirect }: { redirect: RedirectListRow }) 
             </Button>
           </div>
         ) : (
-          <form action={editAction} className="flex flex-col gap-6">
+          <form onSubmit={keepValues(editAction)} className="flex flex-col gap-6">
             <input type="hidden" name="id" value={redirect.id} />
             {editState?.error ? <AuthNotice tone="error">{editState.error}</AuthNotice> : null}
 
