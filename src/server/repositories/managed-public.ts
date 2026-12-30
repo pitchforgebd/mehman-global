@@ -65,7 +65,7 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
       }),
       db.companyDocument.findMany({
         where: { isVisible: true },
-        orderBy: [{ groupName: "asc" }, ...order],
+        orderBy: order,
         include: {
           pdf: { select: { fileName: true } },
           pages: {

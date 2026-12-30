@@ -50,10 +50,11 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
   if (logos.length === 0) return null;
   const more = fromScreen ? clientCopy.cardLabel : undefined;
 
-  // A marquee needs enough logos to fill the row twice over; with a handful it
-  // is one logo sliding past again and again. Below that they are the same
-  // cards in a still grid.
-  const scrolls = variant === "marquee" && logos.length >= MARQUEE_MIN;
+  // The clients run in two rows, whatever the layout says: the owner asked for
+  // it, however few there are (D-177). Typed logos do when "marquee" is chosen
+  // and there are enough of them; otherwise they are cards in a still grid.
+  const scrolls =
+    variant !== "single" && (fromScreen || (variant === "marquee" && logos.length >= MARQUEE_MIN));
   const shown = variant === "single" ? logos.slice(0, 1) : logos;
 
   return (
@@ -63,17 +64,40 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
       </Reveal>
 
       {scrolls ? (
-        <Marquee className="mt-8 py-3" speedSeconds={60}>
-          {shown.map((logo) => (
-            <LogoCard
-              key={logo.name}
-              logo={logo}
-              index={ctx.linkIndex}
-              more={more}
-              className="w-56 shrink-0"
-            />
-          ))}
-        </Marquee>
+        <Marquee
+          className="mt-6"
+          rows={marqueeRows(shown).map(({ id, logos: row, turns }) => {
+            const cards = (copy: boolean, from: number, to: number) =>
+              Array.from({ length: to - from }, (_, turn) =>
+                row.map((logo) => (
+                  <LogoCard
+                    key={`${from + turn}-${logo.name}`}
+                    logo={logo}
+                    index={ctx.linkIndex}
+                    more={more}
+                    copy={copy}
+                    className="w-48 shrink-0 sm:w-60"
+                  />
+                )),
+              );
+            const repeats = id === "two" && shown.length < TWO_SETS_MIN;
+            return {
+              id,
+              seconds: row.length * turns * SECONDS_PER_LOGO,
+              // The first turn is the real one; the rest only fill the width.
+              // A second row that repeats the first is a repeat from the start.
+              items: (
+                <>
+                  {repeats ? null : cards(false, 0, 1)}
+                  <div aria-hidden="true" className="contents">
+                    {cards(true, repeats ? 0 : 1, turns)}
+                  </div>
+                </>
+              ),
+              copy: cards(true, 0, turns),
+            };
+          })}
+        />
       ) : (
         <ul className="mt-[2.125rem] grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {shown.map((logo) => (
@@ -93,19 +117,42 @@ export function LogoWallSection({ section, ctx, headingId }: SectionProps<"logo-
   );
 }
 
-/** The fewest logos that read as a moving band rather than one logo repeating. */
+/** The fewest typed logos that read as a moving band rather than one repeating. */
 const MARQUEE_MIN = 6;
+/** From here each row has logos of its own; below it both rows carry them all. */
+const TWO_SETS_MIN = 8;
+/** Cards needed to fill the widest page once. */
+const ROW_CARDS = 8;
+/** Slow enough to read a name as it passes. */
+const SECONDS_PER_LOGO = 7;
+
+type Logos = LogoWallData["logos"];
+
+function marqueeRows(logos: Logos): { id: string; logos: Logos; turns: number }[] {
+  const split = logos.length >= TWO_SETS_MIN;
+  const rows = split
+    ? [logos.filter((_, n) => n % 2 === 0), logos.filter((_, n) => n % 2 === 1)]
+    : [logos, [...logos].reverse()];
+  return rows.map((row, n) => ({
+    id: n === 0 ? "one" : "two",
+    logos: row,
+    turns: Math.ceil(ROW_CARDS / row.length),
+  }));
+}
 
 function LogoCard({
   logo,
   index,
   more,
+  copy = false,
   className,
 }: {
   logo: LogoWallData["logos"][number];
   index: LinkIndex;
   /** Said under the logo when the card opens the client's own page. */
   more?: string | undefined;
+  /** A repeat in the moving rows: it can be clicked, and Tab passes it by. */
+  copy?: boolean;
   className?: string;
 }) {
   const card = cx(
@@ -132,6 +179,7 @@ function LogoCard({
   return (
     <NextLink
       href={resolved.href}
+      {...(copy ? { tabIndex: -1, prefetch: false } : {})}
       {...(resolved.target ? { target: resolved.target } : {})}
       {...(resolved.rel ? { rel: resolved.rel } : {})}
       {...(resolved.popup ? { "data-popup": resolved.popup } : {})}

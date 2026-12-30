@@ -196,6 +196,22 @@ describe("logo-wall from the dashboard", () => {
   });
 });
 
+describe("client logos in two moving rows", () => {
+  it("runs them for the clients on the screen, naming each once for a screen reader", () => {
+    const html = render(
+      { ...base, type: "logo-wall", variant: "grid", data: { source: "dashboard" } },
+      MANAGED,
+    );
+    expect(html.match(/animate-marquee/g)).toHaveLength(2);
+    const name = MANAGED.clients[0]!.name;
+    const spoken = html.replace(
+      /<div aria-hidden="true"[\s\S]*?(?=<div class="overflow-hidden|$)/g,
+      "",
+    );
+    expect(spoken.split(`alt="${name}"`).length - 1).toBeLessThanOrEqual(1);
+  });
+});
+
 describe("document-gallery from the dashboard", () => {
   const section = (data: Record<string, unknown>): SectionInput => ({
     ...base,
@@ -212,6 +228,16 @@ describe("document-gallery from the dashboard", () => {
     expect(html).toContain("RL-2337");
     expect(html).toContain("Ministry of Expatriates&#x27; Welfare");
     expect(html).toContain("/media/2026/12/licence.pdf");
+  });
+
+  it("keeps the order they were dragged into, whatever heading each has", () => {
+    const [first, second] = MANAGED.documents;
+    const html = render(section({ source: "dashboard" }), {
+      ...MANAGED,
+      documents: [second!, first!],
+    });
+    expect(html.indexOf(second!.title)).toBeLessThan(html.indexOf(first!.title));
+    expect(html.match(/<ul/g)).toHaveLength(1);
   });
 
   it("renders nothing without documents", () => {

@@ -184,7 +184,7 @@ function DocumentForm({
           id={`doc-group-${key}`}
           label="Heading it is filed under"
           required
-          help="For example Company licence or ISO certificates."
+          help="For example Company licence or ISO certificates. Shown in small print above the title when the two differ."
           error={firstError(fieldErrors, "groupName")}
         >
           {(props) => (

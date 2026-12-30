@@ -30,10 +30,13 @@ export function DocumentGallerySection({
   const { data, variant } = section;
   const stacked = variant === "stacked";
 
-  // `dashboard` reads the Company documents screen, grouped by each
-  // document's group name in the order the groups first appear.
-  const groups: DocumentGalleryData["groups"] =
-    data.source === "dashboard" ? groupManaged(ctx.managed.documents) : data.groups;
+  // `dashboard` reads the Licences screen: one run of cards in the order they
+  // were dragged into, four to a row. Under a heading each, as before D-177,
+  // documents that are one of a kind stood one below the other.
+  const fromScreen = data.source === "dashboard";
+  const groups: (Omit<DocumentGalleryData["groups"][number], "title"> & {
+    readonly title: string | null;
+  })[] = fromScreen ? oneRun(ctx.managed.documents) : data.groups;
 
   if (groups.length === 0) return null;
 
@@ -45,17 +48,24 @@ export function DocumentGallerySection({
 
       <div className="mt-[clamp(1.75rem,4vw,3.25rem)] flex flex-col gap-14">
         {groups.map((group) => (
-          <section key={group.title} className="flex flex-col gap-5">
-            <h3 className="text-h3">{group.title}</h3>
+          <div key={group.title ?? "all"} className="flex flex-col gap-5">
+            {group.title ? <h3 className="text-h3">{group.title}</h3> : null}
 
             <ul
               className={cx(
                 "grid gap-[1.375rem]",
-                stacked ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3",
+                stacked && !fromScreen
+                  ? "md:grid-cols-2"
+                  : "grid-cols-2 max-[420px]:grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
               )}
             >
               {group.items.map((item, index) => (
-                <Reveal as="li" key={item.title} delay={revealDelay(index)} className={CERTIFICATE}>
+                <Reveal
+                  as="li"
+                  key={`${index}-${item.title}`}
+                  delay={revealDelay(index)}
+                  className={CERTIFICATE}
+                >
                   {item.pages[0] ? (
                     // Every page can be opened, not just the first: a
                     // multi-page licence showed page one and "3 pages" with no
@@ -65,12 +75,12 @@ export function DocumentGallerySection({
                       {/* eslint-disable-next-line @next/next/no-img-element -- variants are built by the media pipeline, so the loader is bypassed on purpose */}
                       <img
                         {...mediaImgProps(item.pages[0].src)}
-                        sizes="(min-width: 1024px) 22rem, (min-width: 640px) 50vw, 100vw"
+                        sizes="(min-width: 1024px) 17rem, (min-width: 420px) 50vw, 100vw"
                         alt={item.pages[0].alt}
                         loading="lazy"
                         className={cx(
                           "w-full border border-rule object-cover object-top",
-                          stacked ? "aspect-4/3" : "aspect-3/4",
+                          stacked && !fromScreen ? "aspect-4/3" : "aspect-3/4",
                         )}
                       />
                       {item.pages.length > 1 ? (
@@ -93,7 +103,16 @@ export function DocumentGallerySection({
                     <Icon name="certificate" size="xl" decorative className="mb-4 text-brand" />
                   )}
 
-                  <h4 className="text-h3">{item.title}</h4>
+                  {group.title ? (
+                    <h4 className="text-h3">{item.title}</h4>
+                  ) : (
+                    <>
+                      {"filedUnder" in item ? (
+                        <p className="mb-1 text-sm text-ink-2">{item.filedUnder as string}</p>
+                      ) : null}
+                      <h3 className="text-h3">{item.title}</h3>
+                    </>
+                  )}
 
                   <dl className="mt-2 flex flex-col gap-1 text-base text-ink-2">
                     {item.issuer ? (
@@ -137,27 +156,26 @@ export function DocumentGallerySection({
                 </Reveal>
               ))}
             </ul>
-          </section>
+          </div>
         ))}
       </div>
     </Section>
   );
 }
 
-function groupManaged(documents: readonly ManagedDocument[]): DocumentGalleryData["groups"] {
-  const groups = new Map<string, DocumentGalleryData["groups"][number]["items"]>();
-  for (const doc of documents) {
-    const items = groups.get(doc.groupName) ?? [];
-    items.push({
-      title: doc.title,
-      pages: doc.pages.map((page) => ({ src: page.src, alt: page.alt })),
-      ...(doc.issuer ? { issuer: doc.issuer } : {}),
-      ...(doc.number ? { number: doc.number } : {}),
-      ...(doc.year ? { year: doc.year } : {}),
-      ...(doc.note ? { note: doc.note } : {}),
-      ...(doc.pdf ? { pdf: doc.pdf } : {}),
-    });
-    groups.set(doc.groupName, items);
-  }
-  return [...groups].map(([title, items]) => ({ title, items }));
+function oneRun(documents: readonly ManagedDocument[]) {
+  if (documents.length === 0) return [];
+  const items = documents.map((doc) => ({
+    ...(doc.groupName.trim().toLowerCase() === doc.title.trim().toLowerCase()
+      ? {}
+      : { filedUnder: doc.groupName }),
+    title: doc.title,
+    pages: doc.pages.map((page) => ({ src: page.src, alt: page.alt })),
+    ...(doc.issuer ? { issuer: doc.issuer } : {}),
+    ...(doc.number ? { number: doc.number } : {}),
+    ...(doc.year ? { year: doc.year } : {}),
+    ...(doc.note ? { note: doc.note } : {}),
+    ...(doc.pdf ? { pdf: doc.pdf } : {}),
+  }));
+  return [{ title: null, items }];
 }

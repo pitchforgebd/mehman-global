@@ -174,7 +174,8 @@ export type CompanyDocumentRow = {
 
 export async function listCompanyDocuments(): Promise<CompanyDocumentRow[]> {
   const rows = await db.companyDocument.findMany({
-    orderBy: [{ groupName: "asc" }, ...ORDER],
+    // The order it was dragged into, and nothing before it (D-177).
+    orderBy: ORDER,
     include: {
       pdf: { select: { originalName: true } },
       pages: { orderBy: { sortOrder: "asc" }, include: { media: { select: { fileName: true } } } },

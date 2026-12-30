@@ -182,13 +182,18 @@ export function StyleguideInteractive() {
             <DataLabel className="mb-3 block">
               Marquee — CSS keyframes, pauses on hover and focus
             </DataLabel>
-            <Marquee className="border-y border-rule py-6">
-              {["Riyadh", "Doha", "Dubai", "Kuwait City", "Muscat", "Kuala Lumpur"].map((city) => (
-                <span key={city} className="text-label whitespace-nowrap text-ink-3">
-                  {city}
-                </span>
-              ))}
-            </Marquee>
+            <Marquee
+              className="border-y border-rule"
+              rows={["one", "two"].map((id) => {
+                const cities = ["Riyadh", "Doha", "Dubai", "Kuwait City", "Muscat", "Kuala Lumpur"];
+                const items = [...cities, ...cities, ...cities].map((city, index) => (
+                  <span key={index} className="text-label whitespace-nowrap text-ink-3">
+                    {city}
+                  </span>
+                ));
+                return { id, seconds: 60, items, copy: items };
+              })}
+            />
           </div>
         </div>
       </Section>

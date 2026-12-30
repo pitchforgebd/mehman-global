@@ -1713,3 +1713,12 @@ Context: the third tester submitted every form, read every lead, and went throug
 - **Turnstile cannot be chosen**: no form draws it, so choosing it refused every message.
 
 Known and left: the SEO title template and the tagline have no effect on pages; brand colours reach only share images; leads and users cannot be deleted; failed mail has no screen.
+
+## D-177 -- Client logos in two moving rows, licences four to a row in the dragged order
+
+Date: 2026-12-30 · Phase: after the redesign · Status: accepted
+Context: the owner asked for both, and reported that dragging the licences changed nothing.
+
+- **Client logos** run in two rows, one to the right and one to the left, slowly and without end. Pointing at either, or tabbing into one, stops both. CSS only. From eight clients each row has its own; with fewer both carry them all, repeated to fill the width. Repeats are hidden from screen readers and Tab. This applies to the Clients screen's logos whatever layout the section names, so no stored page changes; typed logos keep their layout.
+- **Licences & certificates** are one run of cards, four to a row on a computer. Each used to stand under its own heading, so single documents were stacked. The heading is now small print above the title, when the two differ.
+- **Their order is the dragged one.** The lists were sorted by heading first, so a drag was saved and never seen.

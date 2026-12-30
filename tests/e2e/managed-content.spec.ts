@@ -168,7 +168,7 @@ test("what is added on the four screens shows on a page, and what is hidden or d
 
   await expect(async () => {
     await page.goto(publicPath);
-    await expect(page.getByRole("heading", { name: `${prefix} Licences` })).toBeVisible({
+    await expect(page.getByText(`${prefix} Licences`).first()).toBeVisible({
       timeout: 2000,
     });
   }).toPass({ timeout: 30_000, intervals: [1000] });
