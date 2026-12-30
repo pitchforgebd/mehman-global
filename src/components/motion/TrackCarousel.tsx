@@ -129,8 +129,9 @@ export function TrackCarousel({
         tabIndex={0}
         aria-label={label}
         // `-mx-4 px-4` lets a card's focus ring and border breathe at the edges
-        // without the track clipping them.
-        className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-5 overflow-x-auto px-4 pb-2 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        // without the track clipping them; `scroll-px-4` snaps the first card to
+        // the heading's edge rather than to the track's.
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-5 overflow-x-auto px-4 pb-2 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item, i) => (
           <li key={i} className={WIDTHS[perView]}>

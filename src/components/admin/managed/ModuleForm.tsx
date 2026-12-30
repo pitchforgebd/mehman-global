@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FormButtons, FormError, firstError } from "@/components/admin/managed/FormParts";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { FieldErrors, Result } from "@/lib/result";
+import { settled, type FieldErrors, type Result } from "@/lib/result";
 
 /** Saving, and what went wrong, for the forms on the D-168 screens. */
 export function useModuleForm(done: () => void) {
@@ -20,7 +20,7 @@ export function useModuleForm(done: () => void) {
     setPending(true);
     setError(null);
     setFieldErrors(undefined);
-    const result = await run();
+    const result = await settled(run);
     setPending(false);
     if (!result.ok) {
       setError(result.error);

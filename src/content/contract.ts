@@ -566,6 +566,11 @@ export type ManagedContent = {
   readonly countries: readonly ManagedCountry[];
   /** Visible members, in admin order. */
   readonly team: readonly ManagedTeamMember[];
+  /**
+   * Lists that hold entries, all of them hidden. Somebody chose to show none,
+   * so the words typed into the section must not come back in their place.
+   */
+  readonly allHidden?: readonly ("job-categories" | "for-employers" | "countries")[];
   readonly teamHeading: TeamHeading;
 };
 

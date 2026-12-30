@@ -154,6 +154,7 @@ function SlideForm({
             </Button>
           </div>
         ))}
+        <PickerError message={form.errorOf("buttons")} />
         {buttons.length < 2 ? (
           <Button
             type="button"

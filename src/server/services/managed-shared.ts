@@ -39,3 +39,10 @@ export function sameMembers(ids: readonly string[], existing: readonly string[])
   const known = new Set(existing);
   return ids.every((id) => known.has(id)) && new Set(ids).size === ids.length;
 }
+
+/** The place after the last entry. A count would repeat a number once something was deleted. */
+export function nextPosition(last: {
+  readonly _max: { readonly sortOrder: number | null };
+}): number {
+  return (last._max.sortOrder ?? -1) + 1;
+}

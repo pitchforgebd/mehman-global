@@ -5,7 +5,7 @@ import type { RichDoc } from "@/lib/rich-doc";
 import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 import { docColumn } from "@/server/services/site-modules";
 
 /** The Clients screen's writes — the logos the home page's client wall shows. */
@@ -20,7 +20,7 @@ export async function addClients(items: readonly NewClient[]): Promise<Result<{ 
   );
   if (problem) return fail(problem);
 
-  const start = await db.client.count();
+  const start = nextPosition(await db.client.aggregate({ _max: { sortOrder: true } }));
   await db.client.createMany({
     data: items.map((item, index) => ({
       name: item.name,

@@ -153,7 +153,12 @@ export function LinkValuePicker({
 
       {value.kind === "url" ? (
         <div className="flex flex-col gap-4">
-          <Field id={`${id}-href`} label="Address" required help="https://, mailto: or tel: only">
+          <Field
+            id={`${id}-href`}
+            label="Address"
+            required
+            help="A page on this site such as /contact-us, or an https://, mailto: or tel: address"
+          >
             {(props) => (
               <Input
                 {...props}

@@ -1675,3 +1675,17 @@ Context: the owner asked for a "Company profile" button in the footer that opens
 - **Reused what was there.** Settings > Header & footer already stored a PDF (`footer.companyProfileMediaId`) and the footer showed it as an underlined "Download our company profile" line. It is now an outline button, "Company profile", with the PDF icon, opening in a new tab. No migration and no new setting.
 - **Opens, rather than downloads.** `/media` serves a PDF as `application/pdf` with no attachment header, so the browser's own viewer shows it. The response also carries `sandbox` in its CSP, added for SVGs; Chrome was checked to open the PDF in its viewer with that header, so the header stays as it is.
 - **Accessible name** starts with the visible words, "Company profile (PDF, opens in a new tab)", so speech input and screen readers agree (WCAG 2.5.3).
+
+## D-175 -- What the system test of every feature changed
+
+Date: 2026-12-30 · Phase: after the redesign · Status: accepted
+Context: the owner asked for a full test of the site and the dashboard: does what is added show, what is edited change, what is removed go away. Three testers worked in parallel, each on its own copy of the site and database.
+
+- **Addresses the website uses itself** (`src/lib/reserved-slugs.ts`) are refused for pages and services alike. A service called "Team" used to save at `/team`, where the Team page answers.
+- **An old redirect never hides a live page.** Moving something leaves a redirect behind, and the proxy follows redirects first, so a new page or service at that address could not be reached. Saving a service, changing a page's address and publishing a page now switch such a redirect off.
+- **A lost connection is a message.** `settled()` in `src/lib/result.ts` turns a request that never came back into a failure the form shows; the button used to stay on "Saving…" and the typing was lost with the dialog.
+- **All hidden is not empty.** Hiding every category, solution or country now leaves its part of Home out. An empty list still shows the typed cards. The hero keeps its typed slides either way, because Home needs its heading.
+- **New entries go after the last one**, from the highest position rather than a count, which repeated a number once something had been deleted.
+- **A button to a section that is hidden is left out** (`SectionRenderer`).
+- **Long words and pasted links break** on the public site instead of pushing a phone's page sideways.
+- Smaller: the card slider starts in line with its heading; a dragged list no longer flashes its old order; a long logo file name no longer costs the whole batch; a bad button address says so on the buttons.

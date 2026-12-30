@@ -5,7 +5,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import type { TeamHeading } from "@/content/team";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 import { writeSettingsGroup } from "@/server/settings/repo";
 
 /** The Team screen's writes (D-173): members, their order and the section's heading. */
@@ -38,7 +38,7 @@ export async function saveTeamMember(
     await publishContent(["managed"]);
     return ok({ id });
   }
-  const sortOrder = await db.teamMember.count();
+  const sortOrder = nextPosition(await db.teamMember.aggregate({ _max: { sortOrder: true } }));
   const created = await db.teamMember.create({
     data: { ...input, sortOrder },
     select: { id: true },

@@ -341,6 +341,10 @@ body:has(main > section:last-of-type [data-closing-cta]) [data-footer-cta] {
     --weight-h3: 650;
     --size-label: 1rem;
     font-size: 1.0625rem;
+    /* A pasted link or a very long word breaks instead of pushing a phone's
+       page sideways. `anywhere`, not `break-word`: grid and flex items must be
+       allowed to shrink for it. */
+    overflow-wrap: anywhere;
   }
 
   html {

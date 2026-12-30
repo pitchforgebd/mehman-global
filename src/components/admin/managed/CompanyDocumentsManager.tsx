@@ -24,7 +24,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/icons/Icon";
-import type { FieldErrors } from "@/lib/result";
+import { settled, type FieldErrors } from "@/lib/result";
 import type { CompanyDocumentRow } from "@/server/repositories/managed-admin";
 
 /**
@@ -161,9 +161,9 @@ function DocumentForm({
       isVisible,
       pages: pages.map((page) => ({ mediaId: page.mediaId, alt: page.alt })),
     };
-    const result = row
-      ? await saveCompanyDocument({ id: row.id, ...payload })
-      : await addCompanyDocument(payload);
+    const result = await settled(() =>
+      row ? saveCompanyDocument({ id: row.id, ...payload }) : addCompanyDocument(payload),
+    );
     setPending(false);
     if (!result.ok) {
       setError(result.error);

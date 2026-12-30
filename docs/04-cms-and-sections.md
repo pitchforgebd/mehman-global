@@ -167,7 +167,7 @@ Edited in Settings / Menus, rendered by layout:
 
 ## Sections fed by the D-168 screens
 
-A list replaces what is typed into its section once it has an entry; an empty list leaves the typed content alone.
+A list replaces what is typed into its section once it has an entry; an empty list leaves the typed content alone. When every category, solution or country is hidden, that part of the page is left out (D-175).
 
 | Section | Reads | How |
 |---|---|---|

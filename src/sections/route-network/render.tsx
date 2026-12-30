@@ -27,6 +27,7 @@ export function RouteNetworkSection({ section, ctx, headingId }: SectionProps<"r
   // The Countries screen, once it has any, replaces the flags typed here. The
   // detailed list is a page's own and keeps what was typed (D-168).
   const kept = variant === "cards" ? ctx.managed.countries : [];
+  if (variant === "cards" && ctx.managed.allHidden?.includes("countries")) return null;
   const cards: CountryCard[] =
     kept.length > 0
       ? kept

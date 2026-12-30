@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { FieldErrors } from "@/lib/result";
+import { settled, type FieldErrors } from "@/lib/result";
 import { parseYouTubeId, youtubeWatchUrl } from "@/lib/youtube";
 import type { VideoRow } from "@/server/repositories/managed-admin";
 
@@ -125,7 +125,9 @@ function VideoForm({
       duration: duration.trim() ? duration : null,
       isVisible,
     };
-    const result = row ? await saveVideo({ id: row.id, ...payload }) : await addVideo(payload);
+    const result = await settled(() =>
+      row ? saveVideo({ id: row.id, ...payload }) : addVideo(payload),
+    );
     setPending(false);
     if (!result.ok) {
       setError(result.error);

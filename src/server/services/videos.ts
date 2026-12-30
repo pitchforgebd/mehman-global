@@ -4,7 +4,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { parseYouTubeId } from "@/lib/youtube";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 
 /** The Videos screen's writes. A video is a YouTube id; nothing is uploaded or proxied. */
 
@@ -35,7 +35,7 @@ export async function createVideo(input: VideoInput): Promise<Result<{ id: strin
   const parsed = await checked(input);
   if (!parsed.ok) return parsed;
 
-  const count = await db.video.count();
+  const count = nextPosition(await db.video.aggregate({ _max: { sortOrder: true } }));
   const row = await db.video.create({
     data: {
       title: input.title,

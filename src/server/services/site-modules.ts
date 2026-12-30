@@ -13,7 +13,7 @@ import { slugify } from "@/lib/slug";
 import type { LinkValue } from "@/sections/link";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 
 /**
  * Hero slides, the welcome popup, job seeker categories, employer solutions
@@ -58,7 +58,7 @@ export async function saveHeroSlide(id: string | null, input: HeroSlideInput): P
     await db.heroSlide.update({ where: { id }, data });
     return await published({ id });
   }
-  const sortOrder = await db.heroSlide.count();
+  const sortOrder = nextPosition(await db.heroSlide.aggregate({ _max: { sortOrder: true } }));
   return await published(
     await db.heroSlide.create({ data: { ...data, sortOrder }, select: { id: true } }),
   );
@@ -117,7 +117,7 @@ export async function saveWelcomePopup(
     await db.welcomePopup.update({ where: { id }, data: input });
     return await published({ id });
   }
-  const sortOrder = await db.welcomePopup.count();
+  const sortOrder = nextPosition(await db.welcomePopup.aggregate({ _max: { sortOrder: true } }));
   return await published(
     await db.welcomePopup.create({ data: { ...input, sortOrder }, select: { id: true } }),
   );
@@ -194,7 +194,9 @@ export async function saveOffering(
     await db.offering.update({ where: { id }, data });
     return await published({ id });
   }
-  const sortOrder = await db.offering.count({ where: { kind } });
+  const sortOrder = nextPosition(
+    await db.offering.aggregate({ where: { kind }, _max: { sortOrder: true } }),
+  );
   return await published(
     await db.offering.create({ data: { ...data, kind, sortOrder }, select: { id: true } }),
   );
@@ -286,7 +288,7 @@ export async function saveCountry(id: string | null, input: CountryInput): Promi
     await db.country.update({ where: { id }, data });
     return await published({ id });
   }
-  const sortOrder = await db.country.count();
+  const sortOrder = nextPosition(await db.country.aggregate({ _max: { sortOrder: true } }));
   return await published(
     await db.country.create({ data: { ...data, sortOrder }, select: { id: true } }),
   );

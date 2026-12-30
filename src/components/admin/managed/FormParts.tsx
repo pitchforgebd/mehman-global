@@ -21,7 +21,9 @@ export function FormError({ message }: { message: string | null }) {
 }
 
 export function firstError(errors: FieldErrors | undefined, name: string): string | undefined {
-  return errors?.[name]?.[0];
+  // A field with parts reports them by path: `buttons.0.href` belongs to `buttons`.
+  const nested = Object.keys(errors ?? {}).find((key) => key.startsWith(`${name}.`));
+  return errors?.[name]?.[0] ?? (nested ? errors?.[nested]?.[0] : undefined);
 }
 
 export function FormButtons({

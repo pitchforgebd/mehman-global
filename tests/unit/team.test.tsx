@@ -22,7 +22,7 @@ const { db, publishContent } = vi.hoisted(() => ({
     teamMember: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
-      count: vi.fn(),
+      aggregate: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -141,7 +141,8 @@ describe("the team service", () => {
   };
 
   it("adds a person at the end of the list and publishes", async () => {
-    db.teamMember.count.mockResolvedValue(3);
+    // Two people left after a deletion: a count would reuse a taken place.
+    db.teamMember.aggregate.mockResolvedValue({ _max: { sortOrder: 2 } });
     db.teamMember.create.mockResolvedValue({ id: "new" });
     const result = await (await service()).saveTeamMember(null, input);
     expect(result).toEqual({ ok: true, data: { id: "new" } });

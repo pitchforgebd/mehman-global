@@ -20,7 +20,7 @@ import {
 import { ManagedRows } from "@/components/admin/managed/ManagedRows";
 import { Checkbox, Field, Input, Select } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { FieldErrors } from "@/lib/result";
+import { settled, type FieldErrors } from "@/lib/result";
 import type { GalleryImageRow } from "@/server/repositories/managed-admin";
 
 /**
@@ -51,13 +51,15 @@ export function AlbumImages({
           max={40}
           title="Add photographs"
           onUploaded={async (items) => {
-            const result = await addGalleryImages({
-              albumId,
-              items: items.map((item) => ({
-                mediaId: item.mediaId,
-                alt: item.label || "Photograph",
-              })),
-            });
+            const result = await settled(() =>
+              addGalleryImages({
+                albumId,
+                items: items.map((item) => ({
+                  mediaId: item.mediaId,
+                  alt: item.label || "Photograph",
+                })),
+              }),
+            );
             if (!result.ok) {
               toast(result.error, "error");
               return;
@@ -123,14 +125,16 @@ function ImageForm({ row, done }: { row: GalleryImageRow; done: () => void }) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const result = await saveGalleryImage({
-      id: row.id,
-      alt,
-      caption: caption.trim() ? caption : null,
-      size,
-      showOnHome,
-      isVisible,
-    });
+    const result = await settled(() =>
+      saveGalleryImage({
+        id: row.id,
+        alt,
+        caption: caption.trim() ? caption : null,
+        size,
+        showOnHome,
+        isVisible,
+      }),
+    );
     setPending(false);
     if (!result.ok) {
       setError(result.error);

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Checkbox, Field, Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { FieldErrors } from "@/lib/result";
+import { settled, type FieldErrors } from "@/lib/result";
 import type { AlbumRow } from "@/server/repositories/managed-admin";
 
 /**
@@ -44,7 +44,7 @@ export function GalleryAlbums({
     event.preventDefault();
     setPending(true);
     setError(null);
-    const result = await addAlbum({ title });
+    const result = await settled(() => addAlbum({ title }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);
@@ -142,7 +142,7 @@ function AlbumForm({ row, done }: { row: AlbumRow; done: () => void }) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const result = await saveAlbum({ id: row.id, title, isVisible });
+    const result = await settled(() => saveAlbum({ id: row.id, title, isVisible }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);

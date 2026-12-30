@@ -3,7 +3,7 @@ import "server-only";
 import { fail, ok, type Result } from "@/lib/result";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 
 /**
  * The Company documents screen's writes — licences, certificates and letters
@@ -53,7 +53,7 @@ export async function createCompanyDocument(
   const problem = await problemWith(input);
   if (problem) return fail(problem);
 
-  const count = await db.companyDocument.count();
+  const count = nextPosition(await db.companyDocument.aggregate({ _max: { sortOrder: true } }));
   const row = await db.companyDocument.create({
     data: {
       ...fieldsOf(input),

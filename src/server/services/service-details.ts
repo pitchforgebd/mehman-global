@@ -3,6 +3,7 @@ import "server-only";
 import { isProtectedPage } from "@/lib/protected-pages";
 import { fail, ok, type Result } from "@/lib/result";
 import type { RichDoc } from "@/lib/rich-doc";
+import { RESERVED_SLUGS } from "@/lib/reserved-slugs";
 import { slugify } from "@/lib/slug";
 import { nextFree } from "@/lib/entry-slugs";
 import { publishContent } from "@/server/cache/publish";
@@ -22,17 +23,6 @@ import { docColumn } from "@/server/services/site-modules";
  * written here, which is what makes `restoreSections` possible.
  */
 const GONE = "That service no longer exists. Reload the page.";
-
-/** Addresses the application answers itself. */
-const RESERVED = new Set([
-  "admin",
-  "api",
-  "blog",
-  "clients",
-  "countries",
-  "for-employers",
-  "job-categories",
-]);
 
 export type ServiceInput = {
   readonly title: string;
@@ -80,7 +70,7 @@ export async function saveService(
     where: id ? { id: { not: id } } : {},
     select: { slug: true },
   });
-  const taken = new Set([...others.map((row) => row.slug), ...RESERVED]);
+  const taken = new Set([...others.map((row) => row.slug), ...RESERVED_SLUGS]);
   const slug = input.slug || current?.slug || nextFree(slugify(input.title) || "service", taken);
   if (slug !== current?.slug) {
     const message = taken.has(slug)
@@ -109,13 +99,27 @@ export async function saveService(
   const seo = { metaTitle: input.seoTitle, metaDescription: input.seoDescription };
 
   const savedId = await db.$transaction(async (tx) => {
+    // A redirect away from the address now in use would hide the page, for a
+    // new service as much as for one that moves.
+    if (slug !== current?.slug) {
+      await tx.redirect.updateMany({
+        where: { fromPath: pathOf(slug) },
+        data: { isActive: false },
+      });
+    }
     if (!id) {
       const created = await tx.page.create({
         data: {
           ...page,
           template: "SERVICE",
           isServicePage: true,
-          serviceOrder: await tx.page.count({ where: { isServicePage: true } }),
+          serviceOrder:
+            ((
+              await tx.page.aggregate({
+                where: { isServicePage: true },
+                _max: { serviceOrder: true },
+              })
+            )._max.serviceOrder ?? -1) + 1,
           service: { create: detail },
           seo: { create: seo },
         },
@@ -140,13 +144,6 @@ export async function saveService(
         where: { fromPath: pathOf(current.slug) },
         create: { fromPath: pathOf(current.slug), toPath: pathOf(slug) },
         update: { toPath: pathOf(slug), isActive: true },
-      });
-    }
-    // A redirect away from the address now in use would hide the page.
-    if (current && slug !== current.slug) {
-      await tx.redirect.updateMany({
-        where: { fromPath: pathOf(slug) },
-        data: { isActive: false },
       });
     }
     return id;

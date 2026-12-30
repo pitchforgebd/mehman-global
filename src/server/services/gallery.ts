@@ -4,7 +4,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
-import { mediaProblem, sameMembers } from "@/server/services/managed-shared";
+import { mediaProblem, nextPosition, sameMembers } from "@/server/services/managed-shared";
 
 /**
  * The Gallery screen's writes — albums and the images in them.
@@ -24,7 +24,7 @@ async function uniqueSlug(title: string): Promise<string> {
 }
 
 export async function createAlbum(title: string): Promise<Result<{ id: string; slug: string }>> {
-  const count = await db.galleryAlbum.count();
+  const count = nextPosition(await db.galleryAlbum.aggregate({ _max: { sortOrder: true } }));
   const row = await db.galleryAlbum.create({
     data: { title, slug: await uniqueSlug(title), sortOrder: count },
     select: { id: true, slug: true },
@@ -86,7 +86,9 @@ export async function addImages(
   );
   if (problem) return fail(problem);
 
-  const start = await db.galleryImage.count({ where: { albumId } });
+  const start = nextPosition(
+    await db.galleryImage.aggregate({ where: { albumId }, _max: { sortOrder: true } }),
+  );
   await db.galleryImage.createMany({
     data: items.map((item, index) => ({
       albumId,

@@ -42,7 +42,7 @@ export async function addClientLogos(input: unknown): Promise<Result<{ added: nu
 
 const updateSchema = z.strictObject({
   id,
-  name: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1, "Enter a name").max(60, "Keep this to 60 characters"),
   logoMediaId: id.nullable(),
   websiteUrl: z
     .string()

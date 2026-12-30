@@ -46,10 +46,13 @@ import type { SectionContext } from "@/sections/context";
  * hidden markup that a screen reader would still read out.
  */
 export function SectionRenderer({ sections, ctx }: { sections: Section[]; ctx: SectionContext }) {
+  const visible = sections.filter((section) => section.isVisible);
+  const anchors = new Set(visible.flatMap((section) => (section.anchor ? [section.anchor] : [])));
+
   return (
     <>
-      {sections
-        .filter((section) => section.isVisible)
+      {visible
+        .map((section) => withoutDeadJumps(section, anchors))
         .map((section) => {
           const headingId = `section-${section.id}`;
           const props = { ctx, headingId };
@@ -115,4 +118,22 @@ export function SectionRenderer({ sections, ctx }: { sections: Section[]; ctx: S
         })}
     </>
   );
+}
+
+/**
+ * Drops a button or jump link to a section that is not on the page. Hiding the
+ * section an opening button points at used to leave a button that did nothing.
+ */
+function withoutDeadJumps(section: Section, anchors: ReadonlySet<string>): Section {
+  if (section.type === "page-hero" || section.type === "cta-band") {
+    const ctas = section.data.ctas.filter(
+      (link) => link.kind !== "anchor" || anchors.has(link.anchor),
+    );
+    return { ...section, data: { ...section.data, ctas } } as Section;
+  }
+  if (section.type === "anchor-nav") {
+    const links = section.data.links.filter((link) => anchors.has(link.anchor));
+    return { ...section, data: { ...section.data, links } };
+  }
+  return section;
 }

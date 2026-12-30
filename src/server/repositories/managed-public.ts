@@ -79,8 +79,8 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
         orderBy: order,
         include: { image: { select: { fileName: true } } },
       }),
+      // Hidden ones too, to tell a list that is all hidden from an empty one.
       db.offering.findMany({
-        where: { isVisible: true },
         orderBy: order,
         include: { image: { select: { fileName: true } } },
       }),
@@ -101,7 +101,7 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
   const countrySlugs = entrySlugs(countries, "country");
   const offeringsOf = (kind: OfferingKind): ManagedOffering[] =>
     offerings
-      .filter((row) => row.kind === kind)
+      .filter((row) => row.kind === kind && row.isVisible)
       .map((row) => ({
         id: row.id,
         slug: row.slug,
@@ -116,7 +116,20 @@ export async function readManagedContent(db: PrismaClient): Promise<ManagedConte
         updatedAt: row.updatedAt.toISOString(),
       }));
 
+  const hides = (rows: readonly { readonly isVisible: boolean }[]) =>
+    rows.length > 0 && rows.every((row) => !row.isVisible);
+  const allHidden = [
+    ...(hides(offerings.filter((row) => row.kind === "JOB_CATEGORY"))
+      ? (["job-categories"] as const)
+      : []),
+    ...(hides(offerings.filter((row) => row.kind === "EMPLOYER_SOLUTION"))
+      ? (["for-employers"] as const)
+      : []),
+    ...(hides(countries) ? (["countries"] as const) : []),
+  ];
+
   return {
+    allHidden,
     albums: albums
       .filter((album) => album.images.length > 0)
       .map((album) => ({

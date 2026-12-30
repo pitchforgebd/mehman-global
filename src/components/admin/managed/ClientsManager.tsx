@@ -11,6 +11,7 @@ import { ModuleForm, TextRow, useModuleForm } from "@/components/admin/managed/M
 import { ManagedRows } from "@/components/admin/managed/ManagedRows";
 import { useToast } from "@/components/ui/Toast";
 import type { ClientRow } from "@/server/repositories/managed-admin";
+import { settled } from "@/lib/result";
 
 /**
  * `/admin/clients` — the logos on the home page's client wall.
@@ -41,12 +42,16 @@ export function ClientsManager({
           allowSvg={canUploadSvg}
           title="Add client logos"
           onUploaded={async (items) => {
-            const result = await addClientLogos({
-              items: items.map((item) => ({
-                name: item.label || "Client",
-                logoMediaId: item.mediaId,
-              })),
-            });
+            const result = await settled(() =>
+              addClientLogos({
+                items: items.map((item) => ({
+                  // The longest name a client may have; a long file name must
+                  // not cost the logos dropped with it.
+                  name: item.label.slice(0, 60).trim() || "Client",
+                  logoMediaId: item.mediaId,
+                })),
+              }),
+            );
             if (!result.ok) {
               toast(result.error, "error");
               return;

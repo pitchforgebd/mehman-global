@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
-import type { Result } from "@/lib/result";
+import { settled, type Result } from "@/lib/result";
 
 /**
  * The list every dashboard-content screen shares: drag to reorder, edit in a
@@ -57,7 +57,13 @@ export function ManagedRows<Row extends { readonly id: string }>({
   const [query, setQuery] = useState("");
 
   // The server's list is the truth; a local order only lasts until the next
-  // refresh brings a new `rows`.
+  // refresh brings a new `rows`. Dropping it any earlier shows the old order
+  // for a moment after a drag.
+  const [seen, setSeen] = useState(rows);
+  if (rows !== seen) {
+    setSeen(rows);
+    setOrder(null);
+  }
   const byId = new Map(rows.map((row) => [row.id, row]));
   const shown = (order ?? rows.map((row) => row.id))
     .map((id) => byId.get(id))
@@ -80,20 +86,19 @@ export function ManagedRows<Row extends { readonly id: string }>({
 
   async function reorder(ids: string[]) {
     setOrder(ids);
-    const result = await onReorder(ids);
+    const result = await settled(() => onReorder(ids));
     if (!result.ok) {
       toast(result.error, "error");
       setOrder(null);
       return;
     }
     router.refresh();
-    setOrder(null);
   }
 
   async function confirmDelete() {
     if (!deleting) return;
     setPending(true);
-    const result = await onDelete(deleting.id);
+    const result = await settled(() => onDelete(deleting.id));
     setPending(false);
     if (!result.ok) {
       toast(result.error, "error");

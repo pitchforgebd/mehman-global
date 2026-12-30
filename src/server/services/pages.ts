@@ -2,6 +2,7 @@ import "server-only";
 
 import { fail, ok, type Result } from "@/lib/result";
 import { isProtectedPage } from "@/lib/protected-pages";
+import { isReservedSlug } from "@/lib/reserved-slugs";
 import { slugify } from "@/lib/slug";
 import { publishContent } from "@/server/cache/publish";
 import { db } from "@/server/db";
@@ -34,7 +35,7 @@ async function uniqueSlug(base: string, excludeId?: string): Promise<string> {
   // here would mean something else is wrong.
   while (suffix < 1000) {
     const existing = await db.page.findUnique({ where: { slug }, select: { id: true } });
-    if (!existing || existing.id === excludeId) return slug;
+    if (!isReservedSlug(slug) && (!existing || existing.id === excludeId)) return slug;
     slug = `${base}-${suffix}`;
     suffix += 1;
   }
@@ -172,6 +173,7 @@ export async function updatePageSettings(
 
   const slugChanged = slug !== current.slug;
   if (slugChanged) {
+    if (isReservedSlug(slug)) return fail(`"/${slug}" is an address the website uses itself.`);
     const available = await slugIsFree(slug, input.id);
     if (!available) return fail(`"/${slug}" is already in use by another page.`);
   }
@@ -197,6 +199,11 @@ export async function updatePageSettings(
         where: { fromPath: pathOf(current.slug) },
         create: { fromPath: pathOf(current.slug), toPath: pathOf(slug) },
         update: { toPath: pathOf(slug), isActive: true },
+      });
+      // A redirect away from the address now in use would hide the page.
+      await tx.redirect.updateMany({
+        where: { fromPath: pathOf(slug) },
+        data: { isActive: false },
       });
     }
   });
@@ -413,6 +420,13 @@ export async function publishPage(
         publishedAt,
         hasUnpublishedChanges: false,
       },
+    });
+
+    // Another page may have lived here and left a redirect behind when it
+    // moved; the proxy follows those first, so the page would never be seen.
+    await tx.redirect.updateMany({
+      where: { fromPath: pathOf(page.slug), isActive: true },
+      data: { isActive: false },
     });
   });
 

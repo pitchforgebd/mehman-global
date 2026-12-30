@@ -88,6 +88,11 @@ describe("cards from a listing screen", () => {
     expect(render(section, { jobCategories: [offering(1, false)] })).toBe("");
   });
 
+  it("is left out when every entry is hidden, instead of the typed cards", () => {
+    expect(render(section, { allHidden: ["job-categories"] })).toBe("");
+    expect(render(section, { allHidden: ["for-employers"] })).toContain("Typed one");
+  });
+
   it("does not read the other screen", () => {
     expect(render(section, { employerSolutions: [offering(1)] })).toContain("Typed one");
   });
@@ -122,6 +127,10 @@ describe("countries", () => {
     expect(html).toContain("View all 3 countries");
     expect(html).not.toContain("Qatar");
     expect(html).not.toContain("data-popup");
+  });
+
+  it("is left out when every country is hidden, instead of the typed ones", () => {
+    expect(render(section, { allHidden: ["countries"] })).toBe("");
   });
 
   it("shows six at most", () => {

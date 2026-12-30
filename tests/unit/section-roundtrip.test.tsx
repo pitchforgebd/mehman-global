@@ -292,7 +292,22 @@ describe("every field an editor fills in reaches the page", () => {
       ).toBe(true);
       if (!parsed.success) return;
 
-      const html = renderToStaticMarkup(<SectionRenderer sections={[parsed.data]} ctx={ctx} />);
+      // A jump link is only drawn when its target is on the page, so the
+      // targets this section names are put there.
+      const targets =
+        parsed.data.type === "anchor-nav"
+          ? parsed.data.data.links.map(({ anchor }) =>
+              sectionSchema.parse({
+                id: `target-${anchor}`,
+                type: "spacer-divider",
+                anchor,
+                data: structuredClone(sectionRegistry["spacer-divider"].defaults),
+              }),
+            )
+          : [];
+      const html = renderToStaticMarkup(
+        <SectionRenderer sections={[parsed.data, ...targets]} ctx={ctx} />,
+      );
       const missing = tokens
         .filter(
           ({ path }) =>

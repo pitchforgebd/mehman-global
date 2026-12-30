@@ -92,6 +92,7 @@ function cardsFrom(data: CardGridData, ctx: SectionContext): readonly Card[] {
   const list = data.source;
   const kept =
     list === "job-categories" ? ctx.managed.jobCategories : ctx.managed.employerSolutions;
+  if (ctx.managed.allHidden?.includes(list)) return [];
   return kept.length > 0
     ? kept
         .filter((item) => item.showOnHome)

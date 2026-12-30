@@ -20,3 +20,19 @@ export function ok<T>(data: T): Result<T> {
 export function fail<T = never>(error: string, fieldErrors?: FieldErrors): Result<T> {
   return fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
 }
+
+/**
+ * Run an action from the browser, and turn "the request never came back" into
+ * a failure the form can show. A lost connection rejects the promise instead of
+ * returning a result, which used to leave the button on "Saving…" for good.
+ */
+export async function settled<T>(run: () => Promise<Result<T>>): Promise<Result<T>> {
+  try {
+    return await run();
+  } catch (error) {
+    // Next's own signals (a redirect to the sign-in page) are not failures.
+    const digest = (error as { digest?: unknown } | null)?.digest;
+    if (typeof digest === "string" && digest.startsWith("NEXT_")) throw error;
+    return fail("That did not reach the server. Check your connection and try again.");
+  }
+}
