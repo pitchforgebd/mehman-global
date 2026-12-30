@@ -168,13 +168,15 @@ test.describe("public routes", () => {
     const footerCta = page.locator("footer [data-footer-cta]");
 
     // Ends in its own band, so the footer's is hidden.
-    for (const route of ["/", "/about-us", "/blog/what-a-demand-letter-should-say"]) {
+    for (const route of ["/about-us", "/blog/what-a-demand-letter-should-say"]) {
       await page.goto(route);
       await expect(footerCta, route).toBeHidden();
     }
 
-    // Ends in something else, including a page with a band further up.
-    for (const route of ["/overseas-recruitment", "/construction-manpower-solutions"]) {
+    // Ends in something else, including a page with a band further up. Home
+    // ends in the consultation form, a form rather than a band, and the
+    // approved design follows it with the footer's band (D-170).
+    for (const route of ["/", "/overseas-recruitment", "/construction-manpower-solutions"]) {
       await page.goto(route);
       await expect(footerCta, route).toBeVisible();
     }
