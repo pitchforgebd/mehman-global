@@ -24,7 +24,9 @@ export function LeaderMessageSection({ section, headingId }: SectionProps<"leade
     <p className="font-[650] text-brand-band [[data-theme='inverse']_&]:text-paper">
       {named ? (
         <span className="block">
-          {data.name}, {data.title}
+          {/* A signoff that already names the title ("Managing Director, …")
+              would say it twice under the name. */}
+          {data.signoff?.includes(data.title) ? data.name : `${data.name}, ${data.title}`}
         </span>
       ) : null}
       {data.signoff ? <span className="block">{data.signoff}</span> : named ? null : data.title}
